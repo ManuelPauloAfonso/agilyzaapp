@@ -1,0 +1,49 @@
+import { cn } from '@gluestack-ui/nativewind-utils/cn';
+import { ScrollView } from 'react-native';
+
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import type { RoomType } from '@/features/rooms/schemas';
+
+export type CategoryKey = 'all' | RoomType;
+
+const CATEGORIES: { key: CategoryKey; label: string }[] = [
+  { key: 'all', label: 'Todos' },
+  { key: 'single', label: 'Quarto individual' },
+  { key: 'double', label: 'Quarto duplo' },
+  { key: 'studio', label: 'Estúdio' },
+  { key: 't1', label: 'T1' },
+];
+
+export function CategoryChips({
+  active,
+  onChange,
+}: {
+  active: CategoryKey;
+  onChange: (key: CategoryKey) => void;
+}) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+      {CATEGORIES.map((category) => {
+        const isActive = active === category.key;
+        return (
+          <Pressable
+            key={category.key}
+            onPress={() => onChange(category.key)}
+            className={cn(
+              'items-center justify-center rounded-2xl border px-5 py-4',
+              isActive ? 'border-primary-500 bg-primary-50' : 'border-outline-200 bg-background-0',
+            )}
+          >
+            <Text
+              size="sm"
+              className={isActive ? 'text-primary-600 font-body-medium' : 'text-typography-500'}
+            >
+              {category.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}

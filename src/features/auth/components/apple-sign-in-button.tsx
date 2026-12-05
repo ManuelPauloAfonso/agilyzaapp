@@ -1,0 +1,64 @@
+import { useMutation } from '@tanstack/react-query';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { useEffect, useState } from 'react';
+
+import { dialog } from '@/components/dialog';
+import { Box } from '@/components/ui/box';
+import { Spinner } from '@/components/ui/spinner';
+import { isAppleSignInAvailable, signInWithApple } from '@/features/auth/apple';
+import { authErrorMessage } from '@/features/auth/errors';
+
+/** Mesma altura (h-14) e raio (rounded-2xl = 16) do botão "Continuar com Google". */
+const BUTTON_HEIGHT = 56;
+const BUTTON_RADIUS = 16;
+
+/**
+ * Botão oficial "Continuar com Apple" (preto). Só aparece no iOS quando o
+ * Sign in with Apple está disponível; noutros casos não ocupa espaço.
+ */
+export function AppleSignInButton({ onSuccess }: { onSuccess?: () => void }) {
+  const [available, setAvailable] = useState(false);
+  const apple = useMutation({ mutationFn: signInWithApple });
+
+  useEffect(() => {
+    let active = true;
+    void isAppleSignInAvailable().then((ok) => {
+      if (active) setAvailable(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!available) return null;
+
+  const handlePress = () => {
+    if (apple.isPending) return;
+    apple.mutate(undefined, {
+      onSuccess: () => onSuccess?.(),
+      onError: (error) => {
+        const message = authErrorMessage(error);
+        // Fechar a janela do Google/Apple não é um erro: não mostra nada.
+        if (message.endsWith('cancelado')) return;
+        void dialog.error({ title: 'Erro ao iniciar sessão', message });
+      },
+    });
+  };
+
+  return (
+    <Box className="relative w-full">
+      <AppleAuthentication.AppleAuthenticationButton
+        buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+        buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+        cornerRadius={BUTTON_RADIUS}
+        style={{ width: '100%', height: BUTTON_HEIGHT }}
+        onPress={handlePress}
+      />
+      {apple.isPending ? (
+        <Box className="bg-background-0/60 absolute inset-0 items-center justify-center rounded-2xl">
+          <Spinner size="small" />
+        </Box>
+      ) : null}
+    </Box>
+  );
+}

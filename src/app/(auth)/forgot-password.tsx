@@ -1,0 +1,132 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'expo-router';
+import { ArrowLeft } from 'lucide-react-native';
+import { Controller, useForm } from 'react-hook-form';
+import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { z } from 'zod';
+
+import { dialog } from '@/components/dialog';
+import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
+import {
+  FormControl,
+  FormControlError,
+  FormControlErrorText,
+  FormControlLabel,
+  FormControlLabelText,
+} from '@/components/ui/form-control';
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
+import { Input, InputField } from '@/components/ui/input';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
+import { authErrorMessage } from '@/features/auth/errors';
+import { useResetPassword } from '@/features/auth/hooks';
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email('Introduza um email válido'),
+});
+type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export default function ForgotPasswordScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const toast = useFeedbackToast();
+  const reset = useResetPassword();
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ForgotPasswordInput>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: '' },
+  });
+
+  const onSubmit = (data: ForgotPasswordInput) => {
+    reset.mutate(data.email, {
+      onSuccess: () => {
+        toast.success(
+          'Email enviado',
+          'Verifique a sua caixa de entrada para repor a palavra-passe.',
+        );
+      },
+      onError: (error) => {
+        void dialog.error({ title: 'Erro ao enviar', message: authErrorMessage(error) });
+      },
+    });
+  };
+
+  return (
+    <KeyboardAvoidingView
+      className="bg-background-0 flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
+      >
+        <VStack className="gap-6 px-8 pt-8 pb-8">
+          <HStack className="w-full items-center gap-2">
+            <Pressable onPress={() => router.back()} className="-ml-2 p-2">
+              <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+            </Pressable>
+          </HStack>
+
+          <VStack className="gap-2">
+            <Text size="2xl" bold className="text-typography-900">
+              Recuperar palavra-passe
+            </Text>
+            <Text className="text-typography-500">
+              Indique o seu email e enviaremos um link para repor a palavra-passe.
+            </Text>
+          </VStack>
+
+          <Controller
+            control={control}
+            name="email"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <FormControl isInvalid={!!errors.email}>
+                <FormControlLabel>
+                  <FormControlLabelText className="text-typography-400 font-body text-sm">
+                    Email
+                  </FormControlLabelText>
+                </FormControlLabel>
+                <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
+                  <InputField
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    placeholder="ex: ola@agyliza.pt"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                    returnKeyType="send"
+                    onSubmitEditing={() => handleSubmit(onSubmit)()}
+                    className="placeholder:text-typography-400"
+                  />
+                </Input>
+                <FormControlError>
+                  <FormControlErrorText>{errors.email?.message}</FormControlErrorText>
+                </FormControlError>
+              </FormControl>
+            )}
+          />
+
+          <Button
+            onPress={() => handleSubmit(onSubmit)()}
+            disabled={reset.isPending}
+            className="h-14 rounded-2xl"
+          >
+            {reset.isPending && <ButtonSpinner color="white" />}
+            <ButtonText>Enviar email de recuperação</ButtonText>
+          </Button>
+        </VStack>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

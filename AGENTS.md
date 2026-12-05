@@ -15,8 +15,8 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
+npm run lint                # lint (Biome)
+npm run typecheck           # typecheck (tsc --noEmit)
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
@@ -39,3 +39,43 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Consistência de UI (obrigatório)
+
+- Antes de criar qualquer ecrã novo: lê os ecrãs e componentes existentes e LISTA quais vais reutilizar. Só depois escreves código.
+- Ecrãs de referência:
+  • Cartões de quarto e listas: Home (RoomCard, RecentRoomItem) e Guardados.
+  • Listas com estado e filtro: "Os meus pedidos" (src/app/my-bookings.tsx) — barra de pesquisa + botão de filtro + etiquetas de estado.
+  • Formulários: Criar conta (passos com "Passo X de Y", cartões selecionáveis) e Pedir reserva (campos, data, duração, botão fixo em baixo).
+  • Cabeçalhos: botão voltar + título como no Detalhe do quarto.
+  • Ações e confirmações: RoomActionsFab, `dialog.*` (src/components/dialog) e `useFeedbackToast`.
+  • Diálogos/modais: SÓ o sistema de `src/components/dialog` (visual do "Pedido enviado"). Ver "Feedback ao utilizador" abaixo. Nada de `Modal` próprio nem `Alert.alert`. Folhas de baixo (Actionsheet) são outra coisa e continuam como estão.
+  • Navegação: TabBar personalizada (cápsula vermelha no ativo).
+- Reutiliza os componentes de components/ui (gluestack) e os de src/features/*/components. Se um componente existente "quase" serve, adiciona-lhe uma prop/variante em vez de criar outro parecido.
+- Só tokens do tema (primary #E30A14 e escala, neutros, success/warning/error). Nada de cores, tamanhos, raios ou sombras novos. Mesmos paddings, gaps, raios de canto, sombras e tipografia (Outfit) dos ecrãs de referência.
+- Estados sempre presentes e iguais aos existentes: skeleton a carregar, vazio (ilustração/ícone + texto + botão), erro (com "Tentar de novo"), sem resultados.
+- Etiquetas de estado com as mesmas cores e forma das de "Os meus pedidos".
+- Textos em pt-PT, só modo claro, área segura, KeyboardAvoidingView nos formulários.
+- No fim de cada ecrã novo: põe lado a lado com o ecrã de referência e lista o que ficou diferente.
+
+## Feedback ao utilizador
+
+Componentes em `src/components/dialog` e `src/components/feedback`. Catálogo com todas as variantes em `/dev/dialogs` (só `__DEV__`, link no fim do Perfil).
+
+**Diálogo (`dialog.*`)**: tudo o que o utilizador tem de ler ou decidir. Ícone, título, texto e até 2 botões (principal + link secundário).
+
+- `dialog.success`: resultado importante concluído (pedido enviado, quarto publicado, pedido aceite, denúncia enviada, conta apagada).
+- `dialog.error`: falhou e o utilizador tem de saber. Para erros de ações usa `dialog.fromError(error, { title, onRetry })`: traduz o erro e, sem rede, mostra "Sem ligação" com "Tentar de novo".
+- `dialog.warning`: atenção sem ser erro (email por verificar, permissão negada).
+- `dialog.info`: explicação ou convite (ativar notificações, "Inicia sessão para continuar").
+- `dialog.confirm`: antes de uma ação; `destructive: true` para apagar, recusar, bloquear, descartar, terminar sessão; `input` para um campo opcional (motivo).
+- `dialog.loading`: bloqueante, só para operações longas que não podem ser interrompidas a meio (publicar com barra de progresso e "Cancelar envio", apagar conta). Fecha-se sempre com `handle.close()`.
+- Diálogos com conteúdo próprio (Denunciar, Apagar conta) usam `<AppDialog>` com `children`/`footer`.
+
+**Toast leve (`useFeedbackToast`)**: confirmação pequena e reversível, sem botões, 2,5 s: "Guardado", "Removido dos guardados", "Perfil atualizado", "Pedido cancelado". Nunca para erros.
+
+**Skeleton (`src/components/feedback/skeletons`)**: só no primeiro carregamento (`isPending` sem dados), com a forma do conteúdo real (RoomCard, RoomDetail, ConversationRow, Message, BookingCard, Profile). Em refetch mantém os dados e mostra só `RefetchIndicator`. Peças novas usam o `Skeleton` base.
+
+**Imagens**: `AppImage` (fundo neutro, transição 200 ms, ícone se falhar), nunca `Image` do expo-image para fotos de quartos.
+
+**Rede**: `NetworkBanner` (sem ligação / ligação restabelecida / ligação lenta > 4 s) está no `_layout`. As mutações falham logo offline (`assertOnline` no `MutationCache`); trata sempre `onError` com `dialog.fromError`. Usa `mutateAsync` quando o ecrã pode desmontar ou quando há várias chamadas seguidas (ex.: chat).

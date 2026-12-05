@@ -1,0 +1,46 @@
+import { z } from 'zod';
+
+import { roomFormSchema } from '../schemas';
+
+/**
+ * Foto no formulário de publicação. `uri` é a pré-visualização local (ou o URL
+ * já publicado); `publicId`/`url` só existem depois de enviada ao Cloudinary.
+ */
+export const publishPhotoSchema = z.object({
+  id: z.string(),
+  uri: z.string().min(1),
+  publicId: z.string().nullable(),
+  url: z.string().nullable(),
+});
+export type PublishPhoto = z.infer<typeof publishPhotoSchema>;
+
+/** O formulário de publicação = campos do quarto + fotos + regras. */
+export const publishFormSchema = roomFormSchema.extend({
+  photos: z
+    .array(publishPhotoSchema)
+    .min(3, 'Adicione pelo menos 3 fotos')
+    .max(8, 'Pode adicionar no máximo 8 fotos'),
+});
+export type PublishFormValues = z.infer<typeof publishFormSchema>;
+
+/** Valores tal como ficam guardados no rascunho local (datas em ISO). */
+export type PublishDraftValues = Omit<PublishFormValues, 'availableFrom'> & {
+  availableFrom: string;
+};
+
+export function toDraftValues(values: PublishFormValues): PublishDraftValues {
+  return {
+    ...values,
+    availableFrom:
+      values.availableFrom instanceof Date
+        ? values.availableFrom.toISOString()
+        : new Date().toISOString(),
+  };
+}
+
+export function fromDraftValues(values: PublishDraftValues): PublishFormValues {
+  return {
+    ...values,
+    availableFrom: new Date(values.availableFrom),
+  };
+}

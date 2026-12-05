@@ -1,0 +1,269 @@
+import { cn } from '@gluestack-ui/nativewind-utils/cn';
+import { FlashList } from '@shopify/flash-list';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { ArrowLeft, CalendarCheck, ListFilter, MapPin, Search } from 'lucide-react-native';
+import { useCallback, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { dialog } from '@/components/dialog';
+import { AppImage } from '@/components/feedback/AppImage';
+import { BookingCardSkeleton } from '@/components/feedback/skeletons';
+import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import { Box } from '@/components/ui/box';
+import { Button, ButtonText } from '@/components/ui/button';
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
+import { Input, InputField, InputIcon } from '@/components/ui/input';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
+import { useCancelBooking, useMarkBookingSeen, useMyBookings } from '@/features/bookings/hooks';
+import type { Booking } from '@/features/bookings/schemas';
+import { formatPrice } from '@/features/rooms/format';
+
+type StatusFilter = 'all' | Booking['status'];
+
+const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
+  { key: 'all', label: 'Todos' },
+  { key: 'pending', label: 'Pendentes' },
+  { key: 'accepted', label: 'Aceites' },
+  { key: 'declined', label: 'Recusados' },
+  { key: 'cancelled', label: 'Cancelados' },
+];
+
+function StatusBadge({ status }: { status: Booking['status'] }) {
+  const config = {
+    pending: { label: 'Pendente', bg: 'bg-warning-100', text: 'text-warning-700' },
+    accepted: { label: 'Aceite', bg: 'bg-success-100', text: 'text-success-700' },
+    declined: { label: 'Recusado', bg: 'bg-error-100', text: 'text-error-700' },
+    cancelled: { label: 'Cancelado', bg: 'bg-background-100', text: 'text-typography-500' },
+  }[status];
+  return (
+    <Box className={cn('rounded-lg px-2 py-1', config.bg)}>
+      <Text size="sm" className={cn('font-body-medium', config.text)}>
+        {config.label}
+      </Text>
+    </Box>
+  );
+}
+
+function BookingCard({
+  booking,
+  onPress,
+  onCancel,
+}: {
+  booking: Booking;
+  onPress: () => void;
+  onCancel?: () => void;
+}) {
+  return (
+    <VStack className="gap-2">
+      <Pressable onPress={onPress}>
+        <VStack className="gap-4">
+          <Box className="bg-background-100 relative h-52 w-full overflow-hidden rounded-2xl">
+            <AppImage source={booking.room.photo} />
+            <Box className="border-outline-200 bg-background-0/80 absolute top-4 left-4 rounded-xl border px-4 py-3">
+              <Text size="sm" bold className="text-primary-600">
+                {formatPrice(booking.room.pricePerMonth)}
+              </Text>
+            </Box>
+          </Box>
+          <VStack className="gap-2">
+            <Text bold size="xl" className="text-typography-700" numberOfLines={1}>
+              {booking.room.title}
+            </Text>
+            <HStack className="items-center gap-2">
+              <Icon as={MapPin} size="md" className="text-typography-500" />
+              <Text size="sm" className="text-typography-500 flex-1" numberOfLines={1}>
+                {booking.room.area}
+              </Text>
+            </HStack>
+            <HStack className="items-center justify-between">
+              <Text size="sm" className="text-typography-600">
+                Pedido a {booking.createdAt.toLocaleDateString('pt-PT')}
+              </Text>
+              <StatusBadge status={booking.status} />
+            </HStack>
+          </VStack>
+        </VStack>
+      </Pressable>
+      {booking.status === 'pending' && onCancel ? (
+        <Pressable onPress={onCancel} className="items-end py-1">
+          <Text size="sm" className="text-error-600 font-body-medium">
+            Cancelar pedido
+          </Text>
+        </Pressable>
+      ) : null}
+    </VStack>
+  );
+}
+
+export default function MyBookingsScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const toast = useFeedbackToast();
+  const { data: bookings, isPending, isError, refetch } = useMyBookings();
+  const cancelBooking = useCancelBooking();
+  const { mutate: markSeen } = useMarkBookingSeen();
+
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const markedRef = useRef<Set<string>>(new Set());
+
+  // Ao abrir a página, marca as decisões por ver como vistas (limpa o badge).
+  useFocusEffect(
+    useCallback(() => {
+      for (const b of bookings ?? []) {
+        if (!b.seenByStudent && !markedRef.current.has(b.id)) {
+          markedRef.current.add(b.id);
+          markSeen({ bookingId: b.id, viewer: 'student' });
+        }
+      }
+    }, [bookings, markSeen]),
+  );
+
+  const list = bookings ?? [];
+  const filtered = list.filter((b) => {
+    const matchesFilter = filter === 'all' || b.status === filter;
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q || b.room.title.toLowerCase().includes(q) || b.room.area.toLowerCase().includes(q);
+    return matchesFilter && matchesSearch;
+  });
+
+  const handleCancel = async (booking: Booking) => {
+    const r = await dialog.confirm({
+      title: 'Cancelar pedido?',
+      message: 'Pode voltar a pedir este quarto mais tarde.',
+      confirmLabel: 'Cancelar pedido',
+      destructive: true,
+    });
+    if (!r.ok) return;
+    cancelBooking.mutate(booking.id, {
+      onSuccess: () => {
+        toast.success('Pedido cancelado');
+      },
+      onError: (error) => {
+        void dialog.fromError(error, { title: 'Erro ao cancelar' });
+      },
+    });
+  };
+
+  const header = (
+    <HStack className="items-center gap-4 px-6 pt-2">
+      <Input size="md" className="bg-background-200 h-14 flex-1 rounded-2xl px-4">
+        <InputIcon as={Search} className="text-typography-500" />
+        <InputField
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Pesquisar"
+          className="placeholder:text-typography-500"
+        />
+      </Input>
+      <Box className="relative">
+        <Pressable
+          onPress={() => setFilterOpen((v) => !v)}
+          className="bg-primary-500 items-center justify-center rounded-2xl p-5"
+        >
+          <Icon as={ListFilter} size={20} className="text-typography-0" />
+        </Pressable>
+        {filterOpen && (
+          <Box className="border-outline-100 bg-background-0 shadow-soft-2 absolute top-full right-0 z-30 mt-1 w-44 rounded-lg border">
+            {STATUS_OPTIONS.map((o) => (
+              <Pressable
+                key={o.key}
+                onPress={() => {
+                  setFilter(o.key);
+                  setFilterOpen(false);
+                }}
+                className="px-4 py-3"
+              >
+                <Text
+                  className={cn(
+                    'text-typography-700',
+                    filter === o.key && 'font-body-bold text-primary-600',
+                  )}
+                >
+                  {o.label}
+                </Text>
+              </Pressable>
+            ))}
+          </Box>
+        )}
+      </Box>
+    </HStack>
+  );
+
+  return (
+    <Box className="bg-background-0 flex-1">
+      <HStack className="items-center gap-2 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
+        <Pressable onPress={() => router.back()} className="-ml-2 p-2">
+          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+        </Pressable>
+        <Text className="text-typography-600 font-body-medium">Os meus pedidos</Text>
+      </HStack>
+
+      {isPending ? (
+        <VStack className="gap-6 px-6 pt-6">
+          {[0, 1, 2].map((i) => (
+            <BookingCardSkeleton key={i} />
+          ))}
+        </VStack>
+      ) : isError && !bookings ? (
+        <VStack className="flex-1 items-center justify-center gap-3 px-8">
+          <Text bold size="lg" className="text-typography-900 text-center">
+            Não foi possível carregar
+          </Text>
+          <Text size="sm" className="text-typography-500 text-center">
+            Verifique a sua ligação e tente de novo.
+          </Text>
+          <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
+            <ButtonText>Tentar de novo</ButtonText>
+          </Button>
+        </VStack>
+      ) : list.length === 0 ? (
+        <VStack className="flex-1 items-center justify-center gap-3 px-8">
+          <Box className="bg-primary-50 h-16 w-16 items-center justify-center rounded-full">
+            <Icon as={CalendarCheck} size="xl" className="text-primary-600" />
+          </Box>
+          <Text bold size="lg" className="text-typography-900 text-center">
+            Ainda não fez pedidos
+          </Text>
+          <Text size="sm" className="text-typography-500 text-center">
+            Explore os quartos disponíveis e envie o seu primeiro pedido.
+          </Text>
+          <Button onPress={() => router.replace('/')} className="mt-2 h-12 rounded-2xl px-6">
+            <ButtonText>Procurar quartos</ButtonText>
+          </Button>
+        </VStack>
+      ) : (
+        <FlashList
+          data={filtered}
+          renderItem={({ item }) => (
+            <Box className="px-6 pb-6">
+              <BookingCard
+                booking={item}
+                onPress={() => router.push(`/room/${item.roomId}`)}
+                onCancel={() => handleCancel(item)}
+              />
+            </Box>
+          )}
+          keyExtractor={(item) => item.id}
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            <VStack className="items-center gap-2 px-8 pt-12">
+              <Text bold className="text-typography-900 text-center">
+                Sem resultados
+              </Text>
+              <Text size="sm" className="text-typography-500 text-center">
+                Não há pedidos que correspondam à pesquisa.
+              </Text>
+            </VStack>
+          }
+          contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 16 }}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
+    </Box>
+  );
+}

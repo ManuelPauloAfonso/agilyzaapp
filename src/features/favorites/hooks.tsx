@@ -1,0 +1,115 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Haptics from 'expo-haptics';
+import { dialog } from '@/components/dialog';
+import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import { useAuthUser } from '@/features/auth/hooks';
+import { useRequireAuth } from '@/features/auth/useRequireAuth';
+import { addFavorite, removeFavorite } from './api';
+import { favoriteKeys, favoriteQueries } from './queries';
+
+export function useFavoriteIds() {
+  const { user } = useAuthUser();
+  return useQuery({
+    ...favoriteQueries.ids(user?.uid ?? ''),
+    enabled: !!user,
+  });
+}
+
+export function useFavoriteRooms() {
+  const { user } = useAuthUser();
+  return useQuery({
+    ...favoriteQueries.list(user?.uid ?? ''),
+    enabled: !!user,
+  });
+}
+
+export function useIsFavorite(roomId: string) {
+  const { user } = useAuthUser();
+  return useQuery({
+    ...favoriteQueries.ids(user?.uid ?? ''),
+    enabled: !!user,
+    select: (ids) => ids.has(roomId),
+  });
+}
+
+/** Feedback háptico leve; sem efeito na web. */
+function lightHaptic() {
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
+
+/**
+ * Guarda/remove um quarto com update otimista no cache dos ids (rollback em erro
+ * e invalidação no fim), além de um feedback háptico leve.
+ */
+export function useToggleFavorite() {
+  const queryClient = useQueryClient();
+  const { user } = useAuthUser();
+  const uid = user?.uid;
+
+  return useMutation({
+    mutationFn: ({ roomId, add }: { roomId: string; add: boolean }) => {
+      if (!uid) throw new Error('Sessão necessária');
+      return add ? addFavorite(uid, roomId) : removeFavorite(uid, roomId);
+    },
+    onMutate: async ({ roomId, add }) => {
+      if (!uid) return;
+      const key = favoriteKeys.ids(uid);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<Set<string>>(key);
+      queryClient.setQueryData<Set<string>>(key, (old) => {
+        const next = new Set(old);
+        if (add) next.add(roomId);
+        else next.delete(roomId);
+        return next;
+      });
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (!uid) return;
+      queryClient.setQueryData(favoriteKeys.ids(uid), ctx?.previous);
+    },
+    onSettled: () => {
+      if (!uid) return;
+      queryClient.invalidateQueries({ queryKey: favoriteKeys.ids(uid) });
+      queryClient.invalidateQueries({ queryKey: favoriteKeys.list(uid) });
+    },
+    onSuccess: () => lightHaptic(),
+  });
+}
+
+/**
+ * Guardar/remover um quarto com `requireAuth` (visitantes) e toast curto de
+ * confirmação. Devolve o estado `saved` e a ação `toggle` pronta a usar.
+ */
+export function useSaveRoom(roomId: string) {
+  const toast = useFeedbackToast();
+  const requireAuth = useRequireAuth();
+  const { data: saved = false } = useIsFavorite(roomId);
+  const toggleFavorite = useToggleFavorite();
+
+  const save = (add: boolean) => {
+    toggleFavorite.mutate(
+      { roomId, add },
+      {
+        onSuccess: () => {
+          toast.success(add ? 'Guardado' : 'Removido dos guardados');
+        },
+        onError: (error) =>
+          void dialog.fromError(error, {
+            title: add ? 'Não foi possível guardar' : 'Não foi possível remover',
+            onRetry: () => save(add),
+          }),
+      },
+    );
+  };
+  const toggle = () => save(!saved);
+
+  return {
+    saved,
+    toggle: () =>
+      requireAuth(
+        { pathname: '/room/[id]', params: { id: roomId } },
+        { reason: 'Inicia sessão para guardar quartos', onAuthorized: toggle },
+      ),
+  };
+}

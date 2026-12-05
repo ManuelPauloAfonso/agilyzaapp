@@ -1,0 +1,91 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { imageUrl } from '@/lib/cloudinary';
+import { db } from '@/lib/firebase';
+import { type UserProfile, type UserProfileInput, userProfileSchema } from './schemas';
+
+export async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
+  const snap = await getDoc(doc(db, 'users', uid));
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  return userProfileSchema.parse({
+    ...data,
+    createdAt: data.createdAt?.toDate?.() ?? new Date(),
+    acceptedTermsAt: data.acceptedTermsAt?.toDate?.() ?? undefined,
+  });
+}
+
+export async function saveUserProfile(uid: string, input: UserProfileInput) {
+  const ref = doc(db, 'users', uid);
+  const existing = await getDoc(ref);
+  // createdAt só é definido na criação; em atualizações preserva-se o original.
+  const data = existing.exists() ? input : { ...input, createdAt: serverTimestamp() };
+  await setDoc(ref, data, { merge: true });
+  return input;
+}
+
+/** Nome + URL de foto (avatar) que identifica o utilizador nas coleções desnormalizadas. */
+export function profileIdentity(input: UserProfileInput): {
+  name: string;
+  photoURL: string | null;
+} {
+  return {
+    name: input.name,
+    photoURL: input.photo ? imageUrl(input.photo.publicId, 'avatar') : (input.photoURL ?? null),
+  };
+}
+
+/**
+ * Propaga o nome e a foto (atualizados no perfil) para as cópias
+ * desnormalizadas onde a identidade do utilizador aparece:
+ *  - conversas (`participants.{uid}`)
+ *  - pedidos de reserva em que é o estudante (`student`)
+ *  - quartos de que é dono (`ownerName` / `ownerPhotoURL`)
+ *
+ * Usa um único batch (atómico). Se nada for alterado, não escreve.
+ */
+export async function propagateProfileIdentity(uid: string, input: UserProfileInput) {
+  const identity = profileIdentity(input);
+  const batch = writeBatch(db);
+  let writes = 0;
+
+  const conversations = await getDocs(
+    query(collection(db, 'conversations'), where('members', 'array-contains', uid)),
+  );
+  for (const snap of conversations.docs) {
+    batch.update(snap.ref, {
+      [`participants.${uid}.name`]: identity.name,
+      [`participants.${uid}.photoURL`]: identity.photoURL,
+    });
+    writes += 1;
+  }
+
+  const bookings = await getDocs(query(collection(db, 'bookings'), where('studentId', '==', uid)));
+  for (const snap of bookings.docs) {
+    batch.update(snap.ref, {
+      'student.name': identity.name,
+      'student.photoURL': identity.photoURL,
+    });
+    writes += 1;
+  }
+
+  const rooms = await getDocs(query(collection(db, 'rooms'), where('ownerId', '==', uid)));
+  for (const snap of rooms.docs) {
+    batch.update(snap.ref, {
+      ownerName: identity.name,
+      ownerPhotoURL: identity.photoURL,
+    });
+    writes += 1;
+  }
+
+  if (writes > 0) await batch.commit();
+}

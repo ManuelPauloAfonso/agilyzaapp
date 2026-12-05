@@ -33,6 +33,9 @@ yarn-error.*
 # local env files
 .env*.local
 
+# Firebase service account (fora do repositório)
+*service-account*.json
+
 # typescript
 *.tsbuildinfo
 
@@ -41,3 +44,14 @@ example
 # generated native folders
 /ios
 /android
+
+# Segredos e ficheiros locais (nunca no repositório)
+.env
+GoogleService-Info.plist
+google-services.json
+*.bak
+firebase-debug*.log
+firestore-debug*.log
+
+# SDK do Google Cloud instalado localmente
+/y/

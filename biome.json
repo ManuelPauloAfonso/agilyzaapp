@@ -1,0 +1,66 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/.expo",
+      "!**/dist",
+      "!**/android",
+      "!**/ios",
+      "!**/example",
+      "!**/package-lock.json",
+      "!**/assets"
+    ],
+    "ignoreUnknown": true
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "always"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "useExhaustiveDependencies": "error",
+        "useHookAtTopLevel": "error",
+        "noReactNativeRawText": {
+          "level": "error",
+          "options": {
+            "skip": [
+              "ButtonText",
+              "CheckboxLabel",
+              "FormControlErrorText",
+              "FormControlHelperText",
+              "FormControlLabelText",
+              "SpecChip",
+              "ThemedText",
+              "ToastDescription",
+              "ToastTitle"
+            ]
+          }
+        }
+      },
+      "suspicious": {
+        "noUnknownAtRules": {
+          "level": "error",
+          "options": {
+            "ignore": ["apply", "config", "layer", "screen", "tailwind", "variants"]
+          }
+        }
+      },
+      "nursery": {
+        "useTailwindSortedClasses": "error"
+      }
+    }
+  }
+}

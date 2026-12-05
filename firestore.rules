@@ -1,0 +1,375 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isLandlord(uid) {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(uid)).data.accountType == 'landlord';
+    }
+
+    function isStudent(uid) {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(uid)).data.accountType == 'student';
+    }
+
+    // Cada foto é `{ publicId, url }` (Cloudinary). Aceita também um URL simples
+    // para não invalidar quartos antigos do seed.
+    function isPhoto(photo) {
+      return (photo is string && photo.size() > 0)
+        || (photo is map
+          && photo.url is string
+          && photo.url.size() > 0
+          && (!('publicId' in photo) || photo.publicId == null || photo.publicId is string));
+    }
+
+    // 3 a 8 fotos; a ordem é a escolhida e a primeira é a capa.
+    function hasValidPhotos(photos) {
+      return photos is list
+        && photos.size() >= 3
+        && photos.size() <= 8
+        && isPhoto(photos[0])
+        && isPhoto(photos[1])
+        && isPhoto(photos[2])
+        && (photos.size() < 4 || isPhoto(photos[3]))
+        && (photos.size() < 5 || isPhoto(photos[4]))
+        && (photos.size() < 6 || isPhoto(photos[5]))
+        && (photos.size() < 7 || isPhoto(photos[6]))
+        && (photos.size() < 8 || isPhoto(photos[7]));
+    }
+
+    // roomSchema / roomFormSchema
+    function isValidRoom() {
+      let d = request.resource.data;
+      return d.ownerId is string
+        && d.ownerName is string
+        && d.ownerName.size() >= 2
+        && (d.ownerPhotoURL == null || d.ownerPhotoURL is string)
+        && d.ownerType in ['individual', 'property_manager']
+        && d.title is string
+        && d.title.size() >= 10
+        && (d.description == null || d.description is string)
+        && d.city is string
+        && d.city.size() >= 2
+        && d.area is string
+        && d.area.size() >= 2
+        && d.approxLocation is map
+        && d.approxLocation.lat is number
+        && d.approxLocation.lng is number
+        && d.pricePerMonth is number
+        && d.pricePerMonth >= 50
+        && d.pricePerMonth <= 5000
+        && d.billsIncluded is bool
+        && d.roomType in ['single', 'double', 'studio', 't1']
+        && d.furnished is bool
+        && d.privateBathroom is bool
+        && d.floor is int
+        && d.availableFrom is timestamp
+        && hasValidPhotos(d.photos)
+        && d.status in ['available', 'rented', 'paused']
+        && d.createdAt is timestamp;
+    }
+
+    match /rooms/{roomId} {
+      // Leitura pública apenas de quartos disponíveis; os quartos pausados e
+      // arrendados só são legíveis pelo próprio dono.
+      allow read: if resource.data.status == 'available'
+        || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+
+      // Criar: apenas o dono, que tem de ser senhorio.
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && isLandlord(request.auth.uid)
+        && isValidRoom();
+
+      // Editar: só o dono; pode mudar status, campos de conteúdo e updatedAt,
+      // mas nunca ownerId nem createdAt.
+      allow update: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && isLandlord(request.auth.uid)
+        && isValidRoom();
+
+      // Apagar: só o dono.
+      allow delete: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid
+        && isLandlord(request.auth.uid);
+    }
+
+    // -------------------------------------------------------------------------
+    // Denúncias: reports/{id}
+    // -------------------------------------------------------------------------
+
+    // Os utilizadores só podem criar denúncias em nome próprio; ninguém (a não
+    // ser via Firebase Admin / Cloud Functions) lê, edita ou apaga denúncias.
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.type in ['room', 'user']
+        && request.resource.data.targetId is string
+        && request.resource.data.reason in
+          ['fake_listing', 'fraud_payment', 'inappropriate', 'harassment', 'other']
+        && (request.resource.data.details == null || request.resource.data.details is string)
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt is timestamp;
+
+      allow read, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pedidos de reserva: bookings/{roomId}_{studentId}
+    // -------------------------------------------------------------------------
+
+    function onlyFieldsChanged(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // O quarto do pedido tem de pertencer ao senhorio indicado e estar disponível.
+    function bookingRoomIsValid() {
+      let room = get(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data;
+      return room.ownerId == request.resource.data.landlordId
+        && room.status == 'available';
+    }
+
+    // Pedido novo válido (criação ou nova tentativa depois de recusado/cancelado).
+    // O estudante não pode pedir o próprio quarto (landlordId != uid).
+    function isValidNewBooking() {
+      let d = request.resource.data;
+      return isStudent(request.auth.uid)
+        && d.studentId == request.auth.uid
+        && d.landlordId != request.auth.uid
+        && d.roomId is string
+        && d.status == 'pending'
+        && d.seenByLandlord == false
+        && d.seenByStudent == true
+        && d.moveInDate is timestamp
+        && (!('message' in d) || (d.message is string && d.message.size() <= 500))
+        && !('declineReason' in d)
+        && bookingRoomIsValid();
+    }
+
+    match /bookings/{bookingId} {
+      // Ler só o próprio pedido (o estudante ou o senhorio do quarto). Um
+      // documento inexistente pode ser lido (o cliente verifica se já há pedido
+      // antes de criar; o id é sempre {roomId}_{uid}).
+      allow read: if isSignedIn()
+        && (resource == null
+          || resource.data.studentId == request.auth.uid
+          || resource.data.landlordId == request.auth.uid);
+
+      // Criar: só estudante, em nome próprio, status pendente, quarto do dono
+      // certo e disponível. O id fixo garante no máximo 1 pedido por estudante
+      // e quarto.
+      allow create: if isSignedIn()
+        && bookingId == request.resource.data.roomId + '_' + request.auth.uid
+        && isValidNewBooking();
+
+      allow update: if isSignedIn()
+        && (
+          (resource.data.landlordId == request.auth.uid
+            && resource.data.status == 'pending'
+            && request.resource.data.status in ['accepted', 'declined']
+            && request.resource.data.seenByLandlord == true
+            && request.resource.data.seenByStudent == false
+            && onlyFieldsChanged(['status', 'seenByLandlord', 'seenByStudent', 'updatedAt', 'declineReason']))
+          ||
+          (resource.data.landlordId == request.auth.uid
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.seenByLandlord == true
+            && onlyFieldsChanged(['seenByLandlord']))
+          ||
+          (resource.data.studentId == request.auth.uid
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'cancelled'
+            && onlyFieldsChanged(['status', 'updatedAt']))
+          ||
+          (resource.data.studentId == request.auth.uid
+            && request.resource.data.status == resource.data.status
+            && resource.data.status in ['accepted', 'declined']
+            && request.resource.data.seenByStudent == true
+            && onlyFieldsChanged(['seenByStudent']))
+          ||
+          // Estudante: volta a pedir um quarto cujo pedido anterior foi
+          // recusado/cancelado (setDoc sobre o mesmo id conta como update).
+          (resource.data.studentId == request.auth.uid
+            && resource.data.status in ['declined', 'cancelled']
+            && isValidNewBooking())
+          ||
+          // Estudante: atualiza apenas o próprio nome/foto no instantâneo
+          // `student` (propagação do "Editar perfil").
+          (resource.data.studentId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['student'])
+            && request.resource.data.student.diff(resource.data.student).affectedKeys().hasOnly(['name', 'photoURL'])
+            && request.resource.data.student.name is string
+            && request.resource.data.student.name.size() >= 2
+            && (request.resource.data.student.photoURL == null || request.resource.data.student.photoURL is string))
+        );
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Conversas: conversations/{roomId}_{tenantId} + messages
+    // -------------------------------------------------------------------------
+
+    function isMember(conversationId) {
+      return request.auth.uid
+        in get(/databases/$(database)/documents/conversations/$(conversationId)).data.members;
+    }
+
+    // O dono do quarto pode escrever mensagens "system" na conversa ligada a um
+    // booking que ele já decidiu (status accepted/declined).
+    function canWriteSystemMessage(conversationId) {
+      let booking = get(/databases/$(database)/documents/bookings/$(conversationId));
+      return booking.data.landlordId == request.auth.uid
+        && booking.data.status in ['accepted', 'declined'];
+    }
+
+    match /conversations/{conversationId} {
+      allow read: if isSignedIn() && request.auth.uid in resource.data.members;
+
+      // Criar: o estudante (inquilino) contacta o senhorio do quarto; ou o
+      // senhorio (dono) inicia a conversa via o pedido de reserva. O ownerId tem
+      // de ser sempre o dono real do quarto.
+      allow create: if isSignedIn()
+        && request.resource.data.roomId is string
+        && request.resource.data.ownerId
+          == get(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.ownerId
+        && request.resource.data.ownerId in request.resource.data.members
+        && request.resource.data.tenantId in request.resource.data.members
+        && (
+          (request.resource.data.tenantId == request.auth.uid
+            && isStudent(request.auth.uid))
+          ||
+          (request.resource.data.ownerId == request.auth.uid
+            && isLandlord(request.auth.uid))
+        );
+
+      // Atualizar: só membros; members/ownerId/tenantId/roomId são imutáveis.
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.tenantId == resource.data.tenantId
+        && request.resource.data.roomId == resource.data.roomId
+        && request.resource.data.members == resource.data.members;
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn() && isMember(conversationId);
+
+        allow create: if isSignedIn()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 1000
+          && (
+            // Mensagem de utilizador: é membro e é o próprio remetente.
+            (request.resource.data.type == 'text'
+              && request.resource.data.senderId == request.auth.uid
+              && isMember(conversationId))
+            ||
+            // Mensagem de sistema: o dono do quarto, ligada a um booking decidido.
+            (request.resource.data.type == 'system'
+              && request.resource.data.senderId == request.auth.uid
+              && canWriteSystemMessage(conversationId))
+          );
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Tokens de push: pushTokens/{uid}
+    // -------------------------------------------------------------------------
+
+    // O envio é feito pelo cliente (sem Cloud Functions). Por isso qualquer
+    // utilizador autenticado lê os tokens (para conseguir enviar); só o dono
+    // escreve. O documento guarda `{ tokens: [..], updatedAt }`.
+    // TODO: mover envio para Cloud Function quando houver Blaze e fechar a leitura.
+    match /pushTokens/{uid} {
+      allow read: if isSignedIn();
+
+      allow create, update: if isOwner(uid)
+        && request.resource.data.tokens is list
+        && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if isOwner(uid);
+    }
+
+    // Cada pessoa só lê, cria e atualiza o seu próprio users/{uid}.
+    // accountType, studentType e landlordType só podem ser definidos na criação
+    // (não podem mudar depois). Nada mais é permitido por agora.
+    match /users/{uid} {
+      // Leitura aberta a qualquer utilizador autenticado: o remetente de um push
+      // precisa de ler `users/{toUid}.notificationPrefs` antes de enviar.
+      // TODO: fechar esta leitura quando o envio passar para uma Cloud Function.
+      allow read: if isSignedIn();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.accountType is string
+        && (
+          (request.resource.data.accountType == 'student'
+            && request.resource.data.studentType is string
+            && request.resource.data.studentType in ['national', 'international'])
+          || (request.resource.data.accountType == 'landlord'
+            && request.resource.data.landlordType is string
+            && request.resource.data.landlordType in ['individual', 'property_manager'])
+        );
+
+      allow update: if isOwner(uid)
+        && request.resource.data.accountType == resource.data.accountType
+        && ('studentType' in resource.data
+          ? request.resource.data.studentType == resource.data.studentType
+          : !('studentType' in request.resource.data))
+        && ('landlordType' in resource.data
+          ? request.resource.data.landlordType == resource.data.landlordType
+          : !('landlordType' in request.resource.data))
+        // Campos imutáveis: email, createdAt e role não podem mudar depois da criação.
+        && request.resource.data.email == resource.data.email
+        && ('createdAt' in resource.data
+          ? request.resource.data.createdAt == resource.data.createdAt
+          : !('createdAt' in request.resource.data))
+        && ('role' in resource.data
+          ? request.resource.data.role == resource.data.role
+          : !('role' in request.resource.data));
+
+      allow delete: if isOwner(uid);
+
+      // Favoritos: só o próprio utilizador lê/escreve. O documento é
+      // users/{uid}/favorites/{roomId} com { roomId, createdAt }.
+      match /favorites/{favoriteId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.roomId is string
+          && request.resource.data.roomId == favoriteId
+          && request.resource.data.createdAt is timestamp;
+        allow update: if false;
+      }
+
+      // Bloqueados: só o próprio lê/cria/apaga. O id do documento é o uid
+      // bloqueado e não se pode bloquear a si próprio.
+      match /blocked/{otherUid} {
+        allow read, delete: if isOwner(uid);
+        // O próprio bloqueado pode saber se foi bloqueado (só esse documento),
+        // para o cliente não lhe enviar push.
+        allow get: if isSignedIn() && request.auth.uid == otherUid;
+        allow create: if isOwner(uid)
+          && request.resource.data.blockedUid == otherUid
+          && request.resource.data.blockedUid != request.auth.uid
+          && request.resource.data.name is string
+          && (request.resource.data.photoURL == null || request.resource.data.photoURL is string)
+          && request.resource.data.createdAt is timestamp;
+        allow update: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,145 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { photoSource } from '@/features/rooms/format';
+import type { Room } from '@/features/rooms/schemas';
+import { db } from '@/lib/firebase';
+import { type Booking, type BookingStatus, bookingSchema } from './schemas';
+
+export const bookingId = (roomId: string, studentId: string) => `${roomId}_${studentId}`;
+
+const bookingsRef = () => collection(db, 'bookings');
+
+export const toBooking = (id: string, data: unknown): Booking =>
+  bookingSchema.parse({ id, ...(data as object) });
+
+export type CreateBookingStudent = {
+  name: string;
+  photoURL: string | null;
+  studentType: 'national' | 'international';
+  country?: string;
+};
+
+export type CreateBookingInput = {
+  moveInDate: Date;
+  durationMonths: number;
+  phone: string;
+  message?: string;
+};
+
+export async function createBooking(
+  studentId: string,
+  student: CreateBookingStudent,
+  room: Room,
+  input: CreateBookingInput,
+): Promise<Booking> {
+  const id = bookingId(room.id, studentId);
+  const ref = doc(db, 'bookings', id);
+
+  // Id fixo = um pedido ativo por quarto e estudante. Se já existir um pedido
+  // pendente/aceite, bloqueia; se estiver recusado/cancelado, deixa recriar.
+  const existing = await getDoc(ref);
+  if (existing.exists()) {
+    const status = existing.data().status;
+    if (status === 'pending' || status === 'accepted') {
+      throw new Error('Já tem um pedido para este quarto');
+    }
+  }
+
+  await setDoc(ref, {
+    roomId: room.id,
+    room: {
+      title: room.title,
+      area: room.area,
+      pricePerMonth: room.pricePerMonth,
+      photo: photoSource(room.photos[0], 'thumb') ?? '',
+    },
+    landlordId: room.ownerId,
+    studentId,
+    student: {
+      name: student.name,
+      photoURL: student.photoURL ?? null,
+      studentType: student.studentType,
+      ...(student.country ? { country: student.country } : {}),
+    },
+    moveInDate: Timestamp.fromDate(input.moveInDate),
+    durationMonths: input.durationMonths,
+    phone: input.phone,
+    ...(input.message ? { message: input.message } : {}),
+    status: 'pending',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    seenByLandlord: false,
+    seenByStudent: true,
+  });
+
+  const snap = await getDoc(ref);
+  return toBooking(snap.id, snap.data());
+}
+
+/** Leitura única dos pedidos do estudante (o onSnapshot vive no hook). */
+export async function fetchMyBookings(studentId: string): Promise<Booking[]> {
+  const q = query(bookingsRef(), where('studentId', '==', studentId), orderBy('createdAt', 'desc'));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => toBooking(d.id, d.data()));
+}
+
+/** Leitura única dos pedidos recebidos pelo senhorio (o onSnapshot vive no hook). */
+export async function fetchReceivedRequests(landlordId: string): Promise<Booking[]> {
+  const q = query(
+    bookingsRef(),
+    where('landlordId', '==', landlordId),
+    orderBy('createdAt', 'desc'),
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => toBooking(d.id, d.data()));
+}
+
+export async function fetchBooking(id: string): Promise<Booking | null> {
+  const snap = await getDoc(doc(db, 'bookings', id));
+  if (!snap.exists()) return null;
+  return toBooking(snap.id, snap.data());
+}
+
+/** Estudante cancela um pedido pendente. */
+export async function cancelBooking(bookingId: string): Promise<void> {
+  await updateDoc(doc(db, 'bookings', bookingId), {
+    status: 'cancelled',
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** Senhorio aceita ou recusa um pedido pendente. */
+export async function decideBooking(
+  bookingId: string,
+  status: Extract<BookingStatus, 'accepted' | 'declined'>,
+  declineReason?: string,
+): Promise<void> {
+  await updateDoc(doc(db, 'bookings', bookingId), {
+    status,
+    updatedAt: serverTimestamp(),
+    seenByLandlord: true,
+    seenByStudent: false,
+    ...(declineReason ? { declineReason } : {}),
+  });
+}
+
+/** Marca o pedido como visto pelo senhorio ou pelo estudante. */
+export async function markBookingSeen(
+  bookingId: string,
+  viewer: 'landlord' | 'student',
+): Promise<void> {
+  await updateDoc(doc(db, 'bookings', bookingId), {
+    [viewer === 'landlord' ? 'seenByLandlord' : 'seenByStudent']: true,
+  });
+}

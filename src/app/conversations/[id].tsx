@@ -1,0 +1,337 @@
+import { cn } from '@gluestack-ui/nativewind-utils/cn';
+import { FlashList } from '@shopify/flash-list';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ArrowLeft, Ban, Flag, MoreVertical, Send } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { dialog } from '@/components/dialog';
+import { MessageSkeleton } from '@/components/feedback/skeletons';
+import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import {
+  Actionsheet,
+  ActionsheetBackdrop,
+  ActionsheetContent,
+  ActionsheetDragIndicator,
+  ActionsheetDragIndicatorWrapper,
+} from '@/components/ui/actionsheet';
+import { Box } from '@/components/ui/box';
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
+import { Input, InputField } from '@/components/ui/input';
+import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
+import { useAuthUser } from '@/features/auth/hooks';
+import { newMessageId } from '@/features/conversations/api';
+import {
+  useConversation,
+  useMarkAsRead,
+  useMessages,
+  useSendMessage,
+} from '@/features/conversations/hooks';
+import { type Message, otherParticipant } from '@/features/conversations/schemas';
+import { sendPush } from '@/features/notifications/send';
+import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
+import { useBlockedUserIds, useBlockUser } from '@/features/safety/hooks';
+import { useMyProfile } from '@/features/users/hooks';
+
+type OutboxStatus = 'sending' | 'failed';
+type OutboxItem = { id: string; text: string; status: OutboxStatus };
+
+function MessageBubble({
+  message,
+  isMine,
+  status,
+  onRetry,
+}: {
+  message: Message;
+  isMine: boolean;
+  /** Só para mensagens minhas ainda não confirmadas pelo servidor. */
+  status?: OutboxStatus;
+  onRetry?: () => void;
+}) {
+  if (message.type === 'system') {
+    return (
+      <Box className="items-center px-6 py-2">
+        <Text size="xs" className="text-typography-400 text-center">
+          {message.text}
+        </Text>
+      </Box>
+    );
+  }
+  const failed = status === 'failed';
+  return (
+    <Pressable
+      onPress={failed ? onRetry : undefined}
+      disabled={!failed}
+      className={cn('gap-1 px-6 py-1', isMine ? 'items-end' : 'items-start')}
+    >
+      <Box
+        className={cn(
+          'max-w-[80%] rounded-2xl px-4 py-2.5',
+          isMine ? 'bg-primary-500' : 'bg-background-100',
+          status && 'opacity-60',
+        )}
+      >
+        <Text className={isMine ? 'text-typography-0' : 'text-typography-700'}>{message.text}</Text>
+      </Box>
+      {status === 'sending' ? (
+        <Text size="xs" className="text-typography-400">
+          A enviar…
+        </Text>
+      ) : null}
+      {failed ? (
+        <Text size="xs" className="text-error-600 font-body-medium">
+          Falhou — tocar para reenviar
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function MenuRow({
+  icon,
+  label,
+  onPress,
+  destructive,
+}: {
+  icon: React.ElementType;
+  label: string;
+  onPress: () => void;
+  destructive?: boolean;
+}) {
+  return (
+    <Pressable onPress={onPress} className="flex-row items-center gap-3 rounded-xl px-4 py-4">
+      <Icon
+        as={icon}
+        size="md"
+        className={destructive ? 'text-error-600' : 'text-typography-500'}
+      />
+      <Text className={destructive ? 'text-error-600 font-body-medium' : 'text-typography-700'}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export default function ConversationScreen() {
+  const router = useRouter();
+  const toast = useFeedbackToast();
+  const insets = useSafeAreaInsets();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuthUser();
+  const uid = user?.uid ?? '';
+
+  const { data: conversation } = useConversation(id);
+  const {
+    data,
+    isPending: messagesPending,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useMessages(id);
+  const sendMessage = useSendMessage(id ?? '');
+  const markAsRead = useMarkAsRead(id ?? '');
+  const blockUser = useBlockUser();
+  const { data: blockedIds } = useBlockedUserIds();
+  const { data: profile } = useMyProfile();
+
+  const [text, setText] = useState('');
+  const [outbox, setOutbox] = useState<OutboxItem[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+
+  const messages = data?.pages.flatMap((p) => p.messages) ?? [];
+  const other = conversation ? otherParticipant(conversation, uid) : undefined;
+  const isBlocked = !!other && (blockedIds?.has(other.uid) ?? false);
+
+  // Marca como lida ao abrir a conversa e sempre que chega uma mensagem nova
+  // com o ecrã aberto (o badge de "Mensagens" não volta a acender).
+  const messageCount = messages.length;
+  useEffect(() => {
+    if (id && messageCount >= 0) markAsRead.mutate();
+  }, [id, messageCount, markAsRead.mutate]);
+
+  // Envia (ou reenvia) uma mensagem da caixa de saída. Usa a promessa do
+  // `mutateAsync` (os callbacks do `mutate` só correm para a última chamada).
+  const deliver = (item: { id: string; text: string }) => {
+    if (!other) return;
+    setOutbox((current) => [
+      ...current.filter((o) => o.id !== item.id),
+      { ...item, status: 'sending' },
+    ]);
+    sendMessage
+      .mutateAsync(item)
+      .then(() => {
+        setOutbox((current) => current.filter((o) => o.id !== item.id));
+        // Notifica o destinatário (nunca bloqueia a ação principal).
+        const senderName = profile?.name ?? user?.displayName ?? 'Alguém';
+        void sendPush(
+          other.uid,
+          `Nova mensagem de ${senderName}`,
+          item.text,
+          { url: `/conversations/${id}` },
+          'messages',
+        );
+      })
+      .catch(() => {
+        setOutbox((current) =>
+          current.map((o) => (o.id === item.id ? { ...o, status: 'failed' } : o)),
+        );
+      });
+  };
+
+  const handleSend = () => {
+    const value = text.trim();
+    if (!value || !other || isBlocked || !id) return;
+    deliver({ id: newMessageId(id), text: value });
+    setText('');
+  };
+
+  // Mensagens do servidor + as da caixa de saída que ainda não chegaram
+  // (offline ou falhadas), mais recentes primeiro (lista invertida).
+  const outboxById = new Map(outbox.map((o) => [o.id, o]));
+  const serverIds = new Set(messages.map((m) => m.id));
+  const pendingOnly: Message[] = outbox
+    .filter((o) => !serverIds.has(o.id))
+    .reverse()
+    .map((o) => ({ id: o.id, senderId: uid, text: o.text, type: 'text', createdAt: new Date() }));
+  const listData = [...pendingOnly, ...messages];
+
+  const handleReport = () => {
+    setMenuOpen(false);
+    if (other) setReportTarget({ type: 'user', id: other.uid, title: other.name });
+  };
+
+  const handleBlock = async () => {
+    setMenuOpen(false);
+    if (!other) return;
+    const r = await dialog.confirm({
+      title: 'Bloquear utilizador?',
+      message: 'Deixará de ver as mensagens deste utilizador e não poderão voltar a falar.',
+      confirmLabel: 'Bloquear',
+      destructive: true,
+    });
+    if (!r.ok) return;
+    blockUser.mutate(
+      { uid: other.uid, name: other.name, photoURL: other.photoURL },
+      {
+        onSuccess: () => toast.success('Utilizador bloqueado'),
+        onError: (error) => void dialog.fromError(error, { title: 'Não foi possível bloquear' }),
+      },
+    );
+  };
+
+  return (
+    <Box className="bg-background-0 flex-1">
+      <HStack
+        className="border-outline-100 items-center gap-2 border-b px-4 py-3"
+        style={{ paddingTop: insets.top + 8 }}
+      >
+        <Pressable onPress={() => router.back()} className="-ml-2 p-2">
+          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+        </Pressable>
+        <VStack className="flex-1 gap-0.5">
+          <Text bold className="text-typography-700">
+            {other?.name ?? 'Conversa'}
+          </Text>
+          {conversation && (
+            <Text size="xs" className="text-typography-400" numberOfLines={1}>
+              {conversation.room.title}
+            </Text>
+          )}
+        </VStack>
+        {other ? (
+          <Pressable onPress={() => setMenuOpen(true)} className="-mr-2 p-2">
+            <Icon as={MoreVertical} size="md" className="text-typography-700" />
+          </Pressable>
+        ) : null}
+      </HStack>
+
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {messagesPending ? (
+          <Box className="flex-1 justify-end">
+            <MessageSkeleton />
+          </Box>
+        ) : (
+          <FlashList
+            data={listData}
+            inverted
+            renderItem={({ item }) => {
+              const pending = outboxById.get(item.id);
+              return (
+                <MessageBubble
+                  message={item}
+                  isMine={item.senderId === uid}
+                  status={pending?.status}
+                  onRetry={pending ? () => deliver(pending) : undefined}
+                />
+              );
+            }}
+            keyExtractor={(item) => item.id}
+            onEndReached={() => {
+              if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+            }}
+            onEndReachedThreshold={0.5}
+            contentContainerStyle={{ paddingVertical: 8 }}
+            showsVerticalScrollIndicator={false}
+          />
+        )}
+
+        {isBlocked ? (
+          <Box
+            className="border-outline-100 items-center border-t px-4 py-4"
+            style={{ paddingBottom: insets.bottom + 8 }}
+          >
+            <Text className="text-typography-500 text-center">
+              Utilizador bloqueado. Desbloqueie-o no Perfil para voltar a falar.
+            </Text>
+          </Box>
+        ) : (
+          <HStack
+            className="border-outline-100 items-center gap-3 border-t px-4 py-3"
+            style={{ paddingBottom: insets.bottom + 8 }}
+          >
+            <Input size="md" className="bg-background-200 h-12 flex-1 rounded-2xl px-4">
+              <InputField
+                value={text}
+                onChangeText={setText}
+                placeholder="Escreva uma mensagem..."
+                onSubmitEditing={handleSend}
+                returnKeyType="send"
+                className="placeholder:text-typography-500"
+              />
+            </Input>
+            <Pressable
+              onPress={handleSend}
+              disabled={!text.trim()}
+              className="bg-primary-500 h-12 w-12 items-center justify-center rounded-2xl"
+            >
+              <Icon as={Send} size="md" className="text-typography-0" />
+            </Pressable>
+          </HStack>
+        )}
+      </KeyboardAvoidingView>
+
+      <Actionsheet isOpen={menuOpen} onClose={() => setMenuOpen(false)} closeOnOverlayClick>
+        <ActionsheetBackdrop />
+        <ActionsheetContent>
+          <ActionsheetDragIndicatorWrapper>
+            <ActionsheetDragIndicator />
+          </ActionsheetDragIndicatorWrapper>
+          <VStack className="px-2 pb-8">
+            <MenuRow icon={Flag} label="Denunciar utilizador" onPress={handleReport} />
+            <MenuRow icon={Ban} label="Bloquear utilizador" onPress={handleBlock} destructive />
+          </VStack>
+        </ActionsheetContent>
+      </Actionsheet>
+
+      <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
+    </Box>
+  );
+}

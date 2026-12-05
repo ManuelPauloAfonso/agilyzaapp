@@ -1,0 +1,90 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { updateProfile } from 'firebase/auth';
+import { useAuthUser } from '@/features/auth/hooks';
+import { auth } from '@/lib/firebase';
+import { profileIdentity, propagateProfileIdentity, saveUserProfile } from './api';
+import { userKeys, userQueries } from './queries';
+import type { UserProfile, UserProfileInput } from './schemas';
+
+/** Lê o perfil do utilizador autenticado (users/{uid}); null se não existir. */
+export function useMyProfile() {
+  const { user } = useAuthUser();
+  const uid = user?.uid;
+  return useQuery({
+    ...userQueries.detail(uid ?? ''),
+    enabled: !!uid,
+  });
+}
+
+/** Cria/atualiza o perfil em users/{uid} com setDoc (upsert). */
+export function useSaveProfile() {
+  const queryClient = useQueryClient();
+  const { user } = useAuthUser();
+  const uid = user?.uid;
+  return useMutation({
+    mutationFn: async (input: UserProfileInput) => {
+      if (!uid) throw new Error('Não autenticado');
+      return saveUserProfile(uid, input);
+    },
+    onSuccess: () => {
+      return queryClient.invalidateQueries({ queryKey: userKeys.all });
+    },
+  });
+}
+
+/**
+ * Atualiza o perfil em users/{uid} (e propaga nome/foto para conversas,
+ * pedidos e quartos). Atualização otimista da cache com rollback em caso de erro.
+ */
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  const { user } = useAuthUser();
+  const uid = user?.uid;
+  return useMutation({
+    mutationFn: async (input: UserProfileInput) => {
+      if (!uid) throw new Error('Não autenticado');
+      await saveUserProfile(uid, input);
+
+      // Mantém o displayName/photoURL do Firebase Auth em sincronia (usados
+      // como fallback nalgumas telas).
+      const identity = profileIdentity(input);
+      if (auth.currentUser) {
+        try {
+          await updateProfile(auth.currentUser, {
+            displayName: input.name,
+            photoURL: identity.photoURL,
+          });
+        } catch {
+          // não crítico: o perfil em users/{uid} já está correto
+        }
+      }
+
+      // Cópias desnormalizadas (chat, pedidos, quartos). Se falhar, o perfil
+      // já está guardado; as cópias atualizam na próxima interação.
+      try {
+        await propagateProfileIdentity(uid, input);
+      } catch {
+        // ignora
+      }
+
+      return input;
+    },
+    onMutate: async (input) => {
+      if (!uid) return { previous: undefined };
+      await queryClient.cancelQueries({ queryKey: userKeys.detail(uid) });
+      const previous = queryClient.getQueryData<UserProfile>(userKeys.detail(uid));
+      queryClient.setQueryData<UserProfile>(userKeys.detail(uid), (old) => {
+        if (!old) return old;
+        return { ...old, ...input } as UserProfile;
+      });
+      return { previous };
+    },
+    onError: (_error, _input, context) => {
+      if (!uid || !context?.previous) return;
+      queryClient.setQueryData(userKeys.detail(uid), context.previous);
+    },
+    onSettled: () => {
+      if (uid) queryClient.invalidateQueries({ queryKey: userKeys.detail(uid) });
+    },
+  });
+}

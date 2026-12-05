@@ -37,7 +37,7 @@ This command will move the starter code to the **example** directory and create 
 
 ### Other setup steps
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
+- Lint and format with [Biome](https://biomejs.dev/): run `npm run lint` (check) or `npm run lint:fix` (format + fix)
 - If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
 - Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
 
@@ -47,6 +47,37 @@ To learn more about developing your project with Expo, look at the following res
 
 - [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
 - [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+
+## Dados de teste
+
+O projeto inclui um script de seed (`scripts/seed.ts`, Node + `firebase-admin`) que popula o projeto Firebase `agyliza-app` com contas e quartos de teste. É idempotente: usa IDs fixos e pode correr várias vezes sem duplicar.
+
+### Pré-requisitos
+
+Um ficheiro JSON de **service account** do Firebase, mantido **fora do repositório**. O caminho é lido através da variável de ambiente `GOOGLE_APPLICATION_CREDENTIALS`.
+
+```bash
+GOOGLE_APPLICATION_CREDENTIALS=/caminho/para/service-account.json npx tsx scripts/seed.ts
+# ou, em alternativa:
+GOOGLE_APPLICATION_CREDENTIALS=/caminho/para/service-account.json npm run seed
+```
+
+> O padrão `*service-account*.json` já está no `.gitignore` — nunca faças commit da service account.
+
+### Contas criadas
+
+Palavra-passe de todas: `Teste1234!`
+
+| Nome           | Email                                | Tipo                       |
+| -------------- | ------------------------------------ | -------------------------- |
+| Ana Silva      | senhorio.individual@agyliza.test     | Senhorio individual        |
+| Casa Évora Lda | senhorio.gestor@agyliza.test         | Senhorio gestor de imóveis |
+| João Costa     | estudante.nacional@agyliza.test      | Estudante nacional         |
+| Lucas Pereira  | estudante.internacional@agyliza.test | Estudante internacional    |
+
+### Quartos
+
+São criados 12 quartos realistas em Évora e Lisboa (6 de cada senhorio), com preços entre 250 € e 550 €/mês, fotos via `https://picsum.photos` e coordenadas aproximadas das zonas reais.
 
 ## Join the community
 

@@ -1,6 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { type Href, Redirect, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { MapPin } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefetchIndicator } from '@/components/feedback/RefetchIndicator';
@@ -9,6 +10,7 @@ import { TAB_BAR_HEIGHT } from '@/components/navigation/TabBar';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
@@ -18,8 +20,10 @@ import { RecentRoomItem } from '@/features/rooms/components/RecentRoomItem';
 import { RoomCard } from '@/features/rooms/components/RoomCard';
 import { SearchBar } from '@/features/rooms/components/SearchBar';
 import { type SectionKey, SectionTabs } from '@/features/rooms/components/SectionTabs';
+import { featuredRooms, nearbyRooms, recommendedRooms } from '@/features/rooms/home';
 import { useRoomSearch } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
+import { useDeviceLocation } from '@/features/rooms/useDeviceLocation';
 import { useMyProfile } from '@/features/users/hooks';
 
 export default function HomeScreen() {
@@ -42,31 +46,78 @@ export default function HomeScreen() {
 
   const [section, setSection] = useState<SectionKey>('featured');
   const [category, setCategory] = useState<CategoryKey>('all');
+  const location = useDeviceLocation();
+
+  const city = profile?.city;
+  const isStudent = profile?.accountType === 'student';
+
+  // Lista do carrossel conforme o separador ativo.
+  const sectionList = useMemo(() => {
+    if (section === 'nearby') return nearbyRooms(rooms, location.coords, city);
+    if (section === 'recommended') return recommendedRooms(rooms, { city, isStudent });
+    return featuredRooms(rooms);
+  }, [section, rooms, location.coords, city, isStudent]);
+
+  // "Recentes" filtrados pela categoria (tipo de quarto).
+  const recentList = useMemo(
+    () => (category === 'all' ? rooms : rooms.filter((r) => r.roomType === category)),
+    [rooms, category],
+  );
+
+  const handleSection = (key: SectionKey) => {
+    setSection(key);
+    // A localização só é pedida quando o utilizador toca em "Perto de si".
+    if (key === 'nearby' && location.status === 'idle') void location.request();
+  };
 
   // O senhorio não tem "Início"; a primeira página é "Os meus quartos".
   if (user && profile?.accountType === 'landlord') {
     return <Redirect href={'/my-rooms' as Href} />;
   }
 
-  const roomsList = rooms;
-  const listData: (Room | null)[] = isPending ? [null, null, null] : roomsList;
+  const listData: (Room | null)[] = isPending ? [null, null, null] : recentList;
+  const sectionLoading = isPending || (section === 'nearby' && location.status === 'loading');
+  // "Perto de si" sem localização nem cidade no perfil: convite a permitir.
+  const showAllowLocation =
+    section === 'nearby' && !sectionLoading && !location.coords && sectionList.length === 0;
 
   const header = (
     <VStack className="gap-6 px-6 pt-6">
       <HomeHeader />
       <SearchBar />
-      <SectionTabs active={section} onChange={setSection} />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-4 pr-6"
-      >
-        {isPending
-          ? [0, 1, 2].map((i) => <RoomCardSkeleton key={i} />)
-          : roomsList.map((room) => (
-              <RoomCard key={room.id} room={room} onPress={() => router.push(`/room/${room.id}`)} />
-            ))}
-      </ScrollView>
+      <SectionTabs active={section} onChange={handleSection} />
+      {showAllowLocation ? (
+        <VStack className="border-outline-100 items-center gap-3 rounded-2xl border px-6 py-8">
+          <Box className="bg-primary-50 h-12 w-12 items-center justify-center rounded-full">
+            <Icon as={MapPin} size="lg" className="text-primary-600" />
+          </Box>
+          <Text bold className="text-typography-900 text-center">
+            Veja os quartos mais perto de si
+          </Text>
+          <Text size="sm" className="text-typography-500 text-center">
+            Permita o acesso à localização ou indique a sua cidade no perfil.
+          </Text>
+          <Button onPress={location.allow} className="mt-1 h-12 rounded-2xl px-6">
+            <ButtonText>Permitir localização</ButtonText>
+          </Button>
+        </VStack>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-4 pr-6"
+        >
+          {sectionLoading
+            ? [0, 1, 2].map((i) => <RoomCardSkeleton key={i} />)
+            : sectionList.map((room) => (
+                <RoomCard
+                  key={room.id}
+                  room={room}
+                  onPress={() => router.push(`/room/${room.id}`)}
+                />
+              ))}
+        </ScrollView>
+      )}
       <CategoryChips active={category} onChange={setCategory} />
       <HStack className="items-center gap-2">
         <Text size="2xl" bold className="text-typography-900">
@@ -102,6 +153,18 @@ export default function HomeScreen() {
             </Text>
             <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
               <ButtonText>Tentar de novo</ButtonText>
+            </Button>
+          </VStack>
+        ) : rooms.length > 0 ? (
+          <VStack className="items-center gap-3 px-8 pt-8">
+            <Text bold size="lg" className="text-typography-900 text-center">
+              Sem quartos deste tipo
+            </Text>
+            <Text size="sm" className="text-typography-500 text-center">
+              Experimente outro tipo de quarto.
+            </Text>
+            <Button onPress={() => setCategory('all')} className="mt-2 h-12 rounded-2xl px-6">
+              <ButtonText>Ver todos</ButtonText>
             </Button>
           </VStack>
         ) : (

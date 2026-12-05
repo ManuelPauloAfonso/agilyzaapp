@@ -99,7 +99,7 @@ export function MessageSkeleton() {
   );
 }
 
-/** Cartão de pedido (Os meus pedidos e Pedidos recebidos). */
+/** Cartão de pedido (As minhas reservas e Pedidos recebidos). */
 export function BookingCardSkeleton() {
   return (
     <VStack className="gap-4">

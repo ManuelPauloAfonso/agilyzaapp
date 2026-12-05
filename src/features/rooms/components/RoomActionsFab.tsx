@@ -1,30 +1,32 @@
-import { BlurView } from 'expo-blur';
+import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { useRouter } from 'expo-router';
 import {
   Ban,
   CalendarCheck,
+  CircleCheck,
   Flag,
   Heart,
   MessageCircle,
   MoreVertical,
   Pencil,
+  RotateCcw,
   Share2,
+  Trash2,
   X,
 } from 'lucide-react-native';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Platform, Share, StyleSheet, View } from 'react-native';
+import { Modal, Pressable as RNPressable, Share, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
-import { Box } from '@/components/ui/box';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -32,64 +34,105 @@ import { useAuthUser } from '@/features/auth/hooks';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
 import { useStartConversation } from '@/features/conversations/hooks';
 import { useSaveRoom } from '@/features/favorites/hooks';
+import { formatPrice } from '@/features/rooms/format';
+import { useDeleteRoom, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
 import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockUser } from '@/features/safety/hooks';
 import { useMyProfile } from '@/features/users/hooks';
 import { SHADOW } from '@/lib/shadows';
 
-/** Lado do FAB (h-14). O ecrã do quarto usa-o para reservar espaço em baixo. */
+/** Lado do FAB (56×56). O ecrã do quarto usa-o para reservar espaço em baixo. */
 export const FAB_SIZE = 56;
+/** Altura de cada opção do menu (todas iguais). */
+const OPTION_HEIGHT = 48;
+/** Distância do FAB à margem direita (right-4). */
+const FAB_RIGHT = 16;
+/**
+ * Tempo para o Modal do menu fechar antes de abrir outro Modal (diálogo,
+ * denúncia) ou navegar: no iOS não se pode apresentar um Modal enquanto outro
+ * ainda está a desaparecer.
+ */
+const AFTER_CLOSE_MS = 250;
 
-function ActionCard({
-  label,
-  icon,
-  iconClassName = 'text-primary-600',
-  fill,
-  onPress,
-  index,
-}: {
-  label: string;
-  icon: React.ElementType;
-  iconClassName?: string;
-  fill?: string;
-  onPress: () => void;
-  index: number;
-}) {
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.value = withDelay(index * 40, withSpring(1, { damping: 18, stiffness: 200 }));
-  }, [index, progress]);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * 12 }, { scale: 0.9 + progress.value * 0.1 }],
-  }));
-
-  return (
-    <Animated.View style={style}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        style={SHADOW.soft2}
-        className="bg-background-0 flex-row items-center gap-2 rounded-xl px-4 py-3"
-      >
-        <Icon as={icon} size="md" fill={fill} className={iconClassName} />
-        <Text className="text-typography-900">{label}</Text>
-      </Pressable>
-    </Animated.View>
-  );
-}
+type Tone = 'default' | 'primary' | 'danger';
 
 type FabAction = {
   key: string;
   label: string;
   icon: React.ElementType;
-  iconClassName?: string;
-  fill?: string;
-  onPress: () => void;
+  tone?: Tone;
+  /** Coração cheio quando o quarto está guardado. */
+  filled?: boolean;
+  run: () => void;
 };
+
+const TONE: Record<Tone, { box: string; text: string; icon: string }> = {
+  default: { box: 'bg-background-0', text: 'text-typography-900', icon: 'text-primary-600' },
+  primary: { box: 'bg-primary-500', text: 'text-typography-0', icon: 'text-typography-0' },
+  danger: { box: 'bg-background-0', text: 'text-error-600', icon: 'text-error-600' },
+};
+
+/** Botão quadrado vermelho (⋮ / ✕). */
+function FabButton({ open, onPress }: { open: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={open ? 'Fechar ações' : 'Abrir ações'}
+      accessibilityState={{ expanded: open }}
+      style={[SHADOW.soft2, styles.fab]}
+      className="bg-primary-500 items-center justify-center rounded-2xl"
+    >
+      <Icon as={open ? X : MoreVertical} size="md" className="text-typography-0" />
+    </Pressable>
+  );
+}
+
+/** Uma opção do menu: 48 de altura, mesmo raio e padding, ícone 20 + texto 16. */
+function OptionRow({
+  action,
+  index,
+  onPress,
+}: {
+  action: FabAction;
+  index: number;
+  onPress: () => void;
+}) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    // Entrada em cascata de baixo para cima (index 0 = a mais próxima do FAB).
+    progress.value = withDelay(index * 30, withTiming(1, { duration: 180 }));
+  }, [index, progress]);
+
+  const animated = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * 12 }],
+  }));
+
+  const tone = TONE[action.tone ?? 'default'];
+  return (
+    <Animated.View style={animated}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        style={[SHADOW.soft1, styles.option]}
+        className={cn('flex-row items-center gap-2 rounded-2xl px-4', tone.box)}
+      >
+        <Icon
+          as={action.icon}
+          size={20}
+          className={tone.icon}
+          fill={action.filled ? 'currentColor' : 'none'}
+        />
+        <Text size="md" className={cn('font-body-medium', tone.text)}>
+          {action.label}
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
 
 export function RoomActionsFab({ room }: { room: Room }) {
   const insets = useSafeAreaInsets();
@@ -101,78 +144,58 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const { saved, toggle: toggleSave } = useSaveRoom(room.id);
   const startConversation = useStartConversation();
   const blockUser = useBlockUser();
+  const updateStatus = useUpdateRoomStatus();
+  const deleteRoom = useDeleteRoom();
 
   const accountType = user ? (profile?.accountType ?? null) : null;
   const isLandlord = accountType === 'landlord';
-  const isOwnRoom = isLandlord && !!user && room.ownerId === user.uid;
+  const isOwnRoom = !!user && room.ownerId === user.uid;
 
   const [open, setOpen] = useState(false);
-  const [visible, setVisible] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
-  const progress = useSharedValue(0);
+
+  const backdrop = useSharedValue(0);
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
 
   const openMenu = () => {
-    setVisible(true);
     setOpen(true);
-    progress.value = withTiming(1, { duration: 200 });
+    backdrop.value = withTiming(1, { duration: 180 });
   };
 
   const closeMenu = useCallback(() => {
+    backdrop.value = 0;
     setOpen(false);
-    progress.value = withTiming(0, { duration: 150 }, (finished) => {
-      if (finished) setVisible(false);
-    });
-  }, [progress]);
+  }, [backdrop]);
 
-  const toggle = () => {
-    if (open) {
-      closeMenu();
-    } else {
-      openMenu();
-    }
+  /** Fecha o menu e só depois executa a ação. */
+  const choose = (run: () => void) => {
+    closeMenu();
+    setTimeout(run, AFTER_CLOSE_MS);
   };
 
-  // Fechar com o botão voltar (Android) ou a tecla Escape (web).
-  useEffect(() => {
-    if (!open) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      closeMenu();
-      return true;
-    });
-    if (Platform.OS === 'web') {
-      const onKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') closeMenu();
-      };
-      window.addEventListener('keydown', onKeyDown);
-      return () => {
-        back.remove();
-        window.removeEventListener('keydown', onKeyDown);
-      };
-    }
-    return () => back.remove();
-  }, [open, closeMenu]);
+  // --- Ações --------------------------------------------------------------
 
-  const handleShare = async () => {
-    closeMenu();
+  const share = async () => {
+    const link = `agyliza://room/${room.id}`;
     try {
       await Share.share({
         title: room.title,
-        message: `Vê este quarto na Agyliza: agylizaapp://room/${room.id}`,
+        message: `${room.title} — ${formatPrice(room.pricePerMonth)}/mês\n${link}`,
       });
     } catch {
-      // partilha cancelada — ignorar
+      // Partilha cancelada: não é um erro.
     }
   };
 
-  const handleSave = () => {
-    closeMenu();
-    toggleSave();
-  };
-
-  const handleContact = () => {
-    closeMenu();
+  const save = () =>
     requireAuth(
-      { pathname: '/messages' },
+      { pathname: '/room/[id]', params: { id: room.id } },
+      { reason: 'Inicia sessão para guardar quartos', onAuthorized: toggleSave },
+    );
+
+  const contact = () =>
+    requireAuth(
+      { pathname: '/room/[id]', params: { id: room.id } },
       {
         reason: 'Para contactar o senhorio precisa de uma conta',
         onAuthorized: () => {
@@ -184,23 +207,14 @@ export function RoomActionsFab({ room }: { room: Room }) {
         },
       },
     );
-  };
 
-  const handleBook = () => {
-    closeMenu();
+  const book = () =>
     requireAuth(
       { pathname: '/booking/[roomId]', params: { roomId: room.id } },
       { reason: 'Para pedir reserva precisa de uma conta' },
     );
-  };
 
-  const handleEdit = () => {
-    closeMenu();
-    router.push({ pathname: '/publish', params: { roomId: room.id } });
-  };
-
-  const handleReport = () => {
-    closeMenu();
+  const report = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
@@ -208,10 +222,8 @@ export function RoomActionsFab({ room }: { room: Room }) {
         onAuthorized: () => setReportTarget({ type: 'room', id: room.id, title: room.title }),
       },
     );
-  };
 
-  const handleBlock = () => {
-    closeMenu();
+  const block = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
@@ -227,7 +239,10 @@ export function RoomActionsFab({ room }: { room: Room }) {
           blockUser.mutate(
             { uid: room.ownerId, name: room.ownerName, photoURL: room.ownerPhotoURL ?? null },
             {
-              onSuccess: () => toast.success('Senhorio bloqueado'),
+              onSuccess: () => {
+                toast.success('Senhorio bloqueado');
+                router.back();
+              },
               onError: (error) =>
                 void dialog.fromError(error, { title: 'Não foi possível bloquear' }),
             },
@@ -235,132 +250,144 @@ export function RoomActionsFab({ room }: { room: Room }) {
         },
       },
     );
+
+  const edit = () => router.push({ pathname: '/publish', params: { roomId: room.id } });
+
+  const toggleRented = () => {
+    const next = room.status === 'rented' ? 'available' : 'rented';
+    updateStatus.mutate(
+      { roomId: room.id, status: next },
+      {
+        onSuccess: () =>
+          toast.success(next === 'rented' ? 'Marcado como arrendado' : 'Marcado como disponível'),
+        onError: (error) =>
+          void dialog.fromError(error, {
+            title: 'Não foi possível atualizar o quarto',
+            onRetry: toggleRented,
+          }),
+      },
+    );
   };
 
-  // Senhorio: no próprio quarto vê "Editar"; nos outros não vê "Pedir reserva"
-  // nem "Guardar". Estudante/visitante: vê as quatro ações habituais.
+  const remove = async () => {
+    const r = await dialog.confirm({
+      title: 'Apagar quarto?',
+      message: 'O anúncio deixa de aparecer na pesquisa. Esta ação não pode ser revertida.',
+      confirmLabel: 'Apagar',
+      destructive: true,
+    });
+    if (!r.ok) return;
+    deleteRoom.mutate(room.id, {
+      onSuccess: () => {
+        toast.success('Quarto apagado');
+        router.back();
+      },
+      onError: (error) => void dialog.fromError(error, { title: 'Não foi possível apagar' }),
+    });
+  };
+
+  // Lista de baixo para cima (a primeira fica junto ao FAB).
   const actions: FabAction[] = (() => {
     if (isOwnRoom) {
       return [
-        { key: 'share', label: 'Partilhar', icon: Share2, onPress: handleShare },
-        { key: 'edit', label: 'Editar', icon: Pencil, onPress: handleEdit },
+        { key: 'edit', label: 'Editar', icon: Pencil, tone: 'primary', run: edit },
+        room.status === 'rented'
+          ? { key: 'status', label: 'Marcar como disponível', icon: RotateCcw, run: toggleRented }
+          : { key: 'status', label: 'Marcar como arrendado', icon: CircleCheck, run: toggleRented },
+        { key: 'share', label: 'Partilhar', icon: Share2, run: share },
+        { key: 'delete', label: 'Apagar', icon: Trash2, tone: 'danger', run: remove },
       ];
     }
-
-    const list: FabAction[] = [
-      { key: 'report', label: 'Denunciar', icon: Flag, onPress: handleReport },
-      { key: 'block', label: 'Bloquear senhorio', icon: Ban, onPress: handleBlock },
-      { key: 'share', label: 'Partilhar', icon: Share2, onPress: handleShare },
-    ];
-
     if (isLandlord) {
-      list.push({
-        key: 'contact',
-        label: 'Contactar senhorio',
-        icon: MessageCircle,
-        onPress: handleContact,
-      });
-    } else {
-      list.push(
-        {
-          key: 'save',
-          label: 'Guardar',
-          icon: Heart,
-          iconClassName: 'text-error-500',
-          fill: saved ? 'currentColor' : 'none',
-          onPress: handleSave,
-        },
-        {
-          key: 'contact',
-          label: 'Contactar senhorio',
-          icon: MessageCircle,
-          onPress: handleContact,
-        },
-        {
-          key: 'book',
-          label: 'Pedir reserva',
-          icon: CalendarCheck,
-          onPress: handleBook,
-        },
-      );
+      // Outro senhorio: não pede reserva, não guarda nem contacta.
+      return [
+        { key: 'share', label: 'Partilhar', icon: Share2, run: share },
+        { key: 'block', label: 'Bloquear senhorio', icon: Ban, run: block },
+        { key: 'report', label: 'Denunciar', icon: Flag, tone: 'danger', run: report },
+      ];
     }
-
-    return list;
+    return [
+      { key: 'book', label: 'Pedir reserva', icon: CalendarCheck, tone: 'primary', run: book },
+      { key: 'contact', label: 'Contactar senhorio', icon: MessageCircle, run: contact },
+      {
+        key: 'save',
+        label: saved ? 'Guardado' : 'Guardar',
+        icon: Heart,
+        filled: saved,
+        run: save,
+      },
+      { key: 'share', label: 'Partilhar', icon: Share2, run: share },
+      { key: 'block', label: 'Bloquear senhorio', icon: Ban, run: block },
+      { key: 'report', label: 'Denunciar', icon: Flag, tone: 'danger', run: report },
+    ];
   })();
 
-  const veilStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
-  const actionsStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
-  const fabStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${progress.value * 90}deg` }],
-  }));
-  const moreIconStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
-  const closeIconStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const fabBottom = insets.bottom + 16;
 
   return (
     <>
-      {/* Véu sobre o ecrã */}
-      {visible && (
-        <Animated.View style={[styles.veil, veilStyle]}>
-          <BlurView intensity={20} tint="light" style={StyleSheet.absoluteFill} />
-          <Pressable onPress={closeMenu} style={StyleSheet.absoluteFill}>
-            <View style={StyleSheet.absoluteFill} className="bg-background-0/60" />
-          </Pressable>
-        </Animated.View>
-      )}
+      {/* FAB fechado: no root do ecrã, por cima do ScrollView. */}
+      <View style={[styles.fabWrap, { bottom: fabBottom }]} pointerEvents="box-none">
+        <FabButton open={false} onPress={openMenu} />
+      </View>
 
-      {/* FAB + ações */}
-      <Box className="absolute right-6 z-20 items-end" style={{ bottom: insets.bottom + 16 }}>
-        {visible && (
-          <Animated.View style={[styles.actions, actionsStyle]}>
-            {actions.map((action, i) => (
-              <ActionCard
+      {/* Menu aberto num Modal: no iOS uma camada absoluta dentro do ecrã nem
+          sempre recebe os toques; o Modal fica por cima de tudo. */}
+      <Modal
+        visible={open}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        onRequestClose={closeMenu}
+      >
+        <View style={styles.fill}>
+          <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>
+            <RNPressable
+              style={StyleSheet.absoluteFill}
+              onPress={closeMenu}
+              accessibilityLabel="Fechar ações"
+            >
+              <View style={StyleSheet.absoluteFill} className="bg-background-0/80" />
+            </RNPressable>
+          </Animated.View>
+
+          <View
+            style={[styles.menu, { bottom: fabBottom + FAB_SIZE + 12 }]}
+            pointerEvents="box-none"
+          >
+            {[...actions].reverse().map((action, i) => (
+              <OptionRow
                 key={action.key}
+                action={action}
                 index={actions.length - 1 - i}
-                label={action.label}
-                icon={action.icon}
-                iconClassName={action.iconClassName}
-                fill={action.fill}
-                onPress={action.onPress}
+                onPress={() => choose(action.run)}
               />
             ))}
-          </Animated.View>
-        )}
+          </View>
 
-        <Animated.View style={fabStyle}>
-          <Pressable
-            onPress={toggle}
-            accessibilityLabel={open ? 'Fechar ações' : 'Abrir ações'}
-            accessibilityState={{ expanded: open }}
-            style={SHADOW.soft2}
-            className="bg-primary-500 h-14 w-14 items-center justify-center rounded-2xl"
-          >
-            <Animated.View style={[styles.iconLayer, moreIconStyle]}>
-              <Icon as={MoreVertical} size="md" className="text-typography-0" />
-            </Animated.View>
-            <Animated.View style={[styles.iconLayer, closeIconStyle]}>
-              <Icon as={X} size="md" className="text-typography-0" />
-            </Animated.View>
-          </Pressable>
-        </Animated.View>
-      </Box>
+          <View style={[styles.fabWrap, { bottom: fabBottom }]}>
+            <FabButton open onPress={closeMenu} />
+          </View>
+        </View>
+      </Modal>
 
       <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
     </>
   );
 }
 
-// Layout dos Animated.View em `style` (o NativeWind não aplica className neles
-// de forma fiável no iOS).
+// Layout em `style` (fiável no iOS); cores e raios em classes do tema.
 const styles = StyleSheet.create({
-  veil: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 10 },
-  actions: { marginBottom: 12, alignItems: 'flex-end', gap: 8 },
-  iconLayer: {
+  fill: { flex: 1 },
+  fab: { width: FAB_SIZE, height: FAB_SIZE },
+  fabWrap: { position: 'absolute', right: FAB_RIGHT, zIndex: 20, elevation: 20 },
+  menu: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
+    right: FAB_RIGHT,
+    alignItems: 'flex-end',
+    gap: 8,
+    zIndex: 30,
+    elevation: 30,
   },
+  option: { height: OPTION_HEIGHT },
 });

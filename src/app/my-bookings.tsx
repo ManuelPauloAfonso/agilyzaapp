@@ -204,7 +204,7 @@ export default function MyBookingsScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ArrowLeft} size="md" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">Os meus pedidos</Text>
+        <Text className="text-typography-600 font-body-medium">As minhas reservas</Text>
       </HStack>
 
       {isPending ? (

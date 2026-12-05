@@ -105,7 +105,7 @@ export function ReviewStep({
         subtitle="É assim que o seu quarto vai aparecer nos cartões."
       />
 
-      <RoomCard room={preview} onPress={() => {}} />
+      <RoomCard room={preview} variant="preview" />
 
       <VStack className="gap-3">
         <Section title="Fotos" onEdit={() => onEdit(1)}>

@@ -41,14 +41,21 @@ export function RoomCard({
   onMore,
 }: {
   room: Room;
-  onPress: () => void;
-  variant?: 'default' | 'owner';
+  /** Opcional só na variante `preview` (cartão não clicável). */
+  onPress?: () => void;
+  /** `preview`: pré-visualização ao publicar (sem toque nem botão de guardar). */
+  variant?: 'default' | 'owner' | 'preview';
   onMore?: () => void;
 }) {
   const isOwner = variant === 'owner';
+  const isPreview = variant === 'preview';
 
   return (
-    <Pressable onPress={onPress} className={isOwner ? 'w-full' : 'w-72'}>
+    <Pressable
+      onPress={onPress}
+      disabled={isPreview || !onPress}
+      className={isOwner ? 'w-full' : 'w-72'}
+    >
       <VStack className="gap-4">
         <Box className="bg-background-100 relative h-56 w-full overflow-hidden rounded-2xl">
           <AppImage source={photoSource(room.photos[0], 'thumb')} />
@@ -72,7 +79,11 @@ export function RoomCard({
             <Text bold size="xl" className="text-typography-700 flex-1" numberOfLines={1}>
               {room.title}
             </Text>
-            {isOwner ? <RoomStatusBadge status={room.status} /> : <SaveButton roomId={room.id} />}
+            {isOwner ? (
+              <RoomStatusBadge status={room.status} />
+            ) : isPreview ? null : (
+              <SaveButton roomId={room.id} />
+            )}
           </HStack>
 
           <HStack className="items-center gap-2">

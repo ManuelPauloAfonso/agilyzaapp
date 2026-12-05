@@ -97,7 +97,7 @@ export default function BookingScreen() {
             title: 'Pedido enviado',
             message:
               'O seu pedido foi enviado ao senhorio. Vai receber uma resposta em breve por mensagem.',
-            primaryLabel: 'Ver os meus pedidos',
+            primaryLabel: 'Ver as minhas reservas',
             secondaryLabel: 'Voltar ao início',
           });
           router.replace(toBookings ? '/my-bookings' : '/');

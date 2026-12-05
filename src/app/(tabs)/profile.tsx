@@ -252,7 +252,7 @@ export default function ProfileScreen() {
 
           <MenuRow
             icon={FileText}
-            label="Os meus pedidos"
+            label="As minhas reservas"
             onPress={() => router.push('/my-bookings')}
           />
 

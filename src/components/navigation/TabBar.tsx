@@ -111,7 +111,7 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
     if (name === 'messages') return unreadMessages;
     if (name === 'requests') return pendingRequests;
     // Para o estudante, as reservas (decisões por ver) ficam no Perfil, que é
-    // onde mora "Os meus pedidos".
+    // onde mora "As minhas reservas".
     if (name === 'profile' && accountType === 'student') return unseenBookings;
     return 0;
   };

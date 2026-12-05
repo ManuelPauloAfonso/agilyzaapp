@@ -5,7 +5,6 @@ import { createActionsheet } from '@gluestack-ui/actionsheet';
 import type { VariantProps } from '@gluestack-ui/nativewind-utils';
 import { tva } from '@gluestack-ui/nativewind-utils/tva';
 import { withStyleContext } from '@gluestack-ui/nativewind-utils/withStyleContext';
-import { AnimatePresence, Motion } from '@legendapp/motion';
 import { cssInterop } from 'nativewind';
 import React from 'react';
 import {
@@ -19,6 +18,7 @@ import {
 } from 'react-native';
 
 import { Icon } from '../icon';
+import { BackdropPressable, Presence, SheetContentView } from '../motion';
 
 const SCOPE = 'ACTIONSHEET';
 
@@ -42,8 +42,9 @@ const UIActionsheet = createActionsheet<
   any
 >({
   Root: withStyleContext(View, SCOPE),
-  Backdrop: Motion.Pressable,
-  Content: Motion.View,
+  // Reanimated em vez do @legendapp/motion (que não animava: ecrã preto).
+  Backdrop: BackdropPressable,
+  Content: SheetContentView,
   DragIndicator: View,
   IndicatorWrapper: View,
   Item: withStyleContext(Pressable, SCOPE),
@@ -54,7 +55,7 @@ const UIActionsheet = createActionsheet<
   FlatList,
   SectionList,
   SectionHeaderText: Text,
-  AnimatePresence,
+  AnimatePresence: Presence,
 });
 
 cssInterop(UIActionsheet, { className: 'style' });

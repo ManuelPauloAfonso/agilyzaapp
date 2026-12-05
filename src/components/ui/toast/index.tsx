@@ -2,17 +2,16 @@ import type { VariantProps } from '@gluestack-ui/nativewind-utils';
 import { tva } from '@gluestack-ui/nativewind-utils/tva';
 import { useStyleContext, withStyleContext } from '@gluestack-ui/nativewind-utils/withStyleContext';
 import { createToastHook } from '@gluestack-ui/toast';
-import { AnimatePresence, Motion, type MotionComponentProps } from '@legendapp/motion';
 import { cssInterop } from 'nativewind';
 import React from 'react';
-import { AccessibilityInfo, Text, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Text, View } from 'react-native';
 
-type IMotionViewProps = React.ComponentProps<typeof View> &
-  MotionComponentProps<typeof View, ViewStyle, unknown, unknown, unknown>;
+import { Presence, ToastMotionView } from '../motion';
 
-const MotionView = Motion.View as React.ComponentType<IMotionViewProps>;
+// Reanimated em vez do @legendapp/motion (que não anima nesta versão do RN).
+const MotionView = ToastMotionView;
 
-const useToast = createToastHook(MotionView, AnimatePresence);
+const useToast = createToastHook(MotionView, Presence);
 const SCOPE = 'TOAST';
 
 cssInterop(MotionView, { className: 'style' });

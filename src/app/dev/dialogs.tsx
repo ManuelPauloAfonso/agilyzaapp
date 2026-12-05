@@ -102,7 +102,7 @@ export default function DevDialogsScreen() {
                 const ok = await dialog.success({
                   title: 'Pedido enviado',
                   message: 'O seu pedido foi enviado ao senhorio.',
-                  primaryLabel: 'Ver os meus pedidos',
+                  primaryLabel: 'Ver as minhas reservas',
                   secondaryLabel: 'Voltar ao início',
                 });
                 setResult(`success: ${ok}`);

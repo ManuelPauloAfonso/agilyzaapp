@@ -142,7 +142,9 @@ export default function RoomDetailScreen() {
 
           <HStack className="items-center gap-2">
             <Icon as={MapPin} size="md" className="text-typography-500" />
-            <Text className="text-typography-500 flex-1">{room.area}</Text>
+            <Text className="text-typography-500 flex-1">
+              {room.area.includes(room.city) ? room.area : `${room.area}, ${room.city}`}
+            </Text>
           </HStack>
 
           <HStack space="sm" className="flex-wrap">
@@ -180,23 +182,15 @@ export default function RoomDetailScreen() {
             <Text className="text-typography-500" numberOfLines={expanded ? undefined : 4}>
               {room.description}
             </Text>
-            <Pressable onPress={() => setExpanded((v) => !v)}>
-              <Text className="text-primary-600 font-body-medium">
-                {expanded ? 'Ver menos' : 'Ver mais'}
-              </Text>
-            </Pressable>
+            {/* "Ver mais" só quando o texto não cabe nas 4 linhas. */}
+            {(room.description?.length ?? 0) > 180 ? (
+              <Pressable onPress={() => setExpanded((v) => !v)} className="py-1">
+                <Text className="text-primary-600 font-body-medium">
+                  {expanded ? 'Ver menos' : 'Ver mais'}
+                </Text>
+              </Pressable>
+            ) : null}
           </VStack>
-
-          {/* Mapa (placeholder) */}
-          <Box className="border-outline-100 bg-background-100 h-48 w-full items-center justify-center overflow-hidden rounded-2xl border">
-            <Icon as={MapPin} size="xl" className="text-primary-600" />
-            <Text bold className="text-typography-700 mt-2">
-              {room.area}
-            </Text>
-            <Text size="xs" className="text-typography-400">
-              Mapa em breve
-            </Text>
-          </Box>
         </VStack>
       </ScrollView>
 

@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/agilyza-ios-icon-1024.png",
-    "scheme": "agylizaapp",
+    "scheme": ["agyliza", "agylizaapp"],
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "pt.agyliza.app",

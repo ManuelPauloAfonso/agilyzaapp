@@ -213,7 +213,7 @@ export default function MessagesScreen() {
             </Text>
           </VStack>
         }
-        contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 16 }}
         showsVerticalScrollIndicator={false}
       />
     </Box>

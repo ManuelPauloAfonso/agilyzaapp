@@ -37,6 +37,7 @@ import type { BlockedUser } from '@/features/safety/schemas';
 import { useMyProfile } from '@/features/users/hooks';
 import { imageUrl } from '@/lib/cloudinary';
 import { CONTACT_EMAIL, openLegal } from '@/lib/legal';
+import { SHADOW } from '@/lib/shadows';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -96,7 +97,7 @@ function Toggle({
         disabled && 'opacity-50',
       )}
     >
-      <Box className="bg-background-0 shadow-soft-1 h-6 w-6 rounded-full" />
+      <Box style={SHADOW.soft1} className="bg-background-0 h-6 w-6 rounded-full" />
     </Pressable>
   );
 }
@@ -208,7 +209,7 @@ export default function ProfileScreen() {
   return (
     <Box className="flex-1" style={{ paddingTop: insets.top }}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 16 }}
         showsVerticalScrollIndicator={false}
       >
         <VStack className="gap-8 px-6 pt-6">

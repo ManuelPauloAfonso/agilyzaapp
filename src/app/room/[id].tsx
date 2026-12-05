@@ -1,4 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import {
   ArrowLeft,
   Bath,
@@ -12,8 +13,8 @@ import {
   Users,
 } from 'lucide-react-native';
 import type React from 'react';
-import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { useCallback, useState } from 'react';
+import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppImage } from '@/components/feedback/AppImage';
 import { RoomDetailSkeleton } from '@/components/feedback/skeletons';
@@ -24,7 +25,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
-import { RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
+import { FAB_SIZE, RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
 import {
   bathroomLabel,
   floorLabel,
@@ -46,6 +47,9 @@ function SpecChip({ icon, children }: { icon: React.ElementType; children: React
   );
 }
 
+/** Altura da foto do cabeçalho (h-96). */
+const PHOTO_HEIGHT = 384;
+
 export default function RoomDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -53,6 +57,20 @@ export default function RoomDetailScreen() {
   const { data: room, isPending, isError } = useRoom(id);
 
   const [expanded, setExpanded] = useState(false);
+
+  // Status bar clara enquanto a foto (h-96) está por trás dela; escura quando o
+  // conteúdo branco sobe. Volta a escura ao sair do ecrã (o resto é claro).
+  const [overPhoto, setOverPhoto] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle(overPhoto ? 'light' : 'dark', true);
+      return () => setStatusBarStyle('dark', true);
+    }, [overPhoto]),
+  );
+  const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = e.nativeEvent.contentOffset.y < PHOTO_HEIGHT - insets.top - 24;
+    if (next !== overPhoto) setOverPhoto(next);
+  };
 
   if (isPending) {
     return <RoomDetailSkeleton />;
@@ -82,7 +100,9 @@ export default function RoomDetailScreen() {
   return (
     <Box className="bg-background-0 flex-1">
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
+        onScroll={handleScroll}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ paddingBottom: FAB_SIZE + 24 + insets.bottom }}
         showsVerticalScrollIndicator={false}
       >
         {/* Cabeçalho com foto */}

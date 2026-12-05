@@ -27,6 +27,7 @@ import type { Booking } from '@/features/bookings/schemas';
 import { ensureConversation } from '@/features/conversations/api';
 import { useUpdateRoomStatus } from '@/features/rooms/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { SHADOW } from '@/lib/shadows';
 
 type Tab = 'pending' | 'accepted' | 'declined';
 
@@ -269,10 +270,8 @@ export default function RequestsScreen() {
           <Pressable
             key={t.key}
             onPress={() => setTab(t.key)}
-            className={cn(
-              'flex-1 items-center rounded-xl py-2.5',
-              active && 'bg-background-0 shadow-soft-1',
-            )}
+            style={active ? SHADOW.soft1 : undefined}
+            className={cn('flex-1 items-center rounded-xl py-2.5', active && 'bg-background-0')}
           >
             <Text
               size="sm"
@@ -357,7 +356,10 @@ export default function RequestsScreen() {
               </Text>
             </VStack>
           }
-          contentContainerStyle={{ paddingTop: 16, paddingBottom: TAB_BAR_HEIGHT + insets.bottom }}
+          contentContainerStyle={{
+            paddingTop: 16,
+            paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 16,
+          }}
           showsVerticalScrollIndicator={false}
         />
       )}

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react-native';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Platform, Share } from 'react-native';
+import { BackHandler, Platform, Share, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -36,6 +36,10 @@ import type { Room } from '@/features/rooms/schemas';
 import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockUser } from '@/features/safety/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { SHADOW } from '@/lib/shadows';
+
+/** Lado do FAB (h-14). O ecrã do quarto usa-o para reservar espaço em baixo. */
+export const FAB_SIZE = 56;
 
 function ActionCard({
   label,
@@ -68,7 +72,8 @@ function ActionCard({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        className="bg-background-0 shadow-soft-2 flex-row items-center gap-2 rounded-xl px-4 py-3"
+        style={SHADOW.soft2}
+        className="bg-background-0 flex-row items-center gap-2 rounded-xl px-4 py-3"
       >
         <Icon as={icon} size="md" fill={fill} className={iconClassName} />
         <Text className="text-typography-900">{label}</Text>
@@ -295,16 +300,18 @@ export function RoomActionsFab({ room }: { room: Room }) {
     <>
       {/* Véu sobre o ecrã */}
       {visible && (
-        <Animated.View style={veilStyle} className="absolute inset-0 z-10">
-          <BlurView intensity={20} tint="light" className="absolute inset-0" />
-          <Pressable onPress={closeMenu} className="bg-background-0/60 absolute inset-0" />
+        <Animated.View style={[styles.veil, veilStyle]}>
+          <BlurView intensity={20} tint="light" style={StyleSheet.absoluteFill} />
+          <Pressable onPress={closeMenu} style={StyleSheet.absoluteFill}>
+            <View style={StyleSheet.absoluteFill} className="bg-background-0/60" />
+          </Pressable>
         </Animated.View>
       )}
 
       {/* FAB + ações */}
-      <Box className="absolute right-6 z-20 items-end" style={{ bottom: insets.bottom + 24 }}>
+      <Box className="absolute right-6 z-20 items-end" style={{ bottom: insets.bottom + 16 }}>
         {visible && (
-          <Animated.View style={actionsStyle} className="mb-3 items-end gap-2">
+          <Animated.View style={[styles.actions, actionsStyle]}>
             {actions.map((action, i) => (
               <ActionCard
                 key={action.key}
@@ -324,18 +331,13 @@ export function RoomActionsFab({ room }: { room: Room }) {
             onPress={toggle}
             accessibilityLabel={open ? 'Fechar ações' : 'Abrir ações'}
             accessibilityState={{ expanded: open }}
-            className="bg-primary-500 shadow-soft-2 h-14 w-14 items-center justify-center rounded-2xl"
+            style={SHADOW.soft2}
+            className="bg-primary-500 h-14 w-14 items-center justify-center rounded-2xl"
           >
-            <Animated.View
-              style={moreIconStyle}
-              className="absolute inset-0 items-center justify-center"
-            >
+            <Animated.View style={[styles.iconLayer, moreIconStyle]}>
               <Icon as={MoreVertical} size="md" className="text-typography-0" />
             </Animated.View>
-            <Animated.View
-              style={closeIconStyle}
-              className="absolute inset-0 items-center justify-center"
-            >
+            <Animated.View style={[styles.iconLayer, closeIconStyle]}>
               <Icon as={X} size="md" className="text-typography-0" />
             </Animated.View>
           </Pressable>
@@ -346,3 +348,19 @@ export function RoomActionsFab({ room }: { room: Room }) {
     </>
   );
 }
+
+// Layout dos Animated.View em `style` (o NativeWind não aplica className neles
+// de forma fiável no iOS).
+const styles = StyleSheet.create({
+  veil: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 10 },
+  actions: { marginBottom: 12, alignItems: 'flex-end', gap: 8 },
+  iconLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

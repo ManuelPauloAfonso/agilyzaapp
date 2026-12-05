@@ -121,7 +121,7 @@ export default function HomeScreen() {
       onEndReachedThreshold={0.5}
       contentContainerStyle={{
         paddingTop: insets.top,
-        paddingBottom: TAB_BAR_HEIGHT + insets.bottom,
+        paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 16,
       }}
       showsVerticalScrollIndicator={false}
     />

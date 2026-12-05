@@ -35,6 +35,7 @@ import {
 import { formatPrice, photoSource } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { SHADOW } from '@/lib/shadows';
 
 function BookingSkeleton() {
   const insets = useSafeAreaInsets();
@@ -242,7 +243,10 @@ export default function BookingScreen() {
                           <Icon as={ChevronDown} size="sm" className="text-typography-400" />
                         </Pressable>
                         {durationOpen && (
-                          <Box className="border-outline-100 bg-background-0 shadow-soft-2 absolute top-full right-0 left-0 z-30 mt-1 rounded-lg border">
+                          <Box
+                            style={SHADOW.soft2}
+                            className="border-outline-100 bg-background-0 absolute top-full right-0 left-0 z-30 mt-1 rounded-lg border"
+                          >
                             {DURATION_OPTIONS.map((m) => (
                               <Pressable
                                 key={m}

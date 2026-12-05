@@ -1,16 +1,9 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { CalendarDays, Check, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '@/components/ui/actionsheet';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
 import { Checkbox, CheckboxIcon, CheckboxIndicator, CheckboxLabel } from '@/components/ui/checkbox';
@@ -147,7 +140,6 @@ export function SearchFiltersSheet({
   onApply: (filters: SearchFilters) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
 
   const [draft, setDraft] = useState<Draft>(() => toDraft(filters));
   const filtersRef = useRef(filters);
@@ -188,228 +180,228 @@ export function SearchFiltersSheet({
     onClose();
   };
 
+  // Ecrã modal a ocupar tudo (fundo branco, sem zonas transparentes): no iOS a
+  // folha de baixo ficava por baixo da status bar e deixava uma faixa preta.
   return (
-    <Actionsheet isOpen={isOpen} onClose={onClose} closeOnOverlayClick>
-      <ActionsheetBackdrop />
-      <ActionsheetContent style={{ height: Math.min(height * 0.9, 760) }}>
-        <ActionsheetDragIndicatorWrapper>
-          <ActionsheetDragIndicator />
-        </ActionsheetDragIndicatorWrapper>
+    <Modal
+      visible={isOpen}
+      animationType="slide"
+      presentationStyle="fullScreen"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View style={styles.fill} className="bg-background-0">
+        <HStack
+          className="border-outline-100 items-center justify-between border-b px-4 pb-3"
+          style={{ paddingTop: insets.top + 8 }}
+        >
+          <Pressable onPress={onClose} className="-ml-2 p-2" accessibilityLabel="Fechar filtros">
+            <Icon as={X} size="md" className="text-typography-700" />
+          </Pressable>
+          <Text bold size="lg" className="text-typography-900">
+            Filtros
+          </Text>
+          <Pressable onPress={() => setDraft(toDraft({}))} className="-mr-2 p-2">
+            <Text className="text-primary-600 font-body-medium">Limpar</Text>
+          </Pressable>
+        </HStack>
 
         <KeyboardAvoidingView
-          className="flex-1"
+          style={styles.fill}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <VStack className="flex-1 gap-4 px-6 pt-2" style={{ paddingBottom: insets.bottom + 16 }}>
-            <HStack className="items-center justify-between">
-              <Text size="2xl" bold className="text-typography-900">
-                Filtros
-              </Text>
-              <Pressable onPress={() => setDraft(toDraft({}))} className="p-1">
-                <Text className="text-primary-600 font-body-medium">Limpar</Text>
-              </Pressable>
-            </HStack>
-
-            <ScrollView
-              className="flex-1"
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 8 }}
-            >
-              <VStack className="gap-6">
-                <VStack className="gap-2">
-                  <Text size="sm" className="text-typography-400">
-                    Cidade
-                  </Text>
-                  <HStack className="flex-wrap gap-2">
+          <ScrollView
+            style={styles.fill}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 24 }}
+          >
+            <VStack className="gap-6">
+              <VStack className="gap-2">
+                <Text size="sm" className="text-typography-400">
+                  Cidade
+                </Text>
+                <HStack className="flex-wrap gap-2">
+                  <FilterChip
+                    label="Todas"
+                    active={!draft.city}
+                    onPress={() => patchDraft({ city: undefined })}
+                  />
+                  {QUICK_CITIES.map((city) => (
                     <FilterChip
-                      label="Todas"
-                      active={!draft.city}
-                      onPress={() => patchDraft({ city: undefined })}
+                      key={city}
+                      label={city}
+                      active={draft.city === city}
+                      onPress={() => patchDraft({ city })}
                     />
-                    {QUICK_CITIES.map((city) => (
-                      <FilterChip
-                        key={city}
-                        label={city}
-                        active={draft.city === city}
-                        onPress={() => patchDraft({ city })}
-                      />
-                    ))}
-                  </HStack>
-                </VStack>
-
-                <VStack className="gap-2">
-                  <Text size="sm" className="text-typography-400">
-                    Preço (€/mês)
-                  </Text>
-                  <HStack className="gap-3">
-                    <FormControl isInvalid={!!parsedDraft.errors.minPrice} className="flex-1">
-                      <FormControlLabel>
-                        <FormControlLabelText className="text-typography-400 font-body text-sm">
-                          Mínimo
-                        </FormControlLabelText>
-                      </FormControlLabel>
-                      <Input
-                        size="md"
-                        className="border-outline-100 bg-background-0 h-14 rounded-lg"
-                      >
-                        <InputField
-                          value={draft.minPrice}
-                          onChangeText={(value) =>
-                            patchDraft({ minPrice: value.replace(/\D/g, '') })
-                          }
-                          placeholder="ex: 250"
-                          keyboardType="number-pad"
-                          maxLength={5}
-                          className="placeholder:text-typography-400"
-                        />
-                      </Input>
-                      <FormControlError>
-                        <FormControlErrorText>{parsedDraft.errors.minPrice}</FormControlErrorText>
-                      </FormControlError>
-                    </FormControl>
-
-                    <FormControl isInvalid={!!parsedDraft.errors.maxPrice} className="flex-1">
-                      <FormControlLabel>
-                        <FormControlLabelText className="text-typography-400 font-body text-sm">
-                          Máximo
-                        </FormControlLabelText>
-                      </FormControlLabel>
-                      <Input
-                        size="md"
-                        className="border-outline-100 bg-background-0 h-14 rounded-lg"
-                      >
-                        <InputField
-                          value={draft.maxPrice}
-                          onChangeText={(value) =>
-                            patchDraft({ maxPrice: value.replace(/\D/g, '') })
-                          }
-                          placeholder="ex: 600"
-                          keyboardType="number-pad"
-                          maxLength={5}
-                          className="placeholder:text-typography-400"
-                        />
-                      </Input>
-                      <FormControlError>
-                        <FormControlErrorText>{parsedDraft.errors.maxPrice}</FormControlErrorText>
-                      </FormControlError>
-                    </FormControl>
-                  </HStack>
-                </VStack>
-
-                <VStack className="gap-2">
-                  <Text size="sm" className="text-typography-400">
-                    Tipo de quarto
-                  </Text>
-                  <HStack className="flex-wrap gap-2">
-                    <FilterChip
-                      label="Todos"
-                      active={!draft.roomType}
-                      onPress={() => patchDraft({ roomType: undefined })}
-                    />
-                    {ROOM_TYPE_OPTIONS.map((option) => (
-                      <FilterChip
-                        key={option.key}
-                        label={option.label}
-                        active={draft.roomType === option.key}
-                        onPress={() => patchDraft({ roomType: option.key })}
-                      />
-                    ))}
-                  </HStack>
-                </VStack>
-
-                <VStack className="gap-3">
-                  <Text size="sm" className="text-typography-400">
-                    Comodidades
-                  </Text>
-                  <Checkbox
-                    value="furnished"
-                    isChecked={draft.furnished}
-                    onChange={(checked) => patchDraft({ furnished: checked })}
-                  >
-                    <CheckboxIndicator>
-                      <CheckboxIcon as={Check} />
-                    </CheckboxIndicator>
-                    <CheckboxLabel className="text-typography-600">Mobilado</CheckboxLabel>
-                  </Checkbox>
-                  <Checkbox
-                    value="private-bathroom"
-                    isChecked={draft.privateBathroom}
-                    onChange={(checked) => patchDraft({ privateBathroom: checked })}
-                  >
-                    <CheckboxIndicator>
-                      <CheckboxIcon as={Check} />
-                    </CheckboxIndicator>
-                    <CheckboxLabel className="text-typography-600">WC privativo</CheckboxLabel>
-                  </Checkbox>
-                  <Checkbox
-                    value="bills-included"
-                    isChecked={draft.billsIncluded}
-                    onChange={(checked) => patchDraft({ billsIncluded: checked })}
-                  >
-                    <CheckboxIndicator>
-                      <CheckboxIcon as={Check} />
-                    </CheckboxIndicator>
-                    <CheckboxLabel className="text-typography-600">
-                      Despesas incluídas
-                    </CheckboxLabel>
-                  </Checkbox>
-                </VStack>
-
-                <VStack className="gap-2">
-                  <Text size="sm" className="text-typography-400">
-                    Disponível a partir de
-                  </Text>
-                  {draft.availableFrom ? (
-                    <HStack className="items-center gap-2">
-                      <Box className="flex-1">
-                        <DateField
-                          value={draft.availableFrom}
-                          onChange={(date) => patchDraft({ availableFrom: date })}
-                        />
-                      </Box>
-                      <Pressable
-                        onPress={() => patchDraft({ availableFrom: null })}
-                        className="p-2"
-                      >
-                        <Icon as={X} size="md" className="text-typography-400" />
-                      </Pressable>
-                    </HStack>
-                  ) : (
-                    <Pressable
-                      onPress={() => patchDraft({ availableFrom: new Date() })}
-                      className="border-outline-100 bg-background-0 h-14 flex-row items-center gap-2 rounded-lg border px-4"
-                    >
-                      <Icon as={CalendarDays} size="sm" className="text-typography-400" />
-                      <Text className="text-typography-400">Qualquer data</Text>
-                    </Pressable>
-                  )}
-                </VStack>
-
-                <VStack className="gap-2">
-                  <Text size="sm" className="text-typography-400">
-                    Ordenar por
-                  </Text>
-                  <HStack className="flex-wrap gap-2">
-                    {SORT_OPTIONS.map((option) => (
-                      <FilterChip
-                        key={option.key}
-                        label={option.label}
-                        active={draft.sort === option.key}
-                        onPress={() => patchDraft({ sort: option.key })}
-                      />
-                    ))}
-                  </HStack>
-                </VStack>
+                  ))}
+                </HStack>
               </VStack>
-            </ScrollView>
 
+              <VStack className="gap-2">
+                <Text size="sm" className="text-typography-400">
+                  Preço (€/mês)
+                </Text>
+                <HStack className="gap-3">
+                  <FormControl isInvalid={!!parsedDraft.errors.minPrice} className="flex-1">
+                    <FormControlLabel>
+                      <FormControlLabelText className="text-typography-400 font-body text-sm">
+                        Mínimo
+                      </FormControlLabelText>
+                    </FormControlLabel>
+                    <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
+                      <InputField
+                        value={draft.minPrice}
+                        onChangeText={(value) => patchDraft({ minPrice: value.replace(/\D/g, '') })}
+                        placeholder="ex: 250"
+                        keyboardType="number-pad"
+                        maxLength={5}
+                        className="placeholder:text-typography-400"
+                      />
+                    </Input>
+                    <FormControlError>
+                      <FormControlErrorText>{parsedDraft.errors.minPrice}</FormControlErrorText>
+                    </FormControlError>
+                  </FormControl>
+
+                  <FormControl isInvalid={!!parsedDraft.errors.maxPrice} className="flex-1">
+                    <FormControlLabel>
+                      <FormControlLabelText className="text-typography-400 font-body text-sm">
+                        Máximo
+                      </FormControlLabelText>
+                    </FormControlLabel>
+                    <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
+                      <InputField
+                        value={draft.maxPrice}
+                        onChangeText={(value) => patchDraft({ maxPrice: value.replace(/\D/g, '') })}
+                        placeholder="ex: 600"
+                        keyboardType="number-pad"
+                        maxLength={5}
+                        className="placeholder:text-typography-400"
+                      />
+                    </Input>
+                    <FormControlError>
+                      <FormControlErrorText>{parsedDraft.errors.maxPrice}</FormControlErrorText>
+                    </FormControlError>
+                  </FormControl>
+                </HStack>
+              </VStack>
+
+              <VStack className="gap-2">
+                <Text size="sm" className="text-typography-400">
+                  Tipo de quarto
+                </Text>
+                <HStack className="flex-wrap gap-2">
+                  <FilterChip
+                    label="Todos"
+                    active={!draft.roomType}
+                    onPress={() => patchDraft({ roomType: undefined })}
+                  />
+                  {ROOM_TYPE_OPTIONS.map((option) => (
+                    <FilterChip
+                      key={option.key}
+                      label={option.label}
+                      active={draft.roomType === option.key}
+                      onPress={() => patchDraft({ roomType: option.key })}
+                    />
+                  ))}
+                </HStack>
+              </VStack>
+
+              <VStack className="gap-3">
+                <Text size="sm" className="text-typography-400">
+                  Comodidades
+                </Text>
+                <Checkbox
+                  value="furnished"
+                  isChecked={draft.furnished}
+                  onChange={(checked) => patchDraft({ furnished: checked })}
+                >
+                  <CheckboxIndicator>
+                    <CheckboxIcon as={Check} />
+                  </CheckboxIndicator>
+                  <CheckboxLabel className="text-typography-600">Mobilado</CheckboxLabel>
+                </Checkbox>
+                <Checkbox
+                  value="private-bathroom"
+                  isChecked={draft.privateBathroom}
+                  onChange={(checked) => patchDraft({ privateBathroom: checked })}
+                >
+                  <CheckboxIndicator>
+                    <CheckboxIcon as={Check} />
+                  </CheckboxIndicator>
+                  <CheckboxLabel className="text-typography-600">WC privativo</CheckboxLabel>
+                </Checkbox>
+                <Checkbox
+                  value="bills-included"
+                  isChecked={draft.billsIncluded}
+                  onChange={(checked) => patchDraft({ billsIncluded: checked })}
+                >
+                  <CheckboxIndicator>
+                    <CheckboxIcon as={Check} />
+                  </CheckboxIndicator>
+                  <CheckboxLabel className="text-typography-600">Despesas incluídas</CheckboxLabel>
+                </Checkbox>
+              </VStack>
+
+              <VStack className="gap-2">
+                <Text size="sm" className="text-typography-400">
+                  Disponível a partir de
+                </Text>
+                {draft.availableFrom ? (
+                  <HStack className="items-center gap-2">
+                    <Box className="flex-1">
+                      <DateField
+                        value={draft.availableFrom}
+                        onChange={(date) => patchDraft({ availableFrom: date })}
+                      />
+                    </Box>
+                    <Pressable onPress={() => patchDraft({ availableFrom: null })} className="p-2">
+                      <Icon as={X} size="md" className="text-typography-400" />
+                    </Pressable>
+                  </HStack>
+                ) : (
+                  <Pressable
+                    onPress={() => patchDraft({ availableFrom: new Date() })}
+                    className="border-outline-100 bg-background-0 h-14 flex-row items-center gap-2 rounded-lg border px-4"
+                  >
+                    <Icon as={CalendarDays} size="sm" className="text-typography-400" />
+                    <Text className="text-typography-400">Qualquer data</Text>
+                  </Pressable>
+                )}
+              </VStack>
+
+              <VStack className="gap-2">
+                <Text size="sm" className="text-typography-400">
+                  Ordenar por
+                </Text>
+                <HStack className="flex-wrap gap-2">
+                  {SORT_OPTIONS.map((option) => (
+                    <FilterChip
+                      key={option.key}
+                      label={option.label}
+                      active={draft.sort === option.key}
+                      onPress={() => patchDraft({ sort: option.key })}
+                    />
+                  ))}
+                </HStack>
+              </VStack>
+            </VStack>
+          </ScrollView>
+
+          {/* Botão fixo em baixo, acima do home indicator. */}
+          <View
+            className="border-outline-100 bg-background-0 border-t px-6 pt-3"
+            style={{ paddingBottom: insets.bottom + 12 }}
+          >
             <Button onPress={apply} disabled={!parsedDraft.filters} className="h-14 rounded-2xl">
               <ButtonText>{applyLabel}</ButtonText>
             </Button>
-          </VStack>
+          </View>
         </KeyboardAvoidingView>
-      </ActionsheetContent>
-    </Actionsheet>
+      </View>
+    </Modal>
   );
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });

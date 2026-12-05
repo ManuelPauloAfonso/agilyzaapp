@@ -4,7 +4,7 @@ import { useIsFetching, useIsMutating } from '@tanstack/react-query';
 import { Wifi, WifiOff } from 'lucide-react-native';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import { Icon } from '@/components/ui/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { SHADOW } from '@/lib/shadows';
 
 /** Um pedido em curso há mais do que isto = "ligação lenta". */
 const SLOW_AFTER_MS = 4000;
@@ -85,19 +86,16 @@ export function NetworkBanner() {
   }
 
   return (
-    <View
-      pointerEvents="none"
-      className="absolute top-0 right-0 left-0 z-50"
-      style={{ paddingTop: insets.top + 4 }}
-    >
+    <View pointerEvents="none" style={[styles.wrap, { paddingTop: insets.top + 4 }]}>
       <Animated.View
         key={state}
         entering={FadeInUp.duration(200)}
         exiting={FadeOutUp.duration(200)}
       >
         <HStack
+          style={SHADOW.soft2}
           className={cn(
-            'shadow-soft-2 mx-4 items-center justify-center gap-2 rounded-2xl px-4 py-2.5',
+            'mx-4 items-center justify-center gap-2 rounded-2xl px-4 py-2.5',
             STYLE[state].box,
           )}
         >
@@ -121,3 +119,8 @@ export function NetworkBanner() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Por cima de tudo, no topo (posição em `style` para ser igual no iOS).
+  wrap: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 50, elevation: 50 },
+});

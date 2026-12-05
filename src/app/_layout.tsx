@@ -11,6 +11,7 @@ import {
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DefaultTheme, type Href, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { colorScheme } from 'nativewind';
 import { useEffect } from 'react';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -65,6 +66,9 @@ export default function RootLayout() {
         <GluestackUIProvider mode="light">
           <AppNavigator fontsLoaded={fontsLoaded} />
           <NotificationSetup />
+          {/* Texto escuro: a app é só em modo claro (o detalhe do quarto muda-o
+              para claro sobre a foto). */}
+          <StatusBar style="dark" />
           <DialogHost />
           <NetworkBanner />
         </GluestackUIProvider>

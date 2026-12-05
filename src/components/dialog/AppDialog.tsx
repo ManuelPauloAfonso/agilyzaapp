@@ -1,14 +1,12 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
-import { BlurView } from 'expo-blur';
 import type React from 'react';
 import { useEffect } from 'react';
-import { KeyboardAvoidingView, Modal, Platform } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 
 import { Box } from '@/components/ui/box';
@@ -19,6 +17,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { SHADOW } from '@/lib/shadows';
 
 export type AppDialogTone = 'success' | 'info' | 'warning' | 'danger';
 
@@ -67,8 +66,8 @@ const ICON_STYLE: Record<AppDialogTone, { circle: string; icon: string }> = {
 };
 
 /**
- * Diálogo único da app (o visual do "Pedido enviado"): fundo desfocado,
- * cartão centrado com animação, ícone num círculo, título, mensagem, botão
+ * Diálogo único da app (o visual do "Pedido enviado"): fundo escuro a 50 %,
+ * cartão branco centrado (máx. 340) com animação, ícone num círculo, título, mensagem, botão
  * principal a toda a largura e ação secundária em link.
  *
  * Para mensagens e confirmações usa a API imperativa `dialog.*` (./index.ts),
@@ -90,23 +89,19 @@ export function AppDialog({
   secondary,
   animationKey,
 }: AppDialogProps) {
-  const veil = useSharedValue(0);
   const card = useSharedValue(0);
   const check = useSharedValue(0);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: animationKey repete a animação de entrada.
   useEffect(() => {
     if (visible) {
-      veil.value = 0;
       card.value = 0;
       check.value = 0;
-      veil.value = withTiming(1, { duration: 200 });
       card.value = withSpring(1, { damping: 18, stiffness: 200 });
       check.value = withDelay(140, withSpring(1, { damping: 10, stiffness: 220 }));
     }
-  }, [visible, animationKey, veil, card, check]);
+  }, [visible, animationKey, card, check]);
 
-  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }));
   const cardStyle = useAnimatedStyle(() => ({
     opacity: card.value,
     transform: [{ scale: 0.9 + card.value * 0.1 }],
@@ -122,38 +117,38 @@ export function AppDialog({
     <Modal
       visible={visible}
       transparent
-      animationType="none"
+      animationType="fade"
       statusBarTranslucent
       onRequestClose={onRequestClose}
     >
       <KeyboardAvoidingView
-        className="flex-1"
+        style={styles.fill}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Box className="flex-1 items-center justify-center px-7">
-          <Animated.View style={veilStyle} className="absolute inset-0">
-            <BlurView intensity={20} tint="light" className="absolute inset-0" />
-            <Box className="bg-background-0/60 absolute inset-0" />
-          </Animated.View>
+        {/* Animated.View só recebe `style` (animação); as classes ficam em View
+            normais por dentro, para o NativeWind as aplicar no iOS/Android. */}
+        <View style={styles.center} className="px-7">
+          <View style={StyleSheet.absoluteFill} className="bg-black/50" />
 
-          <Animated.View
-            style={cardStyle}
-            className="bg-background-0 shadow-soft-2 w-full rounded-3xl px-8 py-12"
-          >
-            <VStack className="items-center gap-8">
+          <Animated.View style={[styles.cardWrap, cardStyle]}>
+            <View
+              style={SHADOW.soft2}
+              className="bg-background-0 w-full items-center gap-8 rounded-3xl px-8 py-12"
+            >
               {busy ? (
                 <Box className="bg-primary-50 h-14 w-14 items-center justify-center rounded-full">
                   <Spinner size="small" color="#E30A14" />
                 </Box>
               ) : icon ? (
-                <Animated.View
-                  style={checkStyle}
-                  className={cn(
-                    'h-14 w-14 items-center justify-center rounded-full',
-                    iconStyle.circle,
-                  )}
-                >
-                  <Icon as={icon} size="xl" className={iconStyle.icon} />
+                <Animated.View style={checkStyle}>
+                  <View
+                    className={cn(
+                      'h-14 w-14 items-center justify-center rounded-full',
+                      iconStyle.circle,
+                    )}
+                  >
+                    <Icon as={icon} size="xl" className={iconStyle.icon} />
+                  </View>
                 </Animated.View>
               ) : null}
 
@@ -206,10 +201,16 @@ export function AppDialog({
                   <Text className="text-primary-600 font-body-medium">{secondary.label}</Text>
                 </Pressable>
               ) : null}
-            </VStack>
+            </View>
           </Animated.View>
-        </Box>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  cardWrap: { width: '100%', maxWidth: 340 },
+});

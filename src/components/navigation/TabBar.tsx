@@ -1,9 +1,9 @@
+import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { useRouter } from 'expo-router';
 import { Bookmark, Building2, Home, Inbox, LogIn, MessageCircle, User } from 'lucide-react-native';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { Keyboard, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
@@ -15,6 +15,7 @@ import { useMyBookings, useReceivedRequests } from '@/features/bookings/hooks';
 import { useConversations } from '@/features/conversations/hooks';
 import { isConversationUnread } from '@/features/conversations/schemas';
 import { useMyProfile } from '@/features/users/hooks';
+import { SHADOW } from '@/lib/shadows';
 
 // Altura total da barra (pill + margem inferior), usada para o paddingBottom
 // do conteúdo de cada ecrã para nada ficar escondido atrás da barra flutuante.
@@ -56,37 +57,32 @@ function TabButton({
   badgeCount?: number;
   onPress: () => void;
 }) {
-  const progress = useSharedValue(focused ? 1 : 0);
-
-  useEffect(() => {
-    progress.value = withTiming(focused ? 1 : 0, { duration: 160 });
-  }, [focused, progress]);
-
-  const capsuleStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
-
+  // A aba ativa é uma View normal com fundo primary (sem Animated.View nem
+  // medições de largura): no iOS o NativeWind não aplicava as classes no
+  // Animated.View e a cápsula ficava invisível.
+  const color = focused ? 'text-typography-0' : 'text-typography-500';
   return (
-    <Pressable
-      onPress={onPress}
-      className="relative flex-1 items-center justify-center gap-1 overflow-hidden rounded-2xl py-2"
-    >
-      <Animated.View style={capsuleStyle} className="bg-primary-500 absolute inset-0 rounded-2xl" />
-      <Box className="relative">
-        <Icon
-          as={icon}
-          size={20}
-          className={focused ? 'text-typography-0' : 'text-typography-500'}
-        />
-        {badgeCount > 0 && (
-          <Box className="bg-primary-500 border-background-0 absolute -top-1.5 -right-3 h-4 min-w-4 items-center justify-center rounded-full border-2 px-1">
-            <Text size="2xs" className="font-body-medium text-typography-0">
-              {badgeCount > 9 ? '9+' : badgeCount}
-            </Text>
-          </Box>
+    <Pressable onPress={onPress} className="flex-1">
+      <View
+        className={cn(
+          'items-center justify-center gap-1 rounded-full py-2',
+          focused ? 'bg-primary-500' : 'bg-transparent',
         )}
-      </Box>
-      <Text size="xs" className={focused ? 'text-typography-0' : 'text-typography-500'}>
-        {label}
-      </Text>
+      >
+        <View className="relative">
+          <Icon as={icon} size={20} className={color} />
+          {badgeCount > 0 && (
+            <Box className="bg-primary-500 border-background-0 absolute -top-1.5 -right-3 h-4 min-w-4 items-center justify-center rounded-full border-2 px-1">
+              <Text size="2xs" className="font-body-medium text-typography-0">
+                {badgeCount > 9 ? '9+' : badgeCount}
+              </Text>
+            </Box>
+          )}
+        </View>
+        <Text size="xs" numberOfLines={1} className={cn(color, focused && 'font-body-medium')}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -144,7 +140,10 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
 
   return (
     <View className="absolute right-0 bottom-0 left-0" style={{ paddingBottom: insets.bottom + 8 }}>
-      <View className="border-outline-100 bg-background-0 shadow-soft-2 mx-4 flex-row items-center rounded-3xl border p-1">
+      <View
+        style={SHADOW.soft2}
+        className="border-outline-100 bg-background-0 mx-4 flex-row items-center rounded-full border p-1"
+      >
         {tabs.map((name) => {
           const config = TAB_CONFIG[name];
           return (

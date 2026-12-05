@@ -25,6 +25,7 @@ import { VStack } from '@/components/ui/vstack';
 import { RoomCard } from '@/features/rooms/components/RoomCard';
 import { useDeleteRoom, useMyRooms, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
+import { SHADOW } from '@/lib/shadows';
 
 type StatusFilter = 'all' | 'available' | 'paused' | 'rented';
 
@@ -178,7 +179,10 @@ export default function MyRoomsScreen() {
           <Icon as={ListFilter} size={20} className="text-typography-0" />
         </Pressable>
         {filterOpen && (
-          <Box className="border-outline-100 bg-background-0 shadow-soft-2 absolute top-full right-0 z-30 mt-1 w-44 rounded-lg border">
+          <Box
+            style={SHADOW.soft2}
+            className="border-outline-100 bg-background-0 absolute top-full right-0 z-30 mt-1 w-44 rounded-lg border"
+          >
             {STATUS_OPTIONS.map((o) => (
               <Pressable
                 key={o.key}

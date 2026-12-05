@@ -4,7 +4,7 @@
     "slug": "agylizaapp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/agilyza-icon-1024-opaque.png",
+    "icon": "./assets/images/agilyza-ios-icon-1024.png",
     "scheme": "agylizaapp",
     "userInterfaceStyle": "light",
     "ios": {
@@ -13,7 +13,7 @@
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "googleServicesFile": "./GoogleService-Info.plist",
-      "icon": "./assets/images/agilyza-icon-1024-opaque.png",
+      "icon": "./assets/images/agilyza-ios-icon-1024.png",
       "infoPlist": {
         "NSCameraUsageDescription": "A Agyliza usa a câmara para tirar fotos do quarto que vai publicar no anúncio.",
         "NSPhotoLibraryUsageDescription": "A Agyliza acede às suas fotos para as publicar no anúncio do quarto e na foto de perfil.",

@@ -9,9 +9,8 @@ let currentToken: string | null = null;
 /** projectId do EAS, necessário para `getExpoPushTokenAsync`. */
 export function getEasProjectId(): string | undefined {
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-  // Placeholder do template (ainda sem projeto EAS): sem projectId real não há push.
-  if (!projectId || projectId === 'YOUR_EAS_PROJECT_ID') return undefined;
-  return projectId;
+  // Sem projeto EAS ligado (`eas init` ainda não correu) não há push.
+  return projectId || undefined;
 }
 
 /**

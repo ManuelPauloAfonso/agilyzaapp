@@ -90,7 +90,7 @@
       [
         "@react-native-google-signin/google-signin",
         {
-          "iosUrlScheme": "com.googleusercontent.apps.REPLACE_WITH_REVERSED_CLIENT_ID"
+          "iosUrlScheme": "com.googleusercontent.apps.857452304581-hg713h7bhbtujvrqkoqeud2vl3ncphau"
         }
       ],
       "expo-apple-authentication"

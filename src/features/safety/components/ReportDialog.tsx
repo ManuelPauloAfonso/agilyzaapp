@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useReport } from '@/features/safety/hooks';
 import { REPORT_REASONS, type ReportReason, type ReportType } from '@/features/safety/schemas';
+import { afterModalClose } from '@/lib/modal';
 
 export type ReportTarget = {
   type: ReportType;
@@ -57,12 +58,12 @@ export function ReportDialog({
         onSuccess: () => {
           onClose();
           // Espera o fecho deste Modal antes de abrir o diálogo seguinte (iOS).
-          setTimeout(() => {
+          afterModalClose(() => {
             void dialog.success({
               title: 'Denúncia enviada',
               message: 'Obrigado. A nossa equipa vai analisar e tomar as medidas necessárias.',
             });
-          }, 400);
+          });
         },
         onError: (error) =>
           void dialog.fromError(error, {

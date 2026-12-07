@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "animations": {
+      "commit": "c8b363de4d580361a6f477184d43d742ae8b2f46",
+      "computedHash": "5cd50fd89a65401b68222f99942cb23a8c9ce9470733bde82378a1b84c520bb4",
+      "skillPath": "skills/react-native-best-practices/references/animations/SKILL.md",
+      "source": "software-mansion-labs/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

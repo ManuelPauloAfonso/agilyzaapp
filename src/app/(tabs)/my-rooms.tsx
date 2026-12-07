@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/actionsheet';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
+import { FadeInView } from '@/components/ui/FadeInView';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
@@ -25,6 +26,7 @@ import { VStack } from '@/components/ui/vstack';
 import { RoomCard } from '@/features/rooms/components/RoomCard';
 import { useDeleteRoom, useMyRooms, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
+import { waitForModalClose } from '@/lib/modal';
 import { SHADOW } from '@/lib/shadows';
 
 type StatusFilter = 'all' | 'available' | 'paused' | 'rented';
@@ -78,22 +80,28 @@ export default function MyRoomsScreen() {
 
   const closeSheet = () => setSelected(null);
 
-  const handleView = () => {
+  const handleView = async () => {
     const room = selected;
     closeSheet();
+    // A folha é um Modal: esperar que desapareça antes de navegar (iOS).
+    await waitForModalClose();
     if (room) router.push(`/room/${room.id}`);
   };
 
-  const handleEdit = () => {
+  const handleEdit = async () => {
     const room = selected;
     closeSheet();
+    // A folha é um Modal: esperar que desapareça antes de navegar (iOS).
+    await waitForModalClose();
     if (room) router.push({ pathname: '/publish', params: { roomId: room.id } });
   };
 
-  const handleTogglePause = () => {
+  const handleTogglePause = async () => {
     const room = selected;
     closeSheet();
     if (!room) return;
+    // A folha é um Modal: esperar que desapareça antes do diálogo (iOS).
+    await waitForModalClose();
     const next: Room['status'] = room.status === 'available' ? 'paused' : 'available';
     updateStatus.mutate(
       { roomId: room.id, status: next },
@@ -109,6 +117,8 @@ export default function MyRoomsScreen() {
     const room = selected;
     closeSheet();
     if (!room) return;
+    // A folha é um Modal: esperar que desapareça antes do diálogo (iOS).
+    await waitForModalClose();
     const r = await dialog.confirm({
       title: 'Marcar como arrendado?',
       message: 'O quarto deixará de aparecer nas pesquisas.',
@@ -134,6 +144,8 @@ export default function MyRoomsScreen() {
     const room = selected;
     closeSheet();
     if (!room) return;
+    // A folha é um Modal: esperar que desapareça antes do diálogo (iOS).
+    await waitForModalClose();
     const r = await dialog.confirm({
       title: 'Apagar quarto?',
       message: 'Esta ação é permanente e não pode ser revertida.',
@@ -245,14 +257,16 @@ export default function MyRoomsScreen() {
       ) : (
         <FlashList
           data={filtered}
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
             <Box className="px-6 pb-6">
-              <RoomCard
-                room={item}
-                variant="owner"
-                onPress={() => router.push(`/room/${item.id}`)}
-                onMore={() => setSelected(item)}
-              />
+              <FadeInView index={Math.min(index, 5)}>
+                <RoomCard
+                  room={item}
+                  variant="owner"
+                  onPress={() => router.push(`/room/${item.id}`)}
+                  onMore={() => setSelected(item)}
+                />
+              </FadeInView>
             </Box>
           )}
           keyExtractor={(item) => item.id}

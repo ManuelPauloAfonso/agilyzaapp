@@ -9,6 +9,7 @@ import { RecentRoomItemSkeleton, RoomCardSkeleton } from '@/components/feedback/
 import { TAB_BAR_HEIGHT } from '@/components/navigation/TabBar';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
+import { FadeInView } from '@/components/ui/FadeInView';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -109,12 +110,10 @@ export default function HomeScreen() {
         >
           {sectionLoading
             ? [0, 1, 2].map((i) => <RoomCardSkeleton key={i} />)
-            : sectionList.map((room) => (
-                <RoomCard
-                  key={room.id}
-                  room={room}
-                  onPress={() => router.push(`/room/${room.id}`)}
-                />
+            : sectionList.map((room, index) => (
+                <FadeInView key={room.id} index={index}>
+                  <RoomCard room={room} onPress={() => router.push(`/room/${room.id}`)} />
+                </FadeInView>
               ))}
         </ScrollView>
       )}
@@ -131,10 +130,12 @@ export default function HomeScreen() {
   return (
     <FlashList
       data={listData}
-      renderItem={({ item }) => (
+      renderItem={({ item, index }) => (
         <Box className="px-6 pb-6">
           {item ? (
-            <RecentRoomItem room={item} onPress={() => router.push(`/room/${item.id}`)} />
+            <FadeInView index={Math.min(index, 5)}>
+              <RecentRoomItem room={item} onPress={() => router.push(`/room/${item.id}`)} />
+            </FadeInView>
           ) : (
             <RecentRoomItemSkeleton />
           )}

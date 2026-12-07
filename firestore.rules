@@ -234,7 +234,12 @@ service cloud.firestore {
     }
 
     match /conversations/{conversationId} {
-      allow read: if isSignedIn() && request.auth.uid in resource.data.members;
+      // Ler só se for membro. Um documento inexistente pode ser lido: o cliente
+      // verifica se a conversa já existe antes de a criar (id fixo
+      // {roomId}_{tenantId}). Sem isto, "Contactar senhorio" falhava com
+      // "Não tem permissão" na primeira conversa.
+      allow read: if isSignedIn()
+        && (resource == null || request.auth.uid in resource.data.members);
 
       // Criar: o estudante (inquilino) contacta o senhorio do quarto; ou o
       // senhorio (dono) inicia a conversa via o pedido de reserva. O ownerId tem

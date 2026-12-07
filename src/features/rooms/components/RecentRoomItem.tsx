@@ -4,7 +4,7 @@ import { AppImage } from '@/components/feedback/AppImage';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
-import { Pressable } from '@/components/ui/pressable';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
@@ -30,7 +30,7 @@ function SpecChip({ children }: { children: React.ReactNode }) {
 
 export function RecentRoomItem({ room, onPress }: { room: Room; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress}>
+    <PressableScale onPress={onPress}>
       <VStack className="gap-4">
         <Box className="bg-background-100 relative h-52 w-full overflow-hidden rounded-2xl">
           <AppImage source={photoSource(room.photos[0], 'thumb')} />
@@ -70,6 +70,6 @@ export function RecentRoomItem({ room, onPress }: { room: Room; onPress: () => v
           </Text>
         </VStack>
       </VStack>
-    </Pressable>
+    </PressableScale>
   );
 }

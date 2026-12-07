@@ -36,6 +36,7 @@ import { sendPush } from '@/features/notifications/send';
 import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockedUserIds, useBlockUser } from '@/features/safety/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { waitForModalClose } from '@/lib/modal';
 
 type OutboxStatus = 'sending' | 'failed';
 type OutboxItem = { id: string; text: string; status: OutboxStatus };
@@ -200,14 +201,17 @@ export default function ConversationScreen() {
     .map((o) => ({ id: o.id, senderId: uid, text: o.text, type: 'text', createdAt: new Date() }));
   const listData = [...pendingOnly, ...messages];
 
-  const handleReport = () => {
+  const handleReport = async () => {
     setMenuOpen(false);
+    // A folha é um Modal: esperar que desapareça antes de abrir outro (iOS).
+    await waitForModalClose();
     if (other) setReportTarget({ type: 'user', id: other.uid, title: other.name });
   };
 
   const handleBlock = async () => {
     setMenuOpen(false);
     if (!other) return;
+    await waitForModalClose();
     const r = await dialog.confirm({
       title: 'Bloquear utilizador?',
       message: 'Deixará de ver as mensagens deste utilizador e não poderão voltar a falar.',

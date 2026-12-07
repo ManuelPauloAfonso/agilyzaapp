@@ -11,6 +11,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { useSyncExternalStore } from 'react';
 import { unregisterPushToken } from '@/features/notifications/api';
 import { getCurrentPushToken } from '@/features/notifications/token';
+import { userKeys } from '@/features/users/queries';
 import type { UserProfileInput } from '@/features/users/schemas';
 import { auth, db } from '@/lib/firebase';
 import {
@@ -72,6 +73,7 @@ export function useLogin() {
 }
 
 export function useRegister() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: RegisterInput) => {
       const cred = await createUserWithEmailAndPassword(auth, input.email, input.password);
@@ -108,7 +110,14 @@ export function useRegister() {
       });
       return cred.user;
     },
-    onSuccess: (user) => showVerificationSent(user),
+    onSuccess: (user) => {
+      // O `useMyProfile` fica ativo assim que o uid existe (logo no
+      // createUser, antes de o setDoc terminar) e pode ter lido `null` e
+      // ficado com isso em cache. Força a releitura para o registo seguir
+      // direto para a app em vez de cair no ecrã de tipo de conta.
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
+      showVerificationSent(user);
+    },
   });
 }
 

@@ -17,6 +17,7 @@ import {
   useReauthenticatePassword,
 } from '@/features/safety/hooks';
 import { isOfflineError } from '@/lib/errors';
+import { afterModalClose } from '@/lib/modal';
 
 const CONFIRM_TEXT = 'APAGAR';
 
@@ -82,7 +83,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   const runDelete = () => {
     onClose();
     // Espera o fecho deste Modal antes de abrir o diálogo de carregamento (iOS).
-    setTimeout(async () => {
+    afterModalClose(async () => {
       const loading = dialog.loading({
         title: 'A apagar conta…',
         message: 'Isto pode demorar alguns segundos. Não feche a app.',
@@ -99,7 +100,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
         loading.close();
         showError(error);
       }
-    }, 400);
+    });
   };
 
   const reauthThenDelete = async (reauth: () => Promise<void>) => {

@@ -1,7 +1,7 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { ScrollView } from 'react-native';
 
-import { Pressable } from '@/components/ui/pressable';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/text';
 import type { RoomType } from '@/features/rooms/schemas';
 
@@ -27,7 +27,7 @@ export function CategoryChips({
       {CATEGORIES.map((category) => {
         const isActive = active === category.key;
         return (
-          <Pressable
+          <PressableScale
             key={category.key}
             onPress={() => onChange(category.key)}
             className={cn(
@@ -41,7 +41,7 @@ export function CategoryChips({
             >
               {category.label}
             </Text>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </ScrollView>

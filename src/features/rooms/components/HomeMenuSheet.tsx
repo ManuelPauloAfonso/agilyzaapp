@@ -31,9 +31,7 @@ import { VStack } from '@/components/ui/vstack';
 import { useAuthUser, useSignOut } from '@/features/auth/hooks';
 import { useMyProfile } from '@/features/users/hooks';
 import { CONTACT_EMAIL, openLegal } from '@/lib/legal';
-
-/** Tempo para a folha fechar antes de navegar ou abrir um diálogo (iOS). */
-const AFTER_CLOSE_MS = 300;
+import { afterModalClose } from '@/lib/modal';
 
 type MenuItem = {
   key: string;
@@ -134,7 +132,8 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
   const choose = (item: MenuItem) => {
     onClose();
-    setTimeout(item.run, AFTER_CLOSE_MS);
+    // A folha é um Modal: navegar enquanto desaparece fecha a app no iOS.
+    afterModalClose(item.run);
   };
 
   return (

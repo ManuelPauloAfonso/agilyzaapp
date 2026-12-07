@@ -17,6 +17,7 @@ import {
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -105,7 +106,7 @@ function FilterChip({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       className={cn(
         'items-center justify-center rounded-2xl border px-4 py-3',
@@ -118,7 +119,7 @@ function FilterChip({
       >
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

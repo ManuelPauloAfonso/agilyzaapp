@@ -5,6 +5,7 @@ import { AppImage } from '@/components/feedback/AppImage';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -51,7 +52,7 @@ export function RoomCard({
   const isPreview = variant === 'preview';
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={isPreview || !onPress}
       className={isOwner ? 'w-full' : 'w-72'}
@@ -109,6 +110,6 @@ export function RoomCard({
           </HStack>
         </VStack>
       </VStack>
-    </Pressable>
+    </PressableScale>
   );
 }

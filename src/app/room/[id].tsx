@@ -14,9 +14,19 @@ import {
 } from 'lucide-react-native';
 import type React from 'react';
 import { useCallback, useState } from 'react';
-import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
+import { StyleSheet } from 'react-native';
+import Animated, {
+  Extrapolation,
+  FadeIn,
+  interpolate,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppImage } from '@/components/feedback/AppImage';
+import { scheduleOnRN } from 'react-native-worklets';
 import { RoomDetailSkeleton } from '@/components/feedback/skeletons';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
@@ -25,16 +35,17 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
+import { PhotoGallery } from '@/features/rooms/components/PhotoGallery';
 import { FAB_SIZE, RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
 import {
   bathroomLabel,
   floorLabel,
   formatPrice,
-  photoSource,
   roomRuleLabels,
   roomTypeLabels,
 } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
+import { durations } from '@/theme/motion';
 
 function SpecChip({ icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
   return (
@@ -49,6 +60,8 @@ function SpecChip({ icon, children }: { icon: React.ElementType; children: React
 
 /** Altura da foto do cabeçalho (h-96). */
 const PHOTO_HEIGHT = 384;
+/** Deslocamento máximo do efeito parallax (px). */
+const MAX_PARALLAX = 80;
 
 export default function RoomDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,20 +70,50 @@ export default function RoomDetailScreen() {
   const { data: room, isPending, isError } = useRoom(id);
 
   const [expanded, setExpanded] = useState(false);
+  const reduceMotion = useReducedMotion();
 
-  // Status bar clara enquanto a foto (h-96) está por trás dela; escura quando o
-  // conteúdo branco sobe. Volta a escura ao sair do ecrã (o resto é claro).
-  const [overPhoto, setOverPhoto] = useState(true);
+  const scrollY = useSharedValue(0);
+
+  // Scroll na UI thread: alimenta o parallax e a troca de cor da status bar
+  // (sem setState por frame; a status bar só muda quando cruza o limiar).
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollY.value = e.contentOffset.y;
+    },
+  });
+
+  const parallaxStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateY: interpolate(
+          scrollY.value,
+          [0, PHOTO_HEIGHT],
+          [0, MAX_PARALLAX],
+          Extrapolation.CLAMP,
+        ),
+      },
+    ],
+  }));
+
+  // Status bar clara enquanto a foto está por trás dela; escura quando o
+  // conteúdo branco sobe. A mudança só acontece quando cruza o limiar.
+  useAnimatedReaction(
+    () => scrollY.value < PHOTO_HEIGHT - insets.top - 24,
+    (overPhoto, previous) => {
+      if (previous !== null && previous !== overPhoto) {
+        scheduleOnRN(setStatusBarStyle, overPhoto ? 'light' : 'dark', true);
+      }
+    },
+  );
+
+  // Ao entrar o conteúdo está no topo (status bar clara sobre a foto); ao sair
+  // volta a escura (o resto da app é claro).
   useFocusEffect(
     useCallback(() => {
-      setStatusBarStyle(overPhoto ? 'light' : 'dark', true);
+      setStatusBarStyle('light', true);
       return () => setStatusBarStyle('dark', true);
-    }, [overPhoto]),
+    }, []),
   );
-  const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = e.nativeEvent.contentOffset.y < PHOTO_HEIGHT - insets.top - 24;
-    if (next !== overPhoto) setOverPhoto(next);
-  };
 
   if (isPending) {
     return <RoomDetailSkeleton />;
@@ -99,16 +142,19 @@ export default function RoomDetailScreen() {
 
   return (
     <Box className="bg-background-0 flex-1">
-      <ScrollView
-        onScroll={handleScroll}
-        scrollEventThrottle={32}
+      <Animated.ScrollView
+        onScroll={scrollHandler}
         contentContainerStyle={{ paddingBottom: FAB_SIZE + 24 + insets.bottom }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho com foto */}
+        {/* Cabeçalho com galeria (swipe) e parallax ao fazer scroll. */}
         <Box className="relative h-96 w-full overflow-hidden">
-          <AppImage source={photoSource(room.photos[0], 'full')} />
-          <Box className="absolute inset-0 bg-black/30" />
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(durations.base)}
+            style={[styles.parallax, parallaxStyle]}
+          >
+            <PhotoGallery photos={room.photos} className="h-full w-full" />
+          </Animated.View>
 
           <HStack
             className="absolute inset-x-0 top-0 items-center px-4"
@@ -192,9 +238,14 @@ export default function RoomDetailScreen() {
             ) : null}
           </VStack>
         </VStack>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <RoomActionsFab room={room} />
     </Box>
   );
 }
+
+const styles = StyleSheet.create({
+  // A galeria sangra para cima para o parallax não deixar faixa vazia em cima.
+  parallax: { position: 'absolute', left: 0, right: 0, top: -MAX_PARALLAX, bottom: 0 },
+});

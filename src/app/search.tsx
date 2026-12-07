@@ -8,6 +8,7 @@ import { RefetchIndicator } from '@/components/feedback/RefetchIndicator';
 import { RoomCardSkeleton } from '@/components/feedback/skeletons';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
+import { FadeInView } from '@/components/ui/FadeInView';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
@@ -266,10 +267,12 @@ export default function SearchScreen() {
 
           <FlashList
             data={listData}
-            renderItem={({ item }) => (
+            renderItem={({ item, index }) => (
               <Box className="items-center px-6 pb-6">
                 {item ? (
-                  <RoomCard room={item} onPress={() => openRoom(item)} />
+                  <FadeInView index={Math.min(index, 5)}>
+                    <RoomCard room={item} onPress={() => openRoom(item)} />
+                  </FadeInView>
                 ) : (
                   <RoomCardSkeleton />
                 )}

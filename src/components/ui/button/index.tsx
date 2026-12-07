@@ -33,7 +33,11 @@ cssInterop(PrimitiveIcon, {
 });
 
 const buttonStyle = tva({
-  base: 'group/button rounded bg-primary-500 flex-row items-center justify-center data-[focus-visible=true]:web:outline-none data-[focus-visible=true]:web:ring-2 data-[disabled=true]:opacity-40 gap-2',
+  // Sem `gap-2` aqui: no iOS nativo, `gap` + `justify-content: center` num
+  // `flex-row` cria um espaço fantasma à esquerda do único filho e desloca o
+  // texto do botão para a direita. O espaçamento ícone/spinner → texto é dado
+  // por margem no `ButtonIcon`/`ButtonSpinner` (ver abaixo).
+  base: 'group/button rounded bg-primary-500 flex-row items-center justify-center data-[focus-visible=true]:web:outline-none data-[focus-visible=true]:web:ring-2 data-[disabled=true]:opacity-40',
   variants: {
     action: {
       primary:
@@ -188,7 +192,8 @@ const buttonTextStyle = tva({
 });
 
 const buttonIconStyle = tva({
-  base: 'fill-none',
+  // Margem à direita substitui o `gap-2` removido do botão (ícone antes do texto).
+  base: 'fill-none mr-2',
   parentVariants: {
     variant: {
       link: 'data-[hover=true]:underline data-[active=true]:underline',
@@ -314,7 +319,15 @@ const ButtonText = React.forwardRef<React.ComponentRef<typeof UIButton.Text>, IB
   },
 );
 
-const ButtonSpinner = UIButton.Spinner;
+// O espaçamento spinner → texto era dado por `gap-2` no `Button`. Como o `gap`
+// foi removido (bug de centragem no iOS), a margem fica aqui no spinner — que
+// é sempre o primeiro filho (antes do texto).
+const ButtonSpinner = React.forwardRef<
+  React.ComponentRef<typeof UIButton.Spinner>,
+  React.ComponentPropsWithoutRef<typeof UIButton.Spinner>
+>(function ButtonSpinner({ style, ...props }, ref) {
+  return <UIButton.Spinner ref={ref} {...props} style={[{ marginRight: 8 }, style]} />;
+});
 
 type IButtonIconProps = React.ComponentPropsWithoutRef<typeof UIButton.Icon> &
   VariantProps<typeof buttonIconStyle> & {

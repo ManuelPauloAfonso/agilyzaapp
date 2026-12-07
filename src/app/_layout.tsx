@@ -14,9 +14,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { colorScheme } from 'nativewind';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { DialogHost } from '@/components/dialog';
 import { NetworkBanner } from '@/components/feedback/NetworkBanner';
+import { LoginSheetHost } from '@/components/sheet';
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useAuthStore } from '@/features/auth/store';
@@ -58,22 +60,25 @@ export default function RootLayout() {
   });
 
   return (
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={{ persister, maxAge: PERSIST_MAX_AGE }}
-    >
-      <ThemeProvider value={lightTheme}>
-        <GluestackUIProvider mode="light">
-          <AppNavigator fontsLoaded={fontsLoaded} />
-          <NotificationSetup />
-          {/* Texto escuro: a app é só em modo claro (o detalhe do quarto muda-o
-              para claro sobre a foto). */}
-          <StatusBar style="dark" />
-          <DialogHost />
-          <NetworkBanner />
-        </GluestackUIProvider>
-      </ThemeProvider>
-    </PersistQueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{ persister, maxAge: PERSIST_MAX_AGE }}
+      >
+        <ThemeProvider value={lightTheme}>
+          <GluestackUIProvider mode="light">
+            <AppNavigator fontsLoaded={fontsLoaded} />
+            <NotificationSetup />
+            {/* Texto escuro: a app é só em modo claro (o detalhe do quarto muda-o
+                para claro sobre a foto). */}
+            <StatusBar style="dark" />
+            <DialogHost />
+            <LoginSheetHost />
+            <NetworkBanner />
+          </GluestackUIProvider>
+        </ThemeProvider>
+      </PersistQueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 

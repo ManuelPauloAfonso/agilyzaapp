@@ -1,6 +1,8 @@
 import type React from 'react';
 import { create } from 'zustand';
 
+import { afterModalClose } from '@/lib/modal';
+
 import type { AppDialogTone } from './AppDialog';
 
 export type DialogKind = 'success' | 'error' | 'warning' | 'info' | 'confirm' | 'loading';
@@ -51,7 +53,16 @@ export const useDialogStore = create<DialogStore>((set, get) => ({
   close: (id, result) => {
     const entry = get().queue.find((e) => e.id === id);
     if (!entry) return;
-    set((s) => ({ queue: s.queue.filter((e) => e.id !== id) }));
-    entry.resolve(result);
+    const remaining = get().queue.filter((e) => e.id !== id);
+    set({ queue: remaining });
+    // Se era o último diálogo, o Modal vai desaparecer (fade). No iOS, navegar
+    // ou apresentar outro Modal durante essa animação fecha a app; por isso a
+    // promessa só resolve depois de o Modal sair. Se há outro na fila, o
+    // mesmo Modal continua visível e resolve logo.
+    if (remaining.length === 0) {
+      afterModalClose(() => entry.resolve(result));
+    } else {
+      entry.resolve(result);
+    }
   },
 }));

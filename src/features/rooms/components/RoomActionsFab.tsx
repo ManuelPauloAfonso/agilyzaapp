@@ -16,7 +16,7 @@ import {
 } from 'lucide-react-native';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable as RNPressable, Share, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable as RNPressable, Share, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -49,11 +49,11 @@ const OPTION_HEIGHT = 48;
 /** Distância do FAB à margem direita (right-4). */
 const FAB_RIGHT = 16;
 /**
- * Tempo para o Modal do menu fechar antes de abrir outro Modal (diálogo,
- * denúncia) ou navegar: no iOS não se pode apresentar um Modal enquanto outro
- * ainda está a desaparecer.
+ * Pequena pausa para o menu desaparecer antes da ação. O menu não é um Modal
+ * (navegar enquanto um Modal desaparece fecha a app no iOS), por isso basta
+ * um frame.
  */
-const AFTER_CLOSE_MS = 250;
+const AFTER_CLOSE_MS = 16;
 
 type Tone = 'default' | 'primary' | 'danger';
 
@@ -167,6 +167,16 @@ export function RoomActionsFab({ room }: { room: Room }) {
     setOpen(false);
   }, [backdrop]);
 
+  // Botão "voltar" do Android fecha o menu em vez de sair do ecrã.
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeMenu();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open, closeMenu]);
+
   /** Fecha o menu e só depois executa a ação. */
   const choose = (run: () => void) => {
     closeMenu();
@@ -190,14 +200,14 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const save = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
-      { reason: 'Inicia sessão para guardar quartos', onAuthorized: toggleSave },
+      { reason: 'Para guardar quartos, precisa de uma conta.', onAuthorized: toggleSave },
     );
 
   const contact = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
-        reason: 'Para contactar o senhorio precisa de uma conta',
+        reason: 'Para contactar o senhorio, precisa de uma conta.',
         onAuthorized: () => {
           startConversation.mutate(room, {
             onSuccess: (conversationId) => router.push(`/conversations/${conversationId}`),
@@ -211,14 +221,14 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const book = () =>
     requireAuth(
       { pathname: '/booking/[roomId]', params: { roomId: room.id } },
-      { reason: 'Para pedir reserva precisa de uma conta' },
+      { reason: 'Para pedir reserva, precisa de uma conta.' },
     );
 
   const report = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
-        reason: 'Para denunciar precisa de uma conta',
+        reason: 'Para denunciar, precisa de uma conta.',
         onAuthorized: () => setReportTarget({ type: 'room', id: room.id, title: room.title }),
       },
     );
@@ -227,7 +237,7 @@ export function RoomActionsFab({ room }: { room: Room }) {
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
-        reason: 'Para bloquear precisa de uma conta',
+        reason: 'Para bloquear, precisa de uma conta.',
         onAuthorized: async () => {
           const r = await dialog.confirm({
             title: 'Bloquear senhorio?',
@@ -326,21 +336,11 @@ export function RoomActionsFab({ room }: { room: Room }) {
 
   return (
     <>
-      {/* FAB fechado: no root do ecrã, por cima do ScrollView. */}
-      <View style={[styles.fabWrap, { bottom: fabBottom }]} pointerEvents="box-none">
-        <FabButton open={false} onPress={openMenu} />
-      </View>
-
-      {/* Menu aberto num Modal: no iOS uma camada absoluta dentro do ecrã nem
-          sempre recebe os toques; o Modal fica por cima de tudo. */}
-      <Modal
-        visible={open}
-        transparent
-        animationType="none"
-        statusBarTranslucent
-        onRequestClose={closeMenu}
-      >
-        <View style={styles.fill}>
+      {/* Menu aberto: camada por cima do ecrã (sem Modal). No iOS, abrir um
+          ecrã logo a seguir a fechar um Modal fazia a app fechar ao tocar em
+          "Pedir reserva" ou "Contactar senhorio". */}
+      {open ? (
+        <View style={styles.overlay}>
           <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>
             <RNPressable
               style={StyleSheet.absoluteFill}
@@ -364,12 +364,13 @@ export function RoomActionsFab({ room }: { room: Room }) {
               />
             ))}
           </View>
-
-          <View style={[styles.fabWrap, { bottom: fabBottom }]}>
-            <FabButton open onPress={closeMenu} />
-          </View>
         </View>
-      </Modal>
+      ) : null}
+
+      {/* FAB no root do ecrã, sempre por cima (⋮ fechado / ✕ aberto). */}
+      <View style={[styles.fabWrap, { bottom: fabBottom }]} pointerEvents="box-none">
+        <FabButton open={open} onPress={open ? closeMenu : openMenu} />
+      </View>
 
       <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
     </>
@@ -378,7 +379,15 @@ export function RoomActionsFab({ room }: { room: Room }) {
 
 // Layout em `style` (fiável no iOS); cores e raios em classes do tema.
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 15,
+    elevation: 15,
+  },
   fab: { width: FAB_SIZE, height: FAB_SIZE },
   fabWrap: { position: 'absolute', right: FAB_RIGHT, zIndex: 20, elevation: 20 },
   menu: {

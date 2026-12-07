@@ -9,6 +9,7 @@ import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { TAB_BAR_HEIGHT } from '@/components/navigation/TabBar';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
+import { FadeInView } from '@/components/ui/FadeInView';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -64,12 +65,14 @@ export default function SavedScreen() {
     );
   };
 
-  const renderItem = ({ item }: { item: SavedRoom }) => {
+  const renderItem = ({ item, index }: { item: SavedRoom; index: number }) => {
     const room = item.room;
     return (
       <Box className="items-center px-6 pb-6">
         {room != null && item.available ? (
-          <RoomCard room={room} onPress={() => router.push(`/room/${room.id}`)} />
+          <FadeInView index={Math.min(index, 5)}>
+            <RoomCard room={room} onPress={() => router.push(`/room/${room.id}`)} />
+          </FadeInView>
         ) : (
           <UnavailableCard roomId={item.roomId} onRemove={remove} />
         )}

@@ -108,8 +108,9 @@ export function AppDialog({
   animationKey,
 }: AppDialogProps) {
   const insets = useSafeAreaInsets();
-  // Largura em pontos (não em %): no iOS, o cartão animado dentro do Modal
-  // ficava com larguras erradas e desalinhava os botões.
+  // Largura em pontos, e filhos com `self-stretch` em vez de `w-full`: no iOS,
+  // as percentagens encadeadas dentro do cartão davam larguras erradas e
+  // desalinhavam o texto dos botões.
   const cardWidth = Math.min(MAX_WIDTH, useWindowDimensions().width - SIDE_MARGIN * 2);
   const card = useSharedValue(0);
   const check = useSharedValue(0);
@@ -160,10 +161,10 @@ export function AppDialog({
           <Animated.View style={[styles.cardWrap, { width: cardWidth }, cardStyle]}>
             <View
               style={[SHADOW.soft2, styles.card]}
-              className="bg-background-0 w-full gap-6 rounded-3xl px-6 py-8"
+              className="bg-background-0 gap-6 rounded-3xl px-6 py-8"
             >
               <ScrollView style={styles.scroll} bounces={false} keyboardShouldPersistTaps="handled">
-                <VStack className="w-full items-center gap-6">
+                <VStack className="items-center gap-6">
                   {busy ? (
                     <Box className="bg-primary-50 h-14 w-14 items-center justify-center rounded-full">
                       <Spinner size="small" color="#E30A14" />
@@ -181,7 +182,7 @@ export function AppDialog({
                     </Animated.View>
                   ) : null}
 
-                  <VStack className="w-full gap-2">
+                  <VStack className="gap-2 self-stretch">
                     <Text
                       bold
                       size="2xl"
@@ -196,7 +197,7 @@ export function AppDialog({
                   </VStack>
 
                   {percent != null ? (
-                    <VStack className="w-full gap-2">
+                    <VStack className="gap-2 self-stretch">
                       <HStack className="items-center justify-end">
                         <Text size="sm" className="text-typography-700 font-body-medium">
                           {percent}%
@@ -211,12 +212,12 @@ export function AppDialog({
                     </VStack>
                   ) : null}
 
-                  {children ? <VStack className="w-full gap-4">{children}</VStack> : null}
+                  {children ? <VStack className="gap-4 self-stretch">{children}</VStack> : null}
                 </VStack>
               </ScrollView>
 
               {primary || footer || secondary ? (
-                <VStack className="w-full gap-3">
+                <VStack className="gap-3 self-stretch">
                   {primary ? (
                     <DialogButton
                       label={primary.label}
@@ -232,7 +233,7 @@ export function AppDialog({
                       onPress={secondary.onPress}
                       disabled={secondary.disabled}
                       accessibilityRole="button"
-                      className="w-full items-center justify-center py-3"
+                      className="items-center justify-center self-stretch py-3"
                     >
                       <Text className="text-primary-600 font-body-medium text-center">
                         {secondary.label}
@@ -254,5 +255,5 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   cardWrap: { flexShrink: 1 },
   card: { flexShrink: 1 },
-  scroll: { flexGrow: 0, flexShrink: 1, width: '100%' },
+  scroll: { flexGrow: 0, flexShrink: 1 },
 });

@@ -133,7 +133,7 @@ export function AppDialog({
           <Animated.View style={[styles.cardWrap, cardStyle]}>
             <View
               style={SHADOW.soft2}
-              className="bg-background-0 w-full items-center gap-8 rounded-3xl px-8 py-12"
+              className="bg-background-0 items-center gap-8 rounded-3xl px-8 py-12"
             >
               {busy ? (
                 <Box className="bg-primary-50 h-14 w-14 items-center justify-center rounded-full">
@@ -158,7 +158,7 @@ export function AppDialog({
               {message ? <Text className="text-typography-500 text-center">{message}</Text> : null}
 
               {percent != null ? (
-                <VStack className="w-full gap-2">
+                <VStack className="gap-2 self-stretch">
                   <HStack className="items-center justify-end">
                     <Text size="sm" className="text-typography-700 font-body-medium">
                       {percent}%
@@ -173,16 +173,16 @@ export function AppDialog({
                 </VStack>
               ) : null}
 
-              {children ? <VStack className="w-full gap-4">{children}</VStack> : null}
+              {children ? <VStack className="gap-4 self-stretch">{children}</VStack> : null}
 
               {primary || footer ? (
-                <VStack className="w-full gap-3">
+                <VStack className="gap-3 self-stretch">
                   {primary ? (
                     <Button
                       onPress={primary.onPress}
                       action={primary.action ?? 'primary'}
                       disabled={primary.disabled || primary.loading}
-                      className="h-14 w-full rounded-2xl"
+                      className="h-14 rounded-2xl"
                     >
                       {primary.loading ? <ButtonSpinner color="white" /> : null}
                       <ButtonText>{primary.label}</ButtonText>

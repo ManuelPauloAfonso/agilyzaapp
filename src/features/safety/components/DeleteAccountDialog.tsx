@@ -183,7 +183,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
                 action="secondary"
                 variant="outline"
                 disabled={busy}
-                className="h-14 w-full rounded-2xl"
+                className="h-14 rounded-2xl"
               >
                 {reauthGoogle.isPending ? <ButtonSpinner /> : null}
                 <ButtonText>Confirmar com Google</ButtonText>
@@ -195,7 +195,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
                 action="secondary"
                 variant="outline"
                 disabled={busy}
-                className="h-14 w-full rounded-2xl"
+                className="h-14 rounded-2xl"
               >
                 {reauthApple.isPending ? <ButtonSpinner /> : null}
                 <ButtonText>Confirmar com Apple</ButtonText>

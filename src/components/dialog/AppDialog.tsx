@@ -1,7 +1,15 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import type React from 'react';
 import { useEffect } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,7 +19,6 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
-import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
@@ -20,6 +27,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { SHADOW } from '@/lib/shadows';
 import { TEXT_SCALE } from '@/theme/text-scale';
+
+import { DialogButton } from './DialogButton';
 
 export type AppDialogTone = 'success' | 'info' | 'warning' | 'danger';
 
@@ -62,6 +71,9 @@ export type AppDialogProps = {
 
 /** Espaço mínimo entre o cartão e as margens seguras do ecrã. */
 const MARGIN = 16;
+/** Margem lateral do cartão (o `px-7` do tema no iOS/Android). */
+const SIDE_MARGIN = 24.5;
+const MAX_WIDTH = 340;
 
 const ICON_STYLE: Record<AppDialogTone, { circle: string; icon: string }> = {
   success: { circle: 'bg-primary-500', icon: 'text-typography-0' },
@@ -96,6 +108,9 @@ export function AppDialog({
   animationKey,
 }: AppDialogProps) {
   const insets = useSafeAreaInsets();
+  // Largura em pontos (não em %): no iOS, o cartão animado dentro do Modal
+  // ficava com larguras erradas e desalinhava os botões.
+  const cardWidth = Math.min(MAX_WIDTH, useWindowDimensions().width - SIDE_MARGIN * 2);
   const card = useSharedValue(0);
   const check = useSharedValue(0);
 
@@ -139,11 +154,10 @@ export function AppDialog({
             styles.center,
             { paddingTop: insets.top + MARGIN, paddingBottom: insets.bottom + MARGIN },
           ]}
-          className="px-7"
         >
           <View style={StyleSheet.absoluteFill} className="bg-black/50" />
 
-          <Animated.View style={[styles.cardWrap, cardStyle]}>
+          <Animated.View style={[styles.cardWrap, { width: cardWidth }, cardStyle]}>
             <View
               style={[SHADOW.soft2, styles.card]}
               className="bg-background-0 w-full gap-6 rounded-3xl px-6 py-8"
@@ -204,15 +218,13 @@ export function AppDialog({
               {primary || footer || secondary ? (
                 <VStack className="w-full gap-3">
                   {primary ? (
-                    <Button
+                    <DialogButton
+                      label={primary.label}
                       onPress={primary.onPress}
                       action={primary.action ?? 'primary'}
-                      disabled={primary.disabled || primary.loading}
-                      className="h-auto min-h-14 w-full rounded-2xl py-3"
-                    >
-                      {primary.loading ? <ButtonSpinner color="white" /> : null}
-                      <ButtonText className="shrink text-center">{primary.label}</ButtonText>
-                    </Button>
+                      disabled={primary.disabled}
+                      loading={primary.loading}
+                    />
                   ) : null}
                   {footer}
                   {secondary ? (
@@ -240,7 +252,7 @@ export function AppDialog({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  cardWrap: { width: '100%', maxWidth: 340, flexShrink: 1 },
+  cardWrap: { flexShrink: 1 },
   card: { flexShrink: 1 },
   scroll: { flexGrow: 0, flexShrink: 1, width: '100%' },
 });

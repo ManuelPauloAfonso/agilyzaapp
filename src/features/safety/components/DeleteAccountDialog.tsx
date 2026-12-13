@@ -2,8 +2,7 @@ import { useRouter } from 'expo-router';
 import { ShieldCheck, TriangleAlert } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 
-import { AppDialog, dialog } from '@/components/dialog';
-import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
+import { AppDialog, DialogButton, dialog } from '@/components/dialog';
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -179,28 +178,24 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
         hasGoogle || hasApple ? (
           <>
             {hasGoogle ? (
-              <Button
+              <DialogButton
+                label="Confirmar com Google"
                 onPress={handleReauthGoogle}
                 action="secondary"
                 variant="outline"
                 disabled={busy}
-                className="h-auto min-h-14 w-full rounded-2xl py-3"
-              >
-                {reauthGoogle.isPending ? <ButtonSpinner /> : null}
-                <ButtonText className="shrink text-center">Confirmar com Google</ButtonText>
-              </Button>
+                loading={reauthGoogle.isPending}
+              />
             ) : null}
             {hasApple ? (
-              <Button
+              <DialogButton
+                label="Confirmar com Apple"
                 onPress={handleReauthApple}
                 action="secondary"
                 variant="outline"
                 disabled={busy}
-                className="h-auto min-h-14 w-full rounded-2xl py-3"
-              >
-                {reauthApple.isPending ? <ButtonSpinner /> : null}
-                <ButtonText className="shrink text-center">Confirmar com Apple</ButtonText>
-              </Button>
+                loading={reauthApple.isPending}
+              />
             ) : null}
           </>
         ) : undefined

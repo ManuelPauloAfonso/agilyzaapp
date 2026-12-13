@@ -13,8 +13,9 @@ export function LoginSheetHost() {
     <LoginRequiredSheet
       visible={!!reason}
       reason={reason ?? ''}
-      onEnter={() => dismiss(true)}
-      onDismiss={() => dismiss(false)}
+      onEnter={() => dismiss('enter')}
+      onRegister={() => dismiss('register')}
+      onDismiss={() => dismiss('dismiss')}
     />
   );
 }

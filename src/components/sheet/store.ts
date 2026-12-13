@@ -8,25 +8,28 @@ import { afterModalClose } from '@/lib/modal';
  * Modal nativo desaparecer), para evitar o crash do iOS ao navegar durante o
  * fecho.
  */
+/** Resultado da folha: entrar (login), criar conta (registo) ou dispensar. */
+export type LoginSheetResult = 'enter' | 'register' | 'dismiss';
+
 type LoginSheetStore = {
   reason: string | null;
-  resolver: ((enter: boolean) => void) | null;
-  show: (reason: string) => Promise<boolean>;
-  /** Resolve a promessa (`enter` = carregou em "Entrar") e fecha a folha. */
-  dismiss: (enter: boolean) => void;
+  resolver: ((result: LoginSheetResult) => void) | null;
+  show: (reason: string) => Promise<LoginSheetResult>;
+  /** Resolve a promessa com a ação escolhida e fecha a folha. */
+  dismiss: (result: LoginSheetResult) => void;
 };
 
 export const useLoginSheetStore = create<LoginSheetStore>((set, get) => ({
   reason: null,
   resolver: null,
   show: (reason) =>
-    new Promise<boolean>((resolve) => {
+    new Promise<LoginSheetResult>((resolve) => {
       set({ reason, resolver: resolve });
     }),
-  dismiss: (enter) => {
+  dismiss: (result) => {
     const { resolver } = get();
     set({ reason: null, resolver: null });
-    if (resolver) afterModalClose(() => resolver(enter));
+    if (resolver) afterModalClose(() => resolver(result));
   },
 }));
 

@@ -200,14 +200,14 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const save = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
-      { reason: 'Para guardar quartos, precisa de uma conta.', onAuthorized: toggleSave },
+      { reason: 'Para guardares quartos, precisas de ter conta.', onAuthorized: toggleSave },
     );
 
   const contact = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
-        reason: 'Para contactar o senhorio, precisa de uma conta.',
+        reason: 'Para contactares o senhorio, precisas de ter conta.',
         onAuthorized: () => {
           startConversation.mutate(room, {
             onSuccess: (conversationId) => router.push(`/conversations/${conversationId}`),
@@ -221,14 +221,14 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const book = () =>
     requireAuth(
       { pathname: '/booking/[roomId]', params: { roomId: room.id } },
-      { reason: 'Para pedir reserva, precisa de uma conta.' },
+      { reason: 'Para pedires reserva, precisas de ter conta.' },
     );
 
   const report = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
-        reason: 'Para denunciar, precisa de uma conta.',
+        reason: 'Para denunciares, precisas de ter conta.',
         onAuthorized: () => setReportTarget({ type: 'room', id: room.id, title: room.title }),
       },
     );
@@ -237,7 +237,7 @@ export function RoomActionsFab({ room }: { room: Room }) {
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
-        reason: 'Para bloquear, precisa de uma conta.',
+        reason: 'Para bloqueares, precisas de ter conta.',
         onAuthorized: async () => {
           const r = await dialog.confirm({
             title: 'Bloquear senhorio?',

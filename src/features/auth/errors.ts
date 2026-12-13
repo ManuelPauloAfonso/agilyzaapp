@@ -35,7 +35,12 @@ export function authErrorMessage(error: unknown): string {
       return 'Já existe uma conta com este email. Entre com outro método';
     case 'auth/operation-not-allowed':
       return 'Este método de início de sessão não está disponível';
+    case 'ERR_REQUEST_UNKNOWN':
+    case 'ERR_REQUEST_FAILED':
+    case 'ERR_REQUEST_NOT_HANDLED':
+      return 'Não foi possível entrar com a Apple. Confirme que tem sessão iniciada no iCloud, nas Definições do iPhone';
     default:
-      return 'Ocorreu um erro. Tente novamente';
+      // O código ajuda a identificar o problema a partir de uma captura de ecrã.
+      return `Ocorreu um erro. Tente novamente (${code})`;
   }
 }

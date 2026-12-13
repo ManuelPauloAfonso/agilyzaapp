@@ -8,9 +8,12 @@ import { Spinner } from '@/components/ui/spinner';
 import { isAppleSignInAvailable, signInWithApple } from '@/features/auth/apple';
 import { authErrorMessage } from '@/features/auth/errors';
 
-/** Mesma altura (h-14) e raio (rounded-2xl = 16) do botão "Continuar com Google". */
-const BUTTON_HEIGHT = 56;
-const BUTTON_RADIUS = 16;
+/**
+ * Mesma altura (h-14) e raio (rounded-2xl) do botão "Continuar com Google". No
+ * nativo o NativeWind usa 1rem = 14, por isso são 49 e 14 (e não 56 e 16).
+ */
+const BUTTON_HEIGHT = 49;
+const BUTTON_RADIUS = 14;
 
 /**
  * Botão oficial "Continuar com Apple" (preto). Só aparece no iOS quando o

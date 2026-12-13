@@ -7,6 +7,8 @@ import { cssInterop } from 'nativewind';
 import React from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { TEXT_SCALE } from '@/theme/text-scale';
+
 const SCOPE = 'BUTTON';
 
 const Root = withStyleContext(Pressable, SCOPE);
@@ -302,6 +304,7 @@ const ButtonText = React.forwardRef<React.ComponentRef<typeof UIButton.Text>, IB
     return (
       <UIButton.Text
         ref={ref}
+        maxFontSizeMultiplier={TEXT_SCALE.control}
         {...props}
         className={buttonTextStyle({
           parentVariants: {

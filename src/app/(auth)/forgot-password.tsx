@@ -66,11 +66,11 @@ export default function ForgotPasswordScreen() {
     >
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingBottom: insets.bottom }}
+        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
-        <VStack className="gap-6 px-8 pt-8 pb-8">
+        <VStack className="gap-6 px-8 pt-2 pb-8">
           <HStack className="w-full items-center gap-2">
             <Pressable onPress={() => router.back()} className="-ml-2 p-2">
               <Icon as={ArrowLeft} size="md" className="text-typography-700" />

@@ -18,7 +18,7 @@ import { useSaveRoom } from '../hooks';
  * Coração de guardar/remover dos guardados, partilhado pelo cartão e pelo
  * detalhe. Cheio a primary quando guardado; outline quando não. Faz um "pop"
  * na troca de estado (e a háptica leve é disparada pelo `useToggleFavorite`).
- * Visitantes disparam a folha "Inicie sessão para continuar".
+ * Visitantes disparam a folha "Inicia sessão para continuar".
  */
 export function FavoriteButton({ roomId, className }: { roomId: string; className?: string }) {
   const { saved, toggle } = useSaveRoom(roomId);

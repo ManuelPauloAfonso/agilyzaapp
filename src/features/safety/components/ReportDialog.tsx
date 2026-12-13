@@ -1,7 +1,6 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { Check, Flag } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
 
 import { AppDialog, dialog } from '@/components/dialog';
 import { Icon } from '@/components/ui/icon';
@@ -90,11 +89,7 @@ export function ReportDialog({
       }}
       secondary={{ label: 'Cancelar', onPress: onClose, disabled: report.isPending }}
     >
-      <ScrollView
-        className="max-h-60"
-        contentContainerStyle={{ gap: 2 }}
-        showsVerticalScrollIndicator={false}
-      >
+      <VStack className="gap-0.5">
         {REPORT_REASONS.map((r) => {
           const selected = reason === r.value;
           return (
@@ -118,7 +113,7 @@ export function ReportDialog({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </VStack>
 
       <VStack className="gap-1">
         <Input

@@ -1,13 +1,14 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import type React from 'react';
 import { useEffect } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withSpring,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
@@ -18,6 +19,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { SHADOW } from '@/lib/shadows';
+import { TEXT_SCALE } from '@/theme/text-scale';
 
 export type AppDialogTone = 'success' | 'info' | 'warning' | 'danger';
 
@@ -58,6 +60,9 @@ export type AppDialogProps = {
   animationKey?: string | number;
 };
 
+/** Espaço mínimo entre o cartão e as margens seguras do ecrã. */
+const MARGIN = 16;
+
 const ICON_STYLE: Record<AppDialogTone, { circle: string; icon: string }> = {
   success: { circle: 'bg-primary-500', icon: 'text-typography-0' },
   info: { circle: 'bg-primary-50', icon: 'text-primary-600' },
@@ -68,7 +73,8 @@ const ICON_STYLE: Record<AppDialogTone, { circle: string; icon: string }> = {
 /**
  * Diálogo único da app (o visual do "Pedido enviado"): fundo escuro a 50 %,
  * cartão branco centrado (máx. 340) com animação, ícone num círculo, título, mensagem, botão
- * principal a toda a largura e ação secundária em link.
+ * principal a toda a largura e ação secundária em link. Se não couber no ecrã
+ * (letra grande, teclado aberto), o conteúdo faz scroll e os botões ficam fixos.
  *
  * Para mensagens e confirmações usa a API imperativa `dialog.*` (./index.ts),
  * que desenha este componente no `DialogHost`. Usa `<AppDialog>` diretamente só
@@ -89,6 +95,7 @@ export function AppDialog({
   secondary,
   animationKey,
 }: AppDialogProps) {
+  const insets = useSafeAreaInsets();
   const card = useSharedValue(0);
   const check = useSharedValue(0);
 
@@ -127,79 +134,100 @@ export function AppDialog({
       >
         {/* Animated.View só recebe `style` (animação); as classes ficam em View
             normais por dentro, para o NativeWind as aplicar no iOS/Android. */}
-        <View style={styles.center} className="px-7">
+        <View
+          style={[
+            styles.center,
+            { paddingTop: insets.top + MARGIN, paddingBottom: insets.bottom + MARGIN },
+          ]}
+          className="px-7"
+        >
           <View style={StyleSheet.absoluteFill} className="bg-black/50" />
 
           <Animated.View style={[styles.cardWrap, cardStyle]}>
             <View
-              style={SHADOW.soft2}
-              className="bg-background-0 w-full items-center gap-8 rounded-3xl px-8 py-12"
+              style={[SHADOW.soft2, styles.card]}
+              className="bg-background-0 w-full gap-6 rounded-3xl px-6 py-8"
             >
-              {busy ? (
-                <Box className="bg-primary-50 h-14 w-14 items-center justify-center rounded-full">
-                  <Spinner size="small" color="#E30A14" />
-                </Box>
-              ) : icon ? (
-                <Animated.View style={checkStyle}>
-                  <View
-                    className={cn(
-                      'h-14 w-14 items-center justify-center rounded-full',
-                      iconStyle.circle,
-                    )}
-                  >
-                    <Icon as={icon} size="xl" className={iconStyle.icon} />
-                  </View>
-                </Animated.View>
-              ) : null}
+              <ScrollView style={styles.scroll} bounces={false} keyboardShouldPersistTaps="handled">
+                <VStack className="w-full items-center gap-6">
+                  {busy ? (
+                    <Box className="bg-primary-50 h-14 w-14 items-center justify-center rounded-full">
+                      <Spinner size="small" color="#E30A14" />
+                    </Box>
+                  ) : icon ? (
+                    <Animated.View style={checkStyle}>
+                      <View
+                        className={cn(
+                          'h-14 w-14 items-center justify-center rounded-full',
+                          iconStyle.circle,
+                        )}
+                      >
+                        <Icon as={icon} size="xl" className={iconStyle.icon} />
+                      </View>
+                    </Animated.View>
+                  ) : null}
 
-              <Text bold size="2xl" className="text-typography-900 text-center">
-                {title}
-              </Text>
-              {message ? <Text className="text-typography-500 text-center">{message}</Text> : null}
-
-              {percent != null ? (
-                <VStack className="w-full gap-2">
-                  <HStack className="items-center justify-end">
-                    <Text size="sm" className="text-typography-700 font-body-medium">
-                      {percent}%
+                  <VStack className="w-full gap-2">
+                    <Text
+                      bold
+                      size="2xl"
+                      maxFontSizeMultiplier={TEXT_SCALE.nav}
+                      className="text-typography-900 text-center"
+                    >
+                      {title}
                     </Text>
-                  </HStack>
-                  <Box className="bg-background-100 h-2 overflow-hidden rounded-full">
-                    <Box
-                      className="bg-primary-500 h-full rounded-full"
-                      style={{ width: `${percent}%` }}
-                    />
-                  </Box>
+                    {message ? (
+                      <Text className="text-typography-500 text-center">{message}</Text>
+                    ) : null}
+                  </VStack>
+
+                  {percent != null ? (
+                    <VStack className="w-full gap-2">
+                      <HStack className="items-center justify-end">
+                        <Text size="sm" className="text-typography-700 font-body-medium">
+                          {percent}%
+                        </Text>
+                      </HStack>
+                      <Box className="bg-background-100 h-2 overflow-hidden rounded-full">
+                        <Box
+                          className="bg-primary-500 h-full rounded-full"
+                          style={{ width: `${percent}%` }}
+                        />
+                      </Box>
+                    </VStack>
+                  ) : null}
+
+                  {children ? <VStack className="w-full gap-4">{children}</VStack> : null}
                 </VStack>
-              ) : null}
+              </ScrollView>
 
-              {children ? <VStack className="w-full gap-4">{children}</VStack> : null}
-
-              {primary || footer ? (
+              {primary || footer || secondary ? (
                 <VStack className="w-full gap-3">
                   {primary ? (
                     <Button
                       onPress={primary.onPress}
                       action={primary.action ?? 'primary'}
                       disabled={primary.disabled || primary.loading}
-                      className="h-14 w-full rounded-2xl"
+                      className="h-auto min-h-14 w-full rounded-2xl py-3"
                     >
                       {primary.loading ? <ButtonSpinner color="white" /> : null}
-                      <ButtonText>{primary.label}</ButtonText>
+                      <ButtonText className="shrink text-center">{primary.label}</ButtonText>
                     </Button>
                   ) : null}
                   {footer}
+                  {secondary ? (
+                    <Pressable
+                      onPress={secondary.onPress}
+                      disabled={secondary.disabled}
+                      accessibilityRole="button"
+                      className="w-full items-center justify-center py-3"
+                    >
+                      <Text className="text-primary-600 font-body-medium text-center">
+                        {secondary.label}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </VStack>
-              ) : null}
-
-              {secondary ? (
-                <Pressable
-                  onPress={secondary.onPress}
-                  disabled={secondary.disabled}
-                  className="py-1"
-                >
-                  <Text className="text-primary-600 font-body-medium">{secondary.label}</Text>
-                </Pressable>
               ) : null}
             </View>
           </Animated.View>
@@ -212,5 +240,7 @@ export function AppDialog({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  cardWrap: { width: '100%', maxWidth: 340 },
+  cardWrap: { width: '100%', maxWidth: 340, flexShrink: 1 },
+  card: { flexShrink: 1 },
+  scroll: { flexGrow: 0, flexShrink: 1, width: '100%' },
 });

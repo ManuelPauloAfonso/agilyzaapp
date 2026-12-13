@@ -96,12 +96,14 @@ export default function RegisterScreen() {
     }
   };
 
-  const onSubmit = (data: RegisterFormValues) => {
-    register.mutate(data as unknown as RegisterInput, {
-      onError: (error) => {
-        void dialog.error({ title: 'Erro ao criar conta', message: authErrorMessage(error) });
-      },
-    });
+  // mutateAsync: se o perfil falhar depois de a conta existir, este ecrã dá
+  // lugar ao account-type e os callbacks do `mutate` não chegavam a correr.
+  const onSubmit = async (data: RegisterFormValues) => {
+    try {
+      await register.mutateAsync(data as unknown as RegisterInput);
+    } catch (error) {
+      void dialog.error({ title: 'Erro ao criar conta', message: authErrorMessage(error) });
+    }
   };
 
   return (
@@ -111,11 +113,11 @@ export default function RegisterScreen() {
     >
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingBottom: insets.bottom }}
+        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
-        <VStack className="gap-6 px-8 pt-8 pb-8">
+        <VStack className="gap-6 px-8 pt-2 pb-8">
           <HStack className="w-full items-center gap-2">
             <Pressable
               onPress={step > 1 ? () => setStep((s) => s - 1) : () => router.back()}

@@ -128,7 +128,7 @@ export default function DevDialogsScreen() {
               label="info"
               onPress={async () =>
                 setResult(
-                  `info: ${await dialog.info({ title: 'Inicie sessão para continuar', message: 'Para pedir reserva, precisa de uma conta.', primaryLabel: 'Entrar', secondaryLabel: 'Agora não' })}`,
+                  `info: ${await dialog.info({ title: 'Inicia sessão para continuar', message: 'Para pedires reserva, precisas de ter conta.', primaryLabel: 'Entrar', secondaryLabel: 'Agora não' })}`,
                 )
               }
             />

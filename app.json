@@ -109,6 +109,12 @@
         "projectId": "87ce3469-d190-4ca7-a0f0-5fc741dc369c"
       }
     },
-    "owner": "agyliza"
+    "owner": "agyliza",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/87ce3469-d190-4ca7-a0f0-5fc741dc369c"
+    }
   }
 }

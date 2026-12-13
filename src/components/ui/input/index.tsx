@@ -7,6 +7,8 @@ import { cssInterop } from 'nativewind';
 import React from 'react';
 import { Pressable, TextInput, type TextInputInstance, View } from 'react-native';
 
+import { TEXT_SCALE } from '@/theme/text-scale';
+
 const SCOPE = 'INPUT';
 
 const UIInput = createInput({
@@ -68,7 +70,7 @@ const inputSlotStyle = tva({
 });
 
 const inputFieldStyle = tva({
-  base: 'flex-1 text-typography-900 py-0 px-3 placeholder:text-typography-500 h-full web:cursor-text web:data-[disabled=true]:cursor-not-allowed',
+  base: 'font-body flex-1 text-typography-900 py-0 px-3 placeholder:text-typography-500 h-full web:cursor-text web:data-[disabled=true]:cursor-not-allowed',
   parentVariants: {
     variant: {
       underlined: 'web:outline-0 web:outline-none px-0',
@@ -165,6 +167,7 @@ const InputField = React.forwardRef<TextInputInstance, IInputFieldProps>(functio
   return (
     <UIInput.Input
       ref={ref as unknown as React.ComponentPropsWithRef<typeof UIInput.Input>['ref']}
+      maxFontSizeMultiplier={TEXT_SCALE.control}
       {...props}
       className={inputFieldStyle({
         parentVariants: {

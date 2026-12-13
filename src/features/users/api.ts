@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -24,11 +25,29 @@ export async function fetchUserProfile(uid: string): Promise<UserProfile | null>
   });
 }
 
+/**
+ * O Firestore rejeita campos `undefined` (ex.: `photoURL` de quem cria conta com
+ * email ou Apple): tira-os antes de escrever.
+ */
+export function withoutUndefined<T extends object>(data: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(data).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
+}
+
 export async function saveUserProfile(uid: string, input: UserProfileInput) {
   const ref = doc(db, 'users', uid);
   const existing = await getDoc(ref);
   // createdAt só é definido na criação; em atualizações preserva-se o original.
-  const data = existing.exists() ? input : { ...input, createdAt: serverTimestamp() };
+  // Numa atualização, um campo `undefined` foi limpo pelo utilizador: apaga-o.
+  const data = existing.exists()
+    ? Object.fromEntries(
+        Object.entries(input).map(([key, value]) => [
+          key,
+          value === undefined ? deleteField() : value,
+        ]),
+      )
+    : { ...withoutUndefined(input), createdAt: serverTimestamp() };
   await setDoc(ref, data, { merge: true });
   return input;
 }

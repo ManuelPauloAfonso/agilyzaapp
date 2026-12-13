@@ -109,7 +109,7 @@ export function useSaveRoom(roomId: string) {
     toggle: () =>
       requireAuth(
         { pathname: '/room/[id]', params: { id: roomId } },
-        { reason: 'Para guardar quartos, precisa de uma conta.', onAuthorized: toggle },
+        { reason: 'Para guardares quartos, precisas de ter conta.', onAuthorized: toggle },
       ),
   };
 }

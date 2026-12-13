@@ -16,6 +16,7 @@ import { useConversations } from '@/features/conversations/hooks';
 import { isConversationUnread } from '@/features/conversations/schemas';
 import { useMyProfile } from '@/features/users/hooks';
 import { SHADOW } from '@/lib/shadows';
+import { TEXT_SCALE } from '@/theme/text-scale';
 
 // Altura total da barra (pill + margem inferior), usada para o paddingBottom
 // do conteúdo de cada ecrã para nada ficar escondido atrás da barra flutuante.
@@ -57,32 +58,42 @@ function TabButton({
   badgeCount?: number;
   onPress: () => void;
 }) {
-  // A aba ativa é uma View normal com fundo primary (sem Animated.View nem
-  // medições de largura): no iOS o NativeWind não aplicava as classes no
-  // Animated.View e a cápsula ficava invisível.
+  // O fundo da aba ativa fica no próprio Pressable (como nos SectionTabs), sem
+  // camadas por trás do texto: no iOS essas camadas não apareciam e ficava
+  // texto branco sobre branco.
   const color = focused ? 'text-typography-0' : 'text-typography-500';
   return (
-    <Pressable onPress={onPress} className="flex-1">
-      <View
-        className={cn(
-          'items-center justify-center gap-1 rounded-full py-2',
-          focused ? 'bg-primary-500' : 'bg-transparent',
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      className={cn(
+        'flex-1 items-center justify-center gap-1 rounded-full px-1 py-2',
+        focused ? 'bg-primary-500' : 'bg-transparent',
+      )}
+    >
+      <View className="relative">
+        <Icon as={icon} size={20} className={color} />
+        {badgeCount > 0 && (
+          <Box className="bg-primary-500 border-background-0 absolute -top-1.5 -right-3 h-4 min-w-4 items-center justify-center rounded-full border-2 px-1">
+            <Text
+              size="2xs"
+              maxFontSizeMultiplier={1}
+              className="font-body-medium text-typography-0"
+            >
+              {badgeCount > 9 ? '9+' : badgeCount}
+            </Text>
+          </Box>
         )}
-      >
-        <View className="relative">
-          <Icon as={icon} size={20} className={color} />
-          {badgeCount > 0 && (
-            <Box className="bg-primary-500 border-background-0 absolute -top-1.5 -right-3 h-4 min-w-4 items-center justify-center rounded-full border-2 px-1">
-              <Text size="2xs" className="font-body-medium text-typography-0">
-                {badgeCount > 9 ? '9+' : badgeCount}
-              </Text>
-            </Box>
-          )}
-        </View>
-        <Text size="xs" numberOfLines={1} className={cn(color, focused && 'font-body-medium')}>
-          {label}
-        </Text>
       </View>
+      <Text
+        size="xs"
+        numberOfLines={1}
+        maxFontSizeMultiplier={TEXT_SCALE.nav}
+        className={cn(color, focused && 'font-body-medium')}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }

@@ -11,6 +11,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { useSyncExternalStore } from 'react';
 import { unregisterPushToken } from '@/features/notifications/api';
 import { getCurrentPushToken } from '@/features/notifications/token';
+import { withoutUndefined } from '@/features/users/api';
 import { userKeys } from '@/features/users/queries';
 import type { UserProfileInput } from '@/features/users/schemas';
 import { auth, db } from '@/lib/firebase';
@@ -21,6 +22,7 @@ import {
 } from './email-verification';
 import { signInWithGoogle, signOutFromGoogle } from './google-signin';
 import type { LoginInput, RegisterInput } from './schemas';
+import { useAuthStore } from './store';
 
 // ---------------------------------------------------------------------------
 // Sessão real (onAuthStateChanged) via useSyncExternalStore.
@@ -76,48 +78,59 @@ export function useRegister() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: RegisterInput) => {
-      const cred = await createUserWithEmailAndPassword(auth, input.email, input.password);
-      await updateProfile(cred.user, { displayName: input.name });
-      await sendVerificationEmail(cred.user);
-
-      const base = {
-        name: input.name,
-        email: input.email,
-        photoURL: cred.user.photoURL ?? undefined,
-        onboardingCompleted: true,
-      };
-      const profile: UserProfileInput =
-        input.accountType === 'student'
-          ? {
-              ...base,
-              accountType: 'student',
-              studentType: input.studentType,
-              ...(input.studentType === 'international' ? { country: input.country } : {}),
-            }
-          : {
-              ...base,
-              accountType: 'landlord',
-              landlordType: input.landlordType,
-              ...(input.landlordType === 'property_manager'
-                ? { companyName: input.companyName, nif: input.nif }
-                : {}),
-            };
-
-      await setDoc(doc(db, 'users', cred.user.uid), {
-        ...profile,
-        acceptedTermsAt: serverTimestamp(),
-        createdAt: serverTimestamp(),
-      });
-      return cred.user;
+      // A sessão começa logo no createUser, antes de o perfil existir. Enquanto
+      // isto decorre, o layout não pode mandar o utilizador para o account-type.
+      const { setRegistering } = useAuthStore.getState();
+      setRegistering(true);
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, input.email, input.password);
+        try {
+          await createProfile(cred.user, input);
+        } catch {
+          // A conta já existe: o account-type pede os dados e grava o perfil.
+          throw new Error(
+            'A sua conta foi criada, mas não foi possível guardar o perfil. Escolha o tipo de conta para concluir.',
+          );
+        } finally {
+          // O `useMyProfile` pode ter lido `null` antes do setDoc: relê antes de
+          // terminar, para seguir direto para a app.
+          await queryClient.invalidateQueries({ queryKey: userKeys.all });
+        }
+        void sendVerificationEmail(cred.user);
+        return cred.user;
+      } finally {
+        setRegistering(false);
+      }
     },
-    onSuccess: (user) => {
-      // O `useMyProfile` fica ativo assim que o uid existe (logo no
-      // createUser, antes de o setDoc terminar) e pode ter lido `null` e
-      // ficado com isso em cache. Força a releitura para o registo seguir
-      // direto para a app em vez de cair no ecrã de tipo de conta.
-      queryClient.invalidateQueries({ queryKey: userKeys.all });
-      showVerificationSent(user);
-    },
+    onSuccess: (user) => showVerificationSent(user),
+  });
+}
+
+async function createProfile(user: User, input: RegisterInput) {
+  await updateProfile(user, { displayName: input.name });
+
+  const base = { name: input.name, email: input.email, onboardingCompleted: true };
+  const profile: UserProfileInput =
+    input.accountType === 'student'
+      ? {
+          ...base,
+          accountType: 'student',
+          studentType: input.studentType,
+          ...(input.studentType === 'international' ? { country: input.country } : {}),
+        }
+      : {
+          ...base,
+          accountType: 'landlord',
+          landlordType: input.landlordType,
+          ...(input.landlordType === 'property_manager'
+            ? { companyName: input.companyName, nif: input.nif }
+            : {}),
+        };
+
+  await setDoc(doc(db, 'users', user.uid), {
+    ...withoutUndefined(profile),
+    acceptedTermsAt: serverTimestamp(),
+    createdAt: serverTimestamp(),
   });
 }
 

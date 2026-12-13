@@ -3,6 +3,8 @@ import { tva } from '@gluestack-ui/nativewind-utils/tva';
 import React from 'react';
 import { Text as RNText } from 'react-native';
 
+import { TEXT_SCALE } from '@/theme/text-scale';
+
 const textStyle = tva({
   base: 'text-typography-700 font-body',
   variants: {
@@ -48,6 +50,7 @@ const Text = React.forwardRef<React.ComponentRef<typeof RNText>, ITextProps>(fun
 ) {
   return (
     <RNText
+      maxFontSizeMultiplier={TEXT_SCALE.body}
       className={textStyle({
         isTruncated,
         bold,

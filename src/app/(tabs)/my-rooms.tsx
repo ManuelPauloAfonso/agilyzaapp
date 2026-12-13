@@ -295,7 +295,7 @@ export default function MyRoomsScreen() {
           <ActionsheetDragIndicatorWrapper>
             <ActionsheetDragIndicator />
           </ActionsheetDragIndicatorWrapper>
-          <VStack className="px-2 pb-8">
+          <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
             <ActionRow icon={Eye} label="Ver anúncio" onPress={handleView} />
             <ActionRow icon={Pencil} label="Editar" onPress={handleEdit} />
             {selected?.status === 'available' && (

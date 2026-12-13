@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import { ArrowLeft, Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -18,6 +18,7 @@ import {
   FormControlLabelText,
 } from '@/components/ui/form-control';
 import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -60,11 +61,22 @@ export default function LoginScreen() {
     >
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingBottom: insets.bottom }}
+        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
-        <VStack className="items-center gap-10 px-8 pt-16 pb-8">
+        <VStack className="items-center gap-10 px-8 pt-2 pb-8">
+          <HStack className="w-full items-center">
+            <Pressable
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+              accessibilityRole="button"
+              accessibilityLabel="Voltar"
+              className="-ml-2 p-2"
+            >
+              <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+            </Pressable>
+          </HStack>
+
           <Image
             source={require('@/assets/images/agilyza-logo-full.png')}
             style={{ width: 190, height: 67 }}

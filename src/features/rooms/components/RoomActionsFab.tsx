@@ -240,6 +240,7 @@ export function RoomActionsFab({ room }: { room: Room }) {
         reason: 'Para bloqueares, precisas de ter conta.',
         onAuthorized: async () => {
           const r = await dialog.confirm({
+            icon: Ban,
             title: 'Bloquear senhorio?',
             message: 'Deixará de ver os quartos deste senhorio e não poderão trocar mensagens.',
             confirmLabel: 'Bloquear',
@@ -281,8 +282,9 @@ export function RoomActionsFab({ room }: { room: Room }) {
 
   const remove = async () => {
     const r = await dialog.confirm({
+      icon: Trash2,
       title: 'Apagar quarto?',
-      message: 'O anúncio deixa de aparecer na pesquisa. Esta ação não pode ser revertida.',
+      message: 'Esta ação é permanente e não pode ser revertida.',
       confirmLabel: 'Apagar',
       destructive: true,
     });

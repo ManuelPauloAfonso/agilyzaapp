@@ -1,9 +1,9 @@
-import { dialog } from '@/components/dialog';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
+import { showAuthError } from '@/features/auth/auth-dialogs';
 import { authErrorMessage } from '@/features/auth/errors';
 import { useGoogleSignIn } from '@/features/auth/hooks';
 
@@ -16,10 +16,9 @@ export function SocialAuth() {
   const handleGoogle = () => {
     google.mutate(undefined, {
       onError: (error) => {
-        const message = authErrorMessage(error);
         // Fechar a janela do Google/Apple não é um erro: não mostra nada.
-        if (message.endsWith('cancelado')) return;
-        void dialog.error({ title: 'Erro ao iniciar sessão', message });
+        if (authErrorMessage(error).endsWith('cancelado')) return;
+        void showAuthError(error, { title: 'Não foi possível entrar' });
       },
     });
   };

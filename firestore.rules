@@ -10,6 +10,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // Email confirmado. Só se exige a quem entra com palavra-passe: a Google e a
+    // Apple já confirmam o email (ver `ensureEmailVerified` na app).
+    function hasVerifiedEmail() {
+      return request.auth.token.get('email_verified', false) == true
+        || request.auth.token.firebase.sign_in_provider != 'password';
+    }
+
     function isLandlord(uid) {
       return isSignedIn()
         && get(/databases/$(database)/documents/users/$(uid)).data.accountType == 'landlord';
@@ -83,9 +90,10 @@ service cloud.firestore {
       allow read: if resource.data.status == 'available'
         || (isSignedIn() && resource.data.ownerId == request.auth.uid);
 
-      // Criar: apenas o dono, que tem de ser senhorio.
+      // Criar: apenas o dono, que tem de ser senhorio e ter o email confirmado.
       allow create: if isSignedIn()
         && request.resource.data.ownerId == request.auth.uid
+        && hasVerifiedEmail()
         && isLandlord(request.auth.uid)
         && isValidRoom();
 
@@ -143,7 +151,8 @@ service cloud.firestore {
     // O estudante não pode pedir o próprio quarto (landlordId != uid).
     function isValidNewBooking() {
       let d = request.resource.data;
-      return isStudent(request.auth.uid)
+      return hasVerifiedEmail()
+        && isStudent(request.auth.uid)
         && d.studentId == request.auth.uid
         && d.landlordId != request.auth.uid
         && d.roomId is string

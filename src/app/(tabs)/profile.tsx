@@ -7,12 +7,14 @@ import {
   ChevronRight,
   Cookie,
   FileText,
+  LogOut,
   Mail,
   Pencil,
   ScrollText,
   ShieldCheck,
   Trash2,
   User,
+  UserRoundCheck,
 } from 'lucide-react-native';
 import type React from 'react';
 import { useState } from 'react';
@@ -158,8 +160,9 @@ export default function ProfileScreen() {
 
   const handleSignOut = async () => {
     const ok = await dialog.confirm({
-      title: 'Terminar sessão',
-      message: 'Tem a certeza que quer terminar a sessão?',
+      icon: LogOut,
+      title: 'Terminar sessão?',
+      message: 'Para ver mensagens e reservas, terá de voltar a entrar.',
       confirmLabel: 'Terminar sessão',
       destructive: true,
     });
@@ -174,6 +177,7 @@ export default function ProfileScreen() {
     Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(
       () =>
         void dialog.info({
+          icon: Mail,
           title: 'Contacto',
           message: `Escreva-nos para ${CONTACT_EMAIL}.`,
         }),
@@ -182,6 +186,7 @@ export default function ProfileScreen() {
 
   const handleUnblock = async (u: BlockedUser) => {
     const r = await dialog.confirm({
+      icon: UserRoundCheck,
       title: 'Desbloquear utilizador?',
       message: `Voltará a ver os quartos e mensagens de ${u.name}.`,
       confirmLabel: 'Desbloquear',

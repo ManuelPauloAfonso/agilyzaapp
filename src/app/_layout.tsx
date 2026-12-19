@@ -22,6 +22,7 @@ import { LoginSheetHost } from '@/components/sheet';
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useAuthStore } from '@/features/auth/store';
+import { NotificationBanner } from '@/features/notifications/components/NotificationBanner';
 import { NotificationSetup } from '@/features/notifications/components/NotificationSetup';
 import { useNotificationObserver } from '@/features/notifications/useNotificationObserver';
 import { useMyProfile } from '@/features/users/hooks';
@@ -74,6 +75,7 @@ export default function RootLayout() {
             <StatusBar style="dark" />
             <DialogHost />
             <LoginSheetHost />
+            <NotificationBanner />
             <NetworkBanner />
           </GluestackUIProvider>
         </ThemeProvider>
@@ -85,7 +87,6 @@ export default function RootLayout() {
 function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { user, loading: authLoading } = useAuthUser();
   const { data: profile, isPending: profileLoading } = useMyProfile();
-  useNotificationObserver();
 
   // Perfil "completo" = existe o documento users/{uid} e onboardingCompleted.
   const profileComplete = !!user && profile?.onboardingCompleted === true;
@@ -98,6 +99,8 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const loaded = fontsLoaded && !authLoading && !waitingProfile;
   const [ready, setReady] = useState(loaded);
   if (loaded && !ready) setReady(true);
+
+  useNotificationObserver(ready && profileComplete);
 
   return (
     <>

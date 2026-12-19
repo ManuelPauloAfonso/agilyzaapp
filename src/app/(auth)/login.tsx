@@ -7,7 +7,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { dialog } from '@/components/dialog';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Checkbox, CheckboxIcon, CheckboxIndicator, CheckboxLabel } from '@/components/ui/checkbox';
 import {
@@ -23,9 +22,9 @@ import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { showAuthError } from '@/features/auth/auth-dialogs';
 import { PasswordInput } from '@/features/auth/components/password-input';
 import { SocialAuth } from '@/features/auth/components/social-auth';
-import { authErrorMessage } from '@/features/auth/errors';
 import { useLogin } from '@/features/auth/hooks';
 import { type LoginInput, loginSchema } from '@/features/auth/schemas';
 
@@ -49,7 +48,7 @@ export default function LoginScreen() {
   const onSubmit = (data: LoginInput) => {
     login.mutate(data, {
       onError: (error) => {
-        void dialog.error({ title: 'Erro ao entrar', message: authErrorMessage(error) });
+        void showAuthError(error, { title: 'Não foi possível entrar' });
       },
     });
   };

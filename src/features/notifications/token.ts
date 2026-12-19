@@ -26,7 +26,9 @@ export async function getExpoPushToken(): Promise<string | null> {
     const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     currentToken = token;
     return token;
-  } catch {
+  } catch (error) {
+    // Ex.: Android sem google-services.json. Nunca bloqueia a app.
+    if (__DEV__) console.warn('[push] Não foi possível obter o token:', error);
     return null;
   }
 }

@@ -1,7 +1,16 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { CircleCheck, Eye, ListFilter, Pause, Pencil, Play, Trash2 } from 'lucide-react-native';
+import {
+  CircleCheck,
+  Eye,
+  KeyRound,
+  ListFilter,
+  Pause,
+  Pencil,
+  Play,
+  Trash2,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
@@ -120,6 +129,7 @@ export default function MyRoomsScreen() {
     // A folha é um Modal: esperar que desapareça antes do diálogo (iOS).
     await waitForModalClose();
     const r = await dialog.confirm({
+      icon: KeyRound,
       title: 'Marcar como arrendado?',
       message: 'O quarto deixará de aparecer nas pesquisas.',
       confirmLabel: 'Marcar como arrendado',
@@ -147,6 +157,7 @@ export default function MyRoomsScreen() {
     // A folha é um Modal: esperar que desapareça antes do diálogo (iOS).
     await waitForModalClose();
     const r = await dialog.confirm({
+      icon: Trash2,
       title: 'Apagar quarto?',
       message: 'Esta ação é permanente e não pode ser revertida.',
       confirmLabel: 'Apagar',

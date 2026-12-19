@@ -15,6 +15,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
+import { useFavoriteIds, useToggleSave } from '@/features/favorites/hooks';
 import { CategoryChips, type CategoryKey } from '@/features/rooms/components/CategoryChips';
 import { HomeHeader } from '@/features/rooms/components/HomeHeader';
 import { RecentRoomItem } from '@/features/rooms/components/RecentRoomItem';
@@ -27,9 +28,18 @@ import type { Room } from '@/features/rooms/schemas';
 import { useDeviceLocation } from '@/features/rooms/useDeviceLocation';
 import { useMyProfile } from '@/features/users/hooks';
 
+/** Máximo de cartões no carrossel de cima (não é virtualizado). */
+const CAROUSEL_LIMIT = 10;
+/** Só os primeiros itens entram com animação; os montados no scroll aparecem já. */
+const ANIMATED_ITEMS = 6;
+
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { user } = useAuthUser();
+  const { data: profile } = useMyProfile();
+  const isLandlord = !!user && profile?.accountType === 'landlord';
+
   const {
     data,
     isPending,
@@ -38,12 +48,15 @@ export default function HomeScreen() {
     refetch,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
     fetchNextPage,
-  } = useRoomSearch();
+  } = useRoomSearch({}, { enabled: !isLandlord });
   const rooms = data?.pages.flatMap((page) => page.rooms) ?? [];
 
-  const { user } = useAuthUser();
-  const { data: profile } = useMyProfile();
+  // Guardados lidos uma vez para a lista toda (em vez de uma query por cartão).
+  const { data: favoriteIds } = useFavoriteIds();
+  const toggleSave = useToggleSave();
+  const openRoom = (roomId: string) => router.push(`/room/${roomId}`);
 
   const [section, setSection] = useState<SectionKey>('featured');
   const [category, setCategory] = useState<CategoryKey>('all');
@@ -54,9 +67,13 @@ export default function HomeScreen() {
 
   // Lista do carrossel conforme o separador ativo.
   const sectionList = useMemo(() => {
-    if (section === 'nearby') return nearbyRooms(rooms, location.coords, city);
-    if (section === 'recommended') return recommendedRooms(rooms, { city, isStudent });
-    return featuredRooms(rooms);
+    const list =
+      section === 'nearby'
+        ? nearbyRooms(rooms, location.coords, city)
+        : section === 'recommended'
+          ? recommendedRooms(rooms, { city, isStudent })
+          : featuredRooms(rooms);
+    return list.slice(0, CAROUSEL_LIMIT);
   }, [section, rooms, location.coords, city, isStudent]);
 
   // "Recentes" filtrados pela categoria (tipo de quarto).
@@ -72,7 +89,7 @@ export default function HomeScreen() {
   };
 
   // O senhorio não tem "Início"; a primeira página é "Os meus quartos".
-  if (user && profile?.accountType === 'landlord') {
+  if (isLandlord) {
     return <Redirect href={'/my-rooms' as Href} />;
   }
 
@@ -112,7 +129,12 @@ export default function HomeScreen() {
             ? [0, 1, 2].map((i) => <RoomCardSkeleton key={i} />)
             : sectionList.map((room, index) => (
                 <FadeInView key={room.id} index={index}>
-                  <RoomCard room={room} onPress={() => router.push(`/room/${room.id}`)} />
+                  <RoomCard
+                    room={room}
+                    onPress={() => openRoom(room.id)}
+                    saved={favoriteIds?.has(room.id) ?? false}
+                    onToggleSave={toggleSave}
+                  />
                 </FadeInView>
               ))}
         </ScrollView>
@@ -133,8 +155,13 @@ export default function HomeScreen() {
       renderItem={({ item, index }) => (
         <Box className="px-6 pb-6">
           {item ? (
-            <FadeInView index={Math.min(index, 5)}>
-              <RecentRoomItem room={item} onPress={() => router.push(`/room/${item.id}`)} />
+            <FadeInView index={index} animate={index < ANIMATED_ITEMS}>
+              <RecentRoomItem
+                room={item}
+                saved={favoriteIds?.has(item.id) ?? false}
+                onPress={openRoom}
+                onToggleSave={toggleSave}
+              />
             </FadeInView>
           ) : (
             <RecentRoomItemSkeleton />
@@ -142,6 +169,8 @@ export default function HomeScreen() {
         </Box>
       )}
       keyExtractor={(item, index) => item?.id ?? `skeleton-${index}`}
+      // Esqueletos e cartões em grupos de reciclagem separados.
+      getItemType={(item) => (item ? 'room' : 'skeleton')}
       ListHeaderComponent={header}
       ListEmptyComponent={
         isError ? (
@@ -179,8 +208,25 @@ export default function HomeScreen() {
           </VStack>
         )
       }
+      ListFooterComponent={
+        isFetchNextPageError ? (
+          <VStack className="items-center gap-3 px-8 pb-6">
+            <Text size="sm" className="text-typography-500 text-center">
+              Não foi possível carregar mais quartos.
+            </Text>
+            <Button onPress={() => fetchNextPage()} className="h-12 rounded-2xl px-6">
+              <ButtonText>Tentar de novo</ButtonText>
+            </Button>
+          </VStack>
+        ) : isFetchingNextPage ? (
+          <Box className="items-center pb-6">
+            <RefetchIndicator visible />
+          </Box>
+        ) : null
+      }
       onEndReached={() => {
-        if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+        // Depois de um erro, só volta a tentar com "Tentar de novo".
+        if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) fetchNextPage();
       }}
       onEndReachedThreshold={0.5}
       contentContainerStyle={{

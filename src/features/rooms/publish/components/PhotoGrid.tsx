@@ -1,5 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
-import { Plus, X } from 'lucide-react-native';
+import { ImageOff, Plus, X } from 'lucide-react-native';
 import { dialog } from '@/components/dialog';
 import { AppImage } from '@/components/feedback/AppImage';
 import { Box } from '@/components/ui/box';
@@ -26,9 +26,10 @@ export function PhotoGrid({
 
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      void dialog.warning({
-        title: 'Precisa de permitir o acesso às fotos',
-        message: 'Ative o acesso às fotos para a Agyliza nas Definições do iPhone e tente de novo.',
+      void dialog.permission({
+        icon: ImageOff,
+        title: 'Sem acesso às fotos',
+        message: 'Ative o acesso às fotos para a Agyliza nas Definições e tente de novo.',
       });
       return;
     }

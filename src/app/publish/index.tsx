@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { onlineManager } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, ShieldAlert } from 'lucide-react-native';
+import { ArrowLeft, FilePen, House, MapPinOff, ShieldAlert } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { type Resolver, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -18,6 +18,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { ensureEmailVerified } from '@/features/auth/email-verification';
 import { useAuthUser } from '@/features/auth/hooks';
 import { usePublishRoom, useRoom } from '@/features/rooms/hooks';
 import { roundCoordinate } from '@/features/rooms/publish/cities';
@@ -215,10 +216,11 @@ export default function PublishScreen() {
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
-        void dialog.warning({
-          title: 'Precisa de permitir o acesso à localização',
+        void dialog.permission({
+          icon: MapPinOff,
+          title: 'Sem acesso à localização',
           message:
-            'Ative a localização para a Agyliza nas Definições do iPhone, ou escolha a cidade e a zona à mão.',
+            'Ative a localização para a Agyliza nas Definições, ou escolha a cidade e a zona à mão.',
         });
         return;
       }
@@ -237,6 +239,7 @@ export default function PublishScreen() {
       setGpsSet(true);
     } catch {
       void dialog.error({
+        icon: MapPinOff,
         title: 'Não foi possível obter a localização',
         message: 'Tente de novo ou escolha a cidade e a zona à mão.',
       });
@@ -247,6 +250,7 @@ export default function PublishScreen() {
 
   const handleDiscard = async () => {
     const result = await dialog.confirm({
+      icon: FilePen,
       title: 'Descartar rascunho?',
       message: 'Vai perder as alterações que ainda não publicou.',
       confirmLabel: 'Descartar',
@@ -287,6 +291,14 @@ export default function PublishScreen() {
     if (!onlineManager.isOnline()) {
       void dialog.offline(() => void handlePublish());
       return;
+    }
+
+    // Antes de enviar fotos; o rascunho fica guardado. Editar não exige.
+    if (!roomId) {
+      setPublishing(true);
+      const verified = await ensureEmailVerified('publicar um quarto');
+      setPublishing(false);
+      if (!verified) return;
     }
 
     const values = form.getValues();
@@ -338,6 +350,7 @@ export default function PublishScreen() {
       loading.close();
 
       const viewRoom = await dialog.success({
+        icon: House,
         title: roomId ? 'Quarto atualizado' : 'Quarto publicado',
         message: roomId
           ? 'As alterações ao seu anúncio já estão visíveis.'

@@ -2,7 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 
 export const OFFLINE_MESSAGE = 'Sem ligação à internet. Tente de novo quando estiver online.';
 /** Texto do diálogo "Sem ligação" (escritas offline). */
-export const OFFLINE_DIALOG_MESSAGE = 'Sem ligação. Tenta de novo quando tiveres internet.';
+export const OFFLINE_DIALOG_MESSAGE = 'Verifique a sua internet e tente de novo.';
 
 /** Erro lançado antes de qualquer escrita quando o dispositivo está offline. */
 export class OfflineError extends Error {

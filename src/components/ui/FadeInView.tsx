@@ -11,11 +11,14 @@ import { durations, STAGGER } from '@/theme/motion';
 export function FadeInView({
   index = 0,
   stagger = STAGGER,
+  animate = true,
   style,
   children,
 }: {
   index?: number;
   stagger?: number;
+  /** `false` entra sem animação (ex.: itens montados durante o scroll de uma lista). */
+  animate?: boolean;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }) {
@@ -25,7 +28,9 @@ export function FadeInView({
     <Animated.View
       style={style}
       entering={
-        reduceMotion ? undefined : FadeInDown.duration(durations.base).delay(index * stagger)
+        reduceMotion || !animate
+          ? undefined
+          : FadeInDown.duration(durations.base).delay(index * stagger)
       }
     >
       {children}

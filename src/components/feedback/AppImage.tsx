@@ -41,6 +41,8 @@ export function AppImage({
       source={source}
       contentFit={contentFit}
       transition={200}
+      // Em listas recicladas (FlashList), não mostra a foto do item anterior.
+      recyclingKey={sourceKey}
       className={cn('bg-background-100 h-full w-full', className)}
       onError={(event) => {
         setFailed(true);

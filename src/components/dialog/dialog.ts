@@ -8,20 +8,31 @@ import {
   WifiOff,
 } from 'lucide-react-native';
 import type React from 'react';
+import { Linking, Platform } from 'react-native';
 
 import { friendlyError, isOfflineError, OFFLINE_DIALOG_MESSAGE } from '@/lib/errors';
 
-import type { AppDialogTone } from './AppDialog';
+import type { AppDialogDetail, AppDialogTone } from './AppDialog';
 import { type DialogKind, type DialogResult, useDialogStore } from './store';
 
 export type MessageDialogOptions = {
   title: string;
   message?: string;
+  /** Dado em destaque por baixo da mensagem (ex.: um email). */
+  detail?: AppDialogDetail;
   icon?: React.ElementType;
   /** Texto do botão principal (por omissão "OK"). */
   primaryLabel?: string;
   /** Link secundário opcional (ex.: "Agora não"). */
   secondaryLabel?: string;
+  /** Só corre se carregar no link secundário (fechar com "voltar" não conta). */
+  onSecondary?: () => void;
+};
+
+export type PermissionDialogOptions = {
+  icon: React.ElementType;
+  title: string;
+  message: string;
 };
 
 export type ConfirmDialogOptions = {
@@ -72,16 +83,21 @@ function message(kind: keyof typeof KIND_STYLE, opts: MessageDialogOptions): Pro
       icon: opts.icon ?? KIND_STYLE[kind].icon,
       title: opts.title,
       message: opts.message,
+      detail: opts.detail,
       primary: { label: opts.primaryLabel ?? 'OK' },
       secondary: opts.secondaryLabel ? { label: opts.secondaryLabel } : undefined,
       dismissible: true,
-      resolve: (r: DialogResult) => resolve(r.action === 'primary'),
+      resolve: (r: DialogResult) => {
+        resolve(r.action === 'primary');
+        if (r.action === 'secondary') opts.onSecondary?.();
+      },
     });
   });
 }
 
 /**
- * API única de diálogos (visual do "Pedido enviado"). Todos devolvem uma
+ * API única de diálogos. Dá sempre um `icon` que mostre o assunto (lixo, chave,
+ * calendário…); o ícone por omissão é só para casos genéricos. Todos devolvem uma
  * promessa; `success/error/warning/info` resolvem `true` se o utilizador
  * carregar no botão principal.
  *
@@ -133,6 +149,22 @@ export const dialog = {
       update: (patch) => useDialogStore.getState().update(id, patch),
       close: () => useDialogStore.getState().close(id, { action: 'dismiss' }),
     };
+  },
+
+  /** Permissão recusada: explica porquê e abre as Definições do telemóvel. */
+  permission: async ({ icon, title, message: text }: PermissionDialogOptions): Promise<void> => {
+    if (Platform.OS === 'web') {
+      await message('warning', { icon, title, message: text });
+      return;
+    }
+    const open = await message('warning', {
+      icon,
+      title,
+      message: text,
+      primaryLabel: 'Abrir Definições',
+      secondaryLabel: 'Agora não',
+    });
+    if (open) await Linking.openSettings().catch(() => {});
   },
 
   /** "Sem ligação" com "Tentar de novo" (escritas offline). */

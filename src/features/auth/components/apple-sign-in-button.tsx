@@ -2,10 +2,10 @@ import { useMutation } from '@tanstack/react-query';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState } from 'react';
 
-import { dialog } from '@/components/dialog';
 import { Box } from '@/components/ui/box';
 import { Spinner } from '@/components/ui/spinner';
 import { isAppleSignInAvailable, signInWithApple } from '@/features/auth/apple';
+import { showAuthError } from '@/features/auth/auth-dialogs';
 import { authErrorMessage } from '@/features/auth/errors';
 
 /**
@@ -40,10 +40,9 @@ export function AppleSignInButton({ onSuccess }: { onSuccess?: () => void }) {
     apple.mutate(undefined, {
       onSuccess: () => onSuccess?.(),
       onError: (error) => {
-        const message = authErrorMessage(error);
         // Fechar a janela do Google/Apple não é um erro: não mostra nada.
-        if (message.endsWith('cancelado')) return;
-        void dialog.error({ title: 'Erro ao iniciar sessão', message });
+        if (authErrorMessage(error).endsWith('cancelado')) return;
+        void showAuthError(error, { title: 'Não foi possível entrar' });
       },
     });
   };

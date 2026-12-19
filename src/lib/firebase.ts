@@ -22,6 +22,9 @@ const auth: Auth =
     ? getAuth(app)
     : initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
 
+// Idioma dos emails do Firebase (confirmar conta, repor palavra-passe).
+auth.languageCode = 'pt-PT';
+
 const db: Firestore = getFirestore(app);
 const storage: FirebaseStorage = getStorage(app);
 

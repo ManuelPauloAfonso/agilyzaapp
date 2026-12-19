@@ -37,6 +37,7 @@ export function DialogHost() {
       progress={current?.kind === 'loading' ? current.progress : null}
       title={current?.title ?? ''}
       message={current?.message}
+      detail={current?.detail}
       primary={
         current?.primary
           ? {

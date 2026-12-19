@@ -1,4 +1,9 @@
-export { AppDialog, type AppDialogProps, type AppDialogTone } from './AppDialog';
+export {
+  AppDialog,
+  type AppDialogDetail,
+  type AppDialogProps,
+  type AppDialogTone,
+} from './AppDialog';
 export { DialogButton } from './DialogButton';
 export { DialogHost } from './DialogHost';
 export {
@@ -8,4 +13,5 @@ export {
   type LoadingDialogHandle,
   type LoadingDialogOptions,
   type MessageDialogOptions,
+  type PermissionDialogOptions,
 } from './dialog';

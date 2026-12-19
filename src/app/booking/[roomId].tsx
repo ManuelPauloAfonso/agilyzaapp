@@ -1,6 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, CalendarClock, ChevronDown, CircleCheck, MapPin } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  CalendarClock,
+  ChevronDown,
+  CircleCheck,
+  MapPin,
+  Send,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -24,6 +31,7 @@ import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { ensureEmailVerified } from '@/features/auth/email-verification';
 import { useAuthUser } from '@/features/auth/hooks';
 import { DateField } from '@/features/bookings/components/DateField';
 import { useCreateBooking } from '@/features/bookings/hooks';
@@ -63,6 +71,7 @@ export default function BookingScreen() {
   const { data: profile } = useMyProfile();
 
   const [durationOpen, setDurationOpen] = useState(false);
+  const [checkingEmail, setCheckingEmail] = useState(false);
 
   const {
     control,
@@ -80,8 +89,14 @@ export default function BookingScreen() {
     },
   });
 
-  const onSubmit = (data: BookingRequest) => {
-    if (!room) return;
+  const onSubmit = async (data: BookingRequest) => {
+    if (!room || checkingEmail) return;
+
+    setCheckingEmail(true);
+    const verified = await ensureEmailVerified('pedir uma reserva');
+    setCheckingEmail(false);
+    if (!verified) return;
+
     createBooking.mutate(
       {
         room,
@@ -94,6 +109,7 @@ export default function BookingScreen() {
       {
         onSuccess: async () => {
           const toBookings = await dialog.success({
+            icon: Send,
             title: 'Pedido enviado',
             message:
               'O seu pedido foi enviado ao senhorio. Vai receber uma resposta em breve por mensagem.',
@@ -105,11 +121,13 @@ export default function BookingScreen() {
         onError: (error) =>
           void dialog.fromError(error, {
             title: 'Não foi possível enviar o pedido',
-            onRetry: () => onSubmit(data),
+            onRetry: () => void onSubmit(data),
           }),
       },
     );
   };
+
+  const sending = checkingEmail || createBooking.isPending;
 
   if (isPending) {
     return <BookingSkeleton />;
@@ -363,10 +381,10 @@ export default function BookingScreen() {
         >
           <Button
             onPress={() => handleSubmit(onSubmit)()}
-            disabled={createBooking.isPending}
+            disabled={sending}
             className="h-14 rounded-2xl"
           >
-            {createBooking.isPending && <ButtonSpinner color="white" />}
+            {sending && <ButtonSpinner color="white" />}
             <ButtonText>Enviar pedido</ButtonText>
           </Button>
         </Box>

@@ -57,6 +57,8 @@ export async function sendPush(
             body,
             data,
             sound: 'default',
+            // Entrega logo, mesmo com o Android em poupança de energia.
+            priority: 'high',
             channelId: 'default',
           }),
         }),

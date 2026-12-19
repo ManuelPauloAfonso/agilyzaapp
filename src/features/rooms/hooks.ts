@@ -23,11 +23,15 @@ const toRoom = (id: string, data: unknown): Room => roomSchema.parse({ id, ...(d
 
 const EMPTY_BLOCKED = new Set<string>();
 
-export function useRoomSearch(filters: RoomFilters = {}) {
+export function useRoomSearch(
+  filters: RoomFilters = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   const { data: blockedIds } = useBlockedUserIds();
   const blocked = blockedIds ?? EMPTY_BLOCKED;
   return useInfiniteQuery({
     ...roomQueries.search(filters),
+    enabled,
     select: (data) => ({
       pages: data.pages.map((page) => ({
         ...page,

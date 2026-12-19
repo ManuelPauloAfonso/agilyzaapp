@@ -213,6 +213,7 @@ export default function ConversationScreen() {
     if (!other) return;
     await waitForModalClose();
     const r = await dialog.confirm({
+      icon: Ban,
       title: 'Bloquear utilizador?',
       message: 'Deixará de ver as mensagens deste utilizador e não poderão voltar a falar.',
       confirmLabel: 'Bloquear',

@@ -38,14 +38,14 @@ if (typeof window !== 'undefined') {
   colorScheme.set('light');
 }
 
-// Tema claro do React Navigation com as cores dos nossos tokens (fundo claro
-// do Figma #F0F4F7, texto slate-900, primária vermelha #E30A14).
+// Tema claro do React Navigation com as cores dos nossos tokens (fundo branco
+// background-0, como os ecrãs, texto slate-900, primária vermelha #E30A14).
 const lightTheme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
     primary: '#E30A14',
-    background: '#F0F4F7',
+    background: '#FFFFFF',
     card: '#FFFFFF',
     text: '#0F172A',
     border: '#E2E8F0',

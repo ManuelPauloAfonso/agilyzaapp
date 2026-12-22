@@ -95,6 +95,14 @@ export default function RoomDetailScreen() {
     ],
   }));
 
+  // Ao puxar para baixo no topo (bounce do iOS), a foto estica para cima em vez
+  // de deixar uma faixa branca por trás da status bar: sobe o topo do
+  // cabeçalho (marginTop) e aumenta a altura na mesma medida.
+  const stretchStyle = useAnimatedStyle(() => {
+    const pull = Math.min(scrollY.value, 0);
+    return { marginTop: pull, height: PHOTO_HEIGHT - pull };
+  });
+
   // Status bar clara enquanto a foto está por trás dela; escura quando o
   // conteúdo branco sobe. A mudança só acontece quando cruza o limiar.
   useAnimatedReaction(
@@ -151,7 +159,7 @@ export default function RoomDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Cabeçalho com galeria (swipe) e parallax ao fazer scroll. */}
-        <Box className="relative h-96 w-full overflow-hidden">
+        <Animated.View style={[styles.header, stretchStyle]}>
           <Animated.View
             entering={reduceMotion ? undefined : FadeIn.duration(durations.base)}
             style={[styles.parallax, parallaxStyle]}
@@ -178,7 +186,7 @@ export default function RoomDetailScreen() {
               {formatPrice(room.pricePerMonth)}
             </Text>
           </Box>
-        </Box>
+        </Animated.View>
 
         {/* Detalhes */}
         <VStack className="gap-6 px-6 pt-6">
@@ -249,6 +257,7 @@ export default function RoomDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: { position: 'relative', width: '100%', height: PHOTO_HEIGHT, overflow: 'hidden' },
   // A galeria sangra para cima para o parallax não deixar faixa vazia em cima.
   parallax: { position: 'absolute', left: 0, right: 0, top: -MAX_PARALLAX, bottom: 0 },
 });

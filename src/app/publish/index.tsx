@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { onlineManager } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, FilePen, House, MapPinOff, ShieldAlert } from 'lucide-react-native';
+import { ChevronLeft, FilePen, House, MapPinOff, ShieldAlert } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { type Resolver, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -412,7 +412,7 @@ export default function PublishScreen() {
       >
         <HStack className="items-center gap-2">
           <Pressable onPress={goBack} disabled={publishing} className="-ml-2 p-2">
-            <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+            <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
           </Pressable>
           <Text className="text-typography-500 text-sm">
             Passo {step} de {TOTAL_STEPS}
@@ -432,6 +432,7 @@ export default function PublishScreen() {
         <ScrollView
           className="flex-1"
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
           pointerEvents={publishing ? 'none' : 'auto'}

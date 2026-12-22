@@ -2,9 +2,9 @@ import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
-  ArrowLeft,
   CalendarCheck,
   CalendarX,
+  ChevronLeft,
   ListFilter,
   MapPin,
   Search,
@@ -206,7 +206,7 @@ export default function MyBookingsScreen() {
     <Box className="bg-background-0 flex-1">
       <HStack className="items-center gap-2 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+          <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
         <Text className="text-typography-600 font-body-medium">As minhas reservas</Text>
       </HStack>
@@ -269,6 +269,7 @@ export default function MyBookingsScreen() {
             </VStack>
           }
           contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 16 }}
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         />
       )}

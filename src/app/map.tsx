@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { AppleMaps } from 'expo-maps';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, MapPinOff } from 'lucide-react-native';
+import { ChevronLeft, MapPinOff } from 'lucide-react-native';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
@@ -152,7 +152,7 @@ export default function MapScreen() {
           style={SHADOW.soft2}
           className="bg-background-0 rounded-full p-3"
         >
-          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+          <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
         <Box style={SHADOW.soft2} className="bg-background-0 rounded-full px-4 py-3">
           <Text className="text-typography-900 font-body-medium">

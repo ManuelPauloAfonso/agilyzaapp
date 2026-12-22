@@ -20,7 +20,7 @@ import { RoomCard } from '@/features/rooms/components/RoomCard';
 
 function UnavailableCard({ roomId, onRemove }: { roomId: string; onRemove: (id: string) => void }) {
   return (
-    <Box className="border-outline-100 bg-background-50 w-72 items-center gap-3 rounded-2xl border px-6 py-10">
+    <Box className="border-outline-100 bg-background-50 w-full items-center gap-3 rounded-2xl border px-6 py-10">
       <Box className="bg-background-100 h-14 w-14 items-center justify-center rounded-full">
         <Icon as={HeartOff} size="lg" className="text-typography-400" />
       </Box>
@@ -68,10 +68,10 @@ export default function SavedScreen() {
   const renderItem = ({ item, index }: { item: SavedRoom; index: number }) => {
     const room = item.room;
     return (
-      <Box className="items-center px-6 pb-6">
+      <Box className="px-6 pb-6">
         {room != null && item.available ? (
           <FadeInView index={Math.min(index, 5)}>
-            <RoomCard room={room} onPress={() => router.push(`/room/${room.id}`)} />
+            <RoomCard room={room} onPress={() => router.push(`/room/${room.id}`)} fullWidth />
           </FadeInView>
         ) : (
           <UnavailableCard roomId={item.roomId} onRemove={remove} />
@@ -82,25 +82,24 @@ export default function SavedScreen() {
 
   return (
     <Box className="bg-background-0 flex-1">
+      {/* Título fixo, como nos outros separadores: só a lista se mexe. */}
+      <Text
+        size="2xl"
+        bold
+        className="text-typography-900 px-6 pb-4"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        Guardados
+      </Text>
       <FlashList
         data={items}
         renderItem={renderItem}
         keyExtractor={(item) => item.roomId}
-        ListHeaderComponent={
-          <Text
-            size="2xl"
-            bold
-            className="text-typography-900 px-6"
-            style={{ paddingTop: insets.top + 12 }}
-          >
-            Guardados
-          </Text>
-        }
         ListEmptyComponent={
           isPending ? (
-            <VStack className="items-center gap-6 px-6">
+            <VStack className="gap-6 px-6">
               {[0, 1, 2].map((i) => (
-                <RoomCardSkeleton key={i} />
+                <RoomCardSkeleton key={i} fullWidth />
               ))}
             </VStack>
           ) : isError ? (

@@ -1,7 +1,7 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, Ban, Flag, MoreVertical, Send } from 'lucide-react-native';
+import { Ban, ChevronLeft, Flag, MoreHorizontal, Send } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,6 +35,7 @@ import { type Message, otherParticipant } from '@/features/conversations/schemas
 import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockedUserIds, useBlockUser } from '@/features/safety/hooks';
 import { waitForModalClose } from '@/lib/modal';
+import { useKeyboardVisible } from '@/lib/useKeyboardVisible';
 
 type OutboxStatus = 'sending' | 'failed';
 type OutboxItem = { id: string; text: string; status: OutboxStatus };
@@ -71,16 +72,11 @@ function MessageBubble({
         className={cn(
           'max-w-[80%] rounded-2xl px-4 py-2.5',
           isMine ? 'bg-primary-500' : 'bg-background-100',
-          status && 'opacity-60',
+          failed && 'opacity-60',
         )}
       >
         <Text className={isMine ? 'text-typography-0' : 'text-typography-700'}>{message.text}</Text>
       </Box>
-      {status === 'sending' ? (
-        <Text size="xs" className="text-typography-400">
-          A enviar…
-        </Text>
-      ) : null}
       {failed ? (
         <Text size="xs" className="text-error-600 font-body-medium">
           Falhou — tocar para reenviar
@@ -136,6 +132,7 @@ export default function ConversationScreen() {
   const blockUser = useBlockUser();
   const { data: blockedIds } = useBlockedUserIds();
 
+  const keyboardVisible = useKeyboardVisible();
   const [text, setText] = useState('');
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -225,7 +222,7 @@ export default function ConversationScreen() {
         style={{ paddingTop: insets.top + 8 }}
       >
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+          <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
         <VStack className="flex-1 gap-0.5">
           <Text bold className="text-typography-700">
@@ -239,7 +236,7 @@ export default function ConversationScreen() {
         </VStack>
         {other ? (
           <Pressable onPress={() => setMenuOpen(true)} className="-mr-2 p-2">
-            <Icon as={MoreVertical} size="md" className="text-typography-700" />
+            <Icon as={MoreHorizontal} size="md" className="text-typography-700" />
           </Pressable>
         ) : null}
       </HStack>
@@ -273,6 +270,9 @@ export default function ConversationScreen() {
             }}
             onEndReachedThreshold={0.5}
             contentContainerStyle={{ paddingVertical: 8 }}
+            // Como no iMessage: arrastar a conversa para baixo fecha o teclado.
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           />
         )}
@@ -288,23 +288,29 @@ export default function ConversationScreen() {
           </Box>
         ) : (
           <HStack
-            className="border-outline-100 items-center gap-3 border-t px-4 py-3"
-            style={{ paddingBottom: insets.bottom + 8 }}
+            className="border-outline-100 items-end gap-3 border-t px-4 py-3"
+            // Com o teclado aberto a área segura de baixo fica por trás dele.
+            style={{ paddingBottom: keyboardVisible ? 12 : insets.bottom + 8 }}
           >
-            <Input size="md" className="bg-background-200 h-12 flex-1 rounded-2xl px-4">
+            <Input size="md" className="bg-background-200 h-auto min-h-12 flex-1 rounded-2xl px-4">
               <InputField
                 value={text}
                 onChangeText={setText}
                 placeholder="Escreva uma mensagem..."
-                onSubmitEditing={handleSend}
-                returnKeyType="send"
-                className="placeholder:text-typography-500"
+                multiline
+                maxLength={2000}
+                textAlignVertical="center"
+                className="placeholder:text-typography-500 max-h-32 py-3"
               />
             </Input>
             <Pressable
               onPress={handleSend}
               disabled={!text.trim()}
-              className="bg-primary-500 h-12 w-12 items-center justify-center rounded-2xl"
+              accessibilityLabel="Enviar"
+              className={cn(
+                'bg-primary-500 h-12 w-12 items-center justify-center rounded-2xl',
+                !text.trim() && 'opacity-40',
+              )}
             >
               <Icon as={Send} size="md" className="text-typography-0" />
             </Pressable>

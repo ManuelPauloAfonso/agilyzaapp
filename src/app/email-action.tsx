@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, KeyRound, Link2Off, Mail, MailCheck } from 'lucide-react-native';
+import { ChevronLeft, KeyRound, Link2Off, Mail, MailCheck } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -185,7 +185,7 @@ function ResetPassword({ oobCode }: { oobCode: string }) {
         <VStack className="gap-6 px-8 pt-2 pb-8">
           <HStack className="w-full items-center gap-2">
             <Pressable onPress={goBack} className="-ml-2 p-2">
-              <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+              <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
             </Pressable>
           </HStack>
 

@@ -199,7 +199,7 @@ export default function ProfileScreen() {
   if (user && !profile) {
     return (
       <Box className="flex-1" style={{ paddingTop: insets.top }}>
-        <VStack className="gap-8 px-6 pt-6">
+        <VStack className="gap-8 px-6 pt-3">
           <Text size="2xl" bold className="text-typography-900">
             Perfil
           </Text>
@@ -211,15 +211,15 @@ export default function ProfileScreen() {
 
   return (
     <Box className="flex-1" style={{ paddingTop: insets.top }}>
+      {/* Título fixo, como nos outros separadores. */}
+      <Text size="2xl" bold className="text-typography-900 px-6 pt-3 pb-2">
+        Perfil
+      </Text>
       <ScrollView
         contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 16 }}
         showsVerticalScrollIndicator={false}
       >
-        <VStack className="gap-8 px-6 pt-6">
-          <Text size="2xl" bold className="text-typography-900">
-            Perfil
-          </Text>
-
+        <VStack className="gap-8 px-6 pt-4">
           <VStack className="items-center gap-3">
             {photoURL ? (
               <Image

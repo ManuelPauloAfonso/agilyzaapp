@@ -100,8 +100,7 @@ export default function HomeScreen() {
     section === 'nearby' && !sectionLoading && !location.coords && sectionList.length === 0;
 
   const header = (
-    <VStack className="gap-6 px-6 pt-6">
-      <HomeHeader />
+    <VStack className="gap-6 px-6 pt-4">
       <SearchBar />
       <SectionTabs active={section} onChange={handleSection} />
       {showAllowLocation ? (
@@ -150,90 +149,94 @@ export default function HomeScreen() {
   );
 
   return (
-    <FlashList
-      data={listData}
-      renderItem={({ item, index }) => (
-        <Box className="px-6 pb-6">
-          {item ? (
-            <FadeInView index={index} animate={index < ANIMATED_ITEMS}>
-              <RecentRoomItem
-                room={item}
-                saved={favoriteIds?.has(item.id) ?? false}
-                onPress={openRoom}
-                onToggleSave={toggleSave}
-              />
-            </FadeInView>
-          ) : (
-            <RecentRoomItemSkeleton />
-          )}
-        </Box>
-      )}
-      keyExtractor={(item, index) => item?.id ?? `skeleton-${index}`}
-      // Esqueletos e cartões em grupos de reciclagem separados.
-      getItemType={(item) => (item ? 'room' : 'skeleton')}
-      ListHeaderComponent={header}
-      ListEmptyComponent={
-        isError ? (
-          <VStack className="items-center gap-3 px-8 pt-8">
-            <Text bold size="lg" className="text-typography-900 text-center">
-              Não foi possível carregar
-            </Text>
-            <Text size="sm" className="text-typography-500 text-center">
-              Verifique a sua ligação e tente de novo.
-            </Text>
-            <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
-              <ButtonText>Tentar de novo</ButtonText>
-            </Button>
-          </VStack>
-        ) : rooms.length > 0 ? (
-          <VStack className="items-center gap-3 px-8 pt-8">
-            <Text bold size="lg" className="text-typography-900 text-center">
-              Sem quartos deste tipo
-            </Text>
-            <Text size="sm" className="text-typography-500 text-center">
-              Experimente outro tipo de quarto.
-            </Text>
-            <Button onPress={() => setCategory('all')} className="mt-2 h-12 rounded-2xl px-6">
-              <ButtonText>Ver todos</ButtonText>
-            </Button>
-          </VStack>
-        ) : (
-          <VStack className="items-center gap-3 px-8 pt-8">
-            <Text bold size="lg" className="text-typography-900 text-center">
-              Ainda não há quartos disponíveis
-            </Text>
-            <Text size="sm" className="text-typography-500 text-center">
-              Volte mais tarde: novos quartos são publicados todos os dias.
-            </Text>
-          </VStack>
-        )
-      }
-      ListFooterComponent={
-        isFetchNextPageError ? (
-          <VStack className="items-center gap-3 px-8 pb-6">
-            <Text size="sm" className="text-typography-500 text-center">
-              Não foi possível carregar mais quartos.
-            </Text>
-            <Button onPress={() => fetchNextPage()} className="h-12 rounded-2xl px-6">
-              <ButtonText>Tentar de novo</ButtonText>
-            </Button>
-          </VStack>
-        ) : isFetchingNextPage ? (
-          <Box className="items-center pb-6">
-            <RefetchIndicator visible />
+    // Topo fixo (área do relógio + saudação), como no iOS: só a lista se mexe.
+    <Box className="bg-background-0 flex-1" style={{ paddingTop: insets.top }}>
+      <Box className="px-6 pt-4 pb-2">
+        <HomeHeader />
+      </Box>
+      <FlashList
+        data={listData}
+        renderItem={({ item, index }) => (
+          <Box className="px-6 pb-6">
+            {item ? (
+              <FadeInView index={index} animate={index < ANIMATED_ITEMS}>
+                <RecentRoomItem
+                  room={item}
+                  saved={favoriteIds?.has(item.id) ?? false}
+                  onPress={openRoom}
+                  onToggleSave={toggleSave}
+                />
+              </FadeInView>
+            ) : (
+              <RecentRoomItemSkeleton />
+            )}
           </Box>
-        ) : null
-      }
-      onEndReached={() => {
-        // Depois de um erro, só volta a tentar com "Tentar de novo".
-        if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) fetchNextPage();
-      }}
-      onEndReachedThreshold={0.5}
-      contentContainerStyle={{
-        paddingTop: insets.top,
-        paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 16,
-      }}
-      showsVerticalScrollIndicator={false}
-    />
+        )}
+        keyExtractor={(item, index) => item?.id ?? `skeleton-${index}`}
+        // Esqueletos e cartões em grupos de reciclagem separados.
+        getItemType={(item) => (item ? 'room' : 'skeleton')}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          isError ? (
+            <VStack className="items-center gap-3 px-8 pt-8">
+              <Text bold size="lg" className="text-typography-900 text-center">
+                Não foi possível carregar
+              </Text>
+              <Text size="sm" className="text-typography-500 text-center">
+                Verifique a sua ligação e tente de novo.
+              </Text>
+              <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
+                <ButtonText>Tentar de novo</ButtonText>
+              </Button>
+            </VStack>
+          ) : rooms.length > 0 ? (
+            <VStack className="items-center gap-3 px-8 pt-8">
+              <Text bold size="lg" className="text-typography-900 text-center">
+                Sem quartos deste tipo
+              </Text>
+              <Text size="sm" className="text-typography-500 text-center">
+                Experimente outro tipo de quarto.
+              </Text>
+              <Button onPress={() => setCategory('all')} className="mt-2 h-12 rounded-2xl px-6">
+                <ButtonText>Ver todos</ButtonText>
+              </Button>
+            </VStack>
+          ) : (
+            <VStack className="items-center gap-3 px-8 pt-8">
+              <Text bold size="lg" className="text-typography-900 text-center">
+                Ainda não há quartos disponíveis
+              </Text>
+              <Text size="sm" className="text-typography-500 text-center">
+                Volte mais tarde: novos quartos são publicados todos os dias.
+              </Text>
+            </VStack>
+          )
+        }
+        ListFooterComponent={
+          isFetchNextPageError ? (
+            <VStack className="items-center gap-3 px-8 pb-6">
+              <Text size="sm" className="text-typography-500 text-center">
+                Não foi possível carregar mais quartos.
+              </Text>
+              <Button onPress={() => fetchNextPage()} className="h-12 rounded-2xl px-6">
+                <ButtonText>Tentar de novo</ButtonText>
+              </Button>
+            </VStack>
+          ) : isFetchingNextPage ? (
+            <Box className="items-center pb-6">
+              <RefetchIndicator visible />
+            </Box>
+          ) : null
+        }
+        onEndReached={() => {
+          // Depois de um erro, só volta a tentar com "Tentar de novo".
+          if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) fetchNextPage();
+        }}
+        onEndReachedThreshold={0.5}
+        contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 16 }}
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+      />
+    </Box>
   );
 }

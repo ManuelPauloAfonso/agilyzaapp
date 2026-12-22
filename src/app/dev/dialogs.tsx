@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from 'expo-router';
-import { ArrowLeft, ImageOff } from 'lucide-react-native';
+import { ChevronLeft, ImageOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -97,7 +97,7 @@ export default function DevDialogsScreen() {
     <Box className="bg-background-0 flex-1">
       <HStack className="items-center gap-2 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+          <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
         <Text className="text-typography-600 font-body-medium">Dev · Feedback</Text>
       </HStack>

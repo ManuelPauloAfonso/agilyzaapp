@@ -23,6 +23,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
+import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedBookingActions';
 import { useBooking, useMarkBookingSeen } from '@/features/bookings/hooks';
 import { ensureConversation } from '@/features/conversations/api';
 import { formatPrice } from '@/features/rooms/format';
@@ -247,6 +248,11 @@ export default function RequestDetailScreen() {
                 <Text className="text-typography-500">{booking.declineReason}</Text>
               ) : null}
             </SectionCard>
+          ) : null}
+
+          {/* Pedido aceite: reservar as datas e/ou marcar o quarto como arrendado. */}
+          {booking.status === 'accepted' && booking.landlordId === user?.uid ? (
+            <AcceptedBookingActions booking={booking} />
           ) : null}
         </VStack>
       </ScrollView>

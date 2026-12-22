@@ -2,7 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
+  CalendarCheck,
   CalendarClock,
+  CalendarX,
   ChevronDown,
   CircleCheck,
   MapPin,
@@ -34,7 +36,13 @@ import { VStack } from '@/components/ui/vstack';
 import { ensureEmailVerified } from '@/features/auth/email-verification';
 import { useAuthUser } from '@/features/auth/hooks';
 import { DateField } from '@/features/bookings/components/DateField';
-import { useCreateBooking } from '@/features/bookings/hooks';
+import { useCreateBooking, useMyActiveBooking } from '@/features/bookings/hooks';
+import {
+  bookingPeriod,
+  conflictingPeriod,
+  suggestMoveInDate,
+  upcomingPeriods,
+} from '@/features/bookings/periods';
 import {
   type BookingRequest,
   bookingRequestSchema,
@@ -44,6 +52,13 @@ import { formatPrice, photoSource } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
 import { useMyProfile } from '@/features/users/hooks';
 import { SHADOW } from '@/lib/shadows';
+
+const DATE_FORMAT = new Intl.DateTimeFormat('pt-PT', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+const formatDay = (date: Date) => DATE_FORMAT.format(date);
 
 function BookingSkeleton() {
   const insets = useSafeAreaInsets();
@@ -69,6 +84,7 @@ export default function BookingScreen() {
   const createBooking = useCreateBooking();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
+  const { booking: activeBooking, isPending: activePending } = useMyActiveBooking(roomId);
 
   const [durationOpen, setDurationOpen] = useState(false);
   const [checkingEmail, setCheckingEmail] = useState(false);
@@ -76,6 +92,8 @@ export default function BookingScreen() {
   const {
     control,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<BookingRequest>({
     resolver: zodResolver(bookingRequestSchema),
@@ -89,8 +107,16 @@ export default function BookingScreen() {
     },
   });
 
+  // Datas já reservadas neste quarto e a escolhida agora: se chocarem, sugere
+  // a primeira data livre (o servidor também recusa pedidos sobrepostos).
+  const reserved = upcomingPeriods(room?.reservedPeriods ?? []);
+  const moveInDate = watch('moveInDate');
+  const durationMonths = watch('durationMonths');
+  const conflict = conflictingPeriod(bookingPeriod(moveInDate, durationMonths), reserved);
+  const suggestion = conflict ? suggestMoveInDate(moveInDate, durationMonths, reserved) : null;
+
   const onSubmit = async (data: BookingRequest) => {
-    if (!room || checkingEmail) return;
+    if (!room || checkingEmail || conflict) return;
 
     setCheckingEmail(true);
     const verified = await ensureEmailVerified('pedir uma reserva');
@@ -129,7 +155,7 @@ export default function BookingScreen() {
 
   const sending = checkingEmail || createBooking.isPending;
 
-  if (isPending) {
+  if (isPending || activePending) {
     return <BookingSkeleton />;
   }
 
@@ -174,6 +200,29 @@ export default function BookingScreen() {
             Voltar
           </Text>
         </Pressable>
+      </Box>
+    );
+  }
+
+  // Um pedido de cada vez por quarto: para pedir outra data, cancela o atual.
+  if (activeBooking) {
+    return (
+      <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
+        <Box className="bg-primary-50 h-14 w-14 items-center justify-center rounded-full">
+          <Icon as={CalendarCheck} size="xl" className="text-primary-600" />
+        </Box>
+        <Text bold size="lg" className="text-typography-900 text-center">
+          Já tem um pedido para este quarto
+        </Text>
+        <Text size="sm" className="text-typography-500 text-center">
+          {`Pediu a entrada a ${formatDay(activeBooking.moveInDate)}. Para escolher outra data, cancele este pedido em "As minhas reservas" e faça um novo.`}
+        </Text>
+        <Button
+          onPress={() => router.replace('/my-bookings')}
+          className="mt-2 h-12 rounded-2xl px-6"
+        >
+          <ButtonText>Ver as minhas reservas</ButtonText>
+        </Button>
       </Box>
     );
   }
@@ -287,6 +336,37 @@ export default function BookingScreen() {
                 />
               </HStack>
 
+              {reserved.length > 0 && (
+                <VStack className="bg-background-50 gap-2 rounded-2xl p-4">
+                  <HStack className="items-center gap-2">
+                    <Icon as={CalendarX} size="sm" className="text-typography-500" />
+                    <Text size="sm" className="text-typography-700 font-body-medium">
+                      Datas já reservadas
+                    </Text>
+                  </HStack>
+                  {reserved.map((period) => (
+                    <Text key={period.start.getTime()} size="sm" className="text-typography-500">
+                      {`${formatDay(period.start)} – ${formatDay(period.end)}`}
+                    </Text>
+                  ))}
+                </VStack>
+              )}
+
+              {conflict && suggestion && (
+                <VStack className="bg-warning-50 gap-3 rounded-2xl p-4">
+                  <Text size="sm" className="text-warning-700">
+                    {`Estas datas chocam com uma reserva (${formatDay(conflict.start)} – ${formatDay(conflict.end)}). A primeira data livre para ${durationMonths} ${durationMonths === 1 ? 'mês' : 'meses'} é ${formatDay(suggestion)}.`}
+                  </Text>
+                  <Button
+                    variant="outline"
+                    onPress={() => setValue('moveInDate', suggestion, { shouldValidate: true })}
+                    className="h-12 self-start rounded-2xl px-6"
+                  >
+                    <ButtonText>{`Entrar a ${formatDay(suggestion)}`}</ButtonText>
+                  </Button>
+                </VStack>
+              )}
+
               <Controller
                 control={control}
                 name="fullName"
@@ -381,7 +461,7 @@ export default function BookingScreen() {
         >
           <Button
             onPress={() => handleSubmit(onSubmit)()}
-            disabled={sending}
+            disabled={sending || !!conflict}
             className="h-14 rounded-2xl"
           >
             {sending && <ButtonSpinner color="white" />}

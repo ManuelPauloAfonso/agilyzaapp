@@ -95,14 +95,17 @@ service cloud.firestore {
         && request.resource.data.ownerId == request.auth.uid
         && hasVerifiedEmail()
         && isLandlord(request.auth.uid)
-        && isValidRoom();
+        && isValidRoom()
+        && !('reservedPeriods' in request.resource.data);
 
       // Editar: só o dono; pode mudar status, campos de conteúdo e updatedAt,
-      // mas nunca ownerId nem createdAt.
+      // mas nunca ownerId, createdAt nem reservedPeriods (só a Cloud Function).
       allow update: if isSignedIn()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.get('reservedPeriods', null)
+          == resource.data.get('reservedPeriods', null)
         && isLandlord(request.auth.uid)
         && isValidRoom();
 
@@ -162,6 +165,7 @@ service cloud.firestore {
         && d.moveInDate is timestamp
         && (!('message' in d) || (d.message is string && d.message.size() <= 500))
         && !('declineReason' in d)
+        && !('reserved' in d)
         && bookingRoomIsValid();
     }
 
@@ -195,8 +199,17 @@ service cloud.firestore {
             && request.resource.data.seenByLandlord == true
             && onlyFieldsChanged(['seenByLandlord']))
           ||
+          // Senhorio: reserva (ou liberta) as datas de um pedido aceite. A Cloud
+          // Function atualiza rooms/{id}.reservedPeriods.
+          (resource.data.landlordId == request.auth.uid
+            && resource.data.status == 'accepted'
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.reserved is bool
+            && onlyFieldsChanged(['reserved', 'updatedAt']))
+          ||
+          // Estudante: cancela um pedido pendente ou aceite (para pedir outra data).
           (resource.data.studentId == request.auth.uid
-            && resource.data.status == 'pending'
+            && resource.data.status in ['pending', 'accepted']
             && request.resource.data.status == 'cancelled'
             && onlyFieldsChanged(['status', 'updatedAt']))
           ||

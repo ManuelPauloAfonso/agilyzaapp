@@ -23,7 +23,12 @@ import { Input, InputField, InputIcon } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { useCancelBooking, useMarkBookingSeen, useMyBookings } from '@/features/bookings/hooks';
+import {
+  isActiveBooking,
+  useCancelBooking,
+  useMarkBookingSeen,
+  useMyBookings,
+} from '@/features/bookings/hooks';
 import type { Booking } from '@/features/bookings/schemas';
 import { formatPrice } from '@/features/rooms/format';
 import { SHADOW } from '@/lib/shadows';
@@ -38,13 +43,16 @@ const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
   { key: 'cancelled', label: 'Cancelados' },
 ];
 
-function StatusBadge({ status }: { status: Booking['status'] }) {
-  const config = {
-    pending: { label: 'Pendente', bg: 'bg-warning-100', text: 'text-warning-700' },
-    accepted: { label: 'Aceite', bg: 'bg-success-100', text: 'text-success-700' },
-    declined: { label: 'Recusado', bg: 'bg-error-100', text: 'text-error-700' },
-    cancelled: { label: 'Cancelado', bg: 'bg-background-100', text: 'text-typography-500' },
-  }[status];
+function StatusBadge({ status, reserved }: { status: Booking['status']; reserved?: boolean }) {
+  const config =
+    status === 'accepted' && reserved
+      ? { label: 'Reservado', bg: 'bg-primary-50', text: 'text-primary-700' }
+      : {
+          pending: { label: 'Pendente', bg: 'bg-warning-100', text: 'text-warning-700' },
+          accepted: { label: 'Aceite', bg: 'bg-success-100', text: 'text-success-700' },
+          declined: { label: 'Recusado', bg: 'bg-error-100', text: 'text-error-700' },
+          cancelled: { label: 'Cancelado', bg: 'bg-background-100', text: 'text-typography-500' },
+        }[status];
   return (
     <Box className={cn('rounded-lg px-2 py-1', config.bg)}>
       <Text size="sm" className={cn('font-body-medium', config.text)}>
@@ -87,14 +95,14 @@ function BookingCard({
             </HStack>
             <HStack className="items-center justify-between">
               <Text size="sm" className="text-typography-600">
-                Pedido a {booking.createdAt.toLocaleDateString('pt-PT')}
+                {`Entrada a ${booking.moveInDate.toLocaleDateString('pt-PT')} · ${booking.durationMonths} ${booking.durationMonths === 1 ? 'mês' : 'meses'}`}
               </Text>
-              <StatusBadge status={booking.status} />
+              <StatusBadge status={booking.status} reserved={booking.reserved} />
             </HStack>
           </VStack>
         </VStack>
       </Pressable>
-      {booking.status === 'pending' && onCancel ? (
+      {isActiveBooking(booking) && onCancel ? (
         <Pressable onPress={onCancel} className="items-end py-1">
           <Text size="sm" className="text-error-600 font-body-medium">
             Cancelar pedido
@@ -143,7 +151,10 @@ export default function MyBookingsScreen() {
     const r = await dialog.confirm({
       icon: CalendarX,
       title: 'Cancelar pedido?',
-      message: 'Pode voltar a pedir este quarto mais tarde.',
+      message:
+        booking.status === 'accepted'
+          ? 'O senhorio já aceitou este pedido e será avisado. Depois pode pedir este quarto para outra data.'
+          : 'Depois pode pedir este quarto para outra data.',
       confirmLabel: 'Cancelar pedido',
       destructive: true,
     });

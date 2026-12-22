@@ -90,6 +90,7 @@ export function ReviewStep({
     })),
     rules: values.rules,
     status: room?.status ?? 'available',
+    reservedPeriods: room?.reservedPeriods ?? [],
     createdAt: room?.createdAt ?? new Date(),
   };
 

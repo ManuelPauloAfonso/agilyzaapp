@@ -3,10 +3,18 @@ import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestor
 import { useEffect } from 'react';
 import { useAuthUser } from '@/features/auth/hooks';
 import { writeSystemMessage } from '@/features/conversations/api';
+import { roomKeys } from '@/features/rooms/queries';
 import type { Room } from '@/features/rooms/schemas';
 import { useMyProfile } from '@/features/users/hooks';
 import { db } from '@/lib/firebase';
-import { cancelBooking, createBooking, decideBooking, markBookingSeen, toBooking } from './api';
+import {
+  cancelBooking,
+  createBooking,
+  decideBooking,
+  markBookingSeen,
+  setBookingReserved,
+  toBooking,
+} from './api';
 import { bookingKeys, bookingQueries } from './queries';
 import type { Booking } from './schemas';
 
@@ -192,5 +200,31 @@ export function useMarkBookingSeen() {
     mutationFn: ({ bookingId, viewer }: { bookingId: string; viewer: 'landlord' | 'student' }) =>
       markBookingSeen(bookingId, viewer),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.all }),
+  });
+}
+
+/** Pedidos que ainda contam (um por quarto): o estudante só pode cancelar. */
+export const isActiveBooking = (booking: Booking) =>
+  booking.status === 'pending' || booking.status === 'accepted';
+
+/** O pedido ativo do estudante para este quarto, se houver. */
+export function useMyActiveBooking(roomId: string | undefined) {
+  const { data: bookings, isPending } = useMyBookings();
+  const booking = roomId
+    ? bookings?.find((b) => b.roomId === roomId && isActiveBooking(b))
+    : undefined;
+  return { booking, isPending };
+}
+
+/** Senhorio reserva ou liberta as datas de um pedido aceite. */
+export function useSetBookingReserved() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ bookingId, reserved }: { bookingId: string; reserved: boolean }) =>
+      setBookingReserved(bookingId, reserved),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: bookingKeys.all });
+      queryClient.invalidateQueries({ queryKey: roomKeys.all });
+    },
   });
 }

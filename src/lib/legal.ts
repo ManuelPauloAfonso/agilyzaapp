@@ -1,16 +1,12 @@
 import * as WebBrowser from 'expo-web-browser';
 
-/** Documentos legais publicados no Notion (links públicos). */
+import { WEB_ORIGIN } from '@/features/linking/resolve';
+
+/** Documentos legais no site (agilyza.pt, repositório `agilyza`). */
 export const LEGAL_URLS = {
-  terms:
-    process.env.EXPO_PUBLIC_TERMS_URL ||
-    'https://skillful-food-95c.notion.site/Termos-de-Uso-42d165e1034f81a2bba8e6e8a0bcbafd',
-  privacy:
-    process.env.EXPO_PUBLIC_PRIVACY_URL ||
-    'https://skillful-food-95c.notion.site/Pol-tica-de-Privacidade-42d165e1034f813eac18dab1af8f5560',
-  cookies:
-    process.env.EXPO_PUBLIC_COOKIES_URL ||
-    'https://skillful-food-95c.notion.site/Pol-tica-de-Cookies-42d165e1034f81aa8f91dbeec642888c',
+  terms: `${WEB_ORIGIN}/termos`,
+  privacy: `${WEB_ORIGIN}/privacidade`,
+  cookies: `${WEB_ORIGIN}/cookies`,
 } as const;
 
 export type LegalKind = keyof typeof LEGAL_URLS;

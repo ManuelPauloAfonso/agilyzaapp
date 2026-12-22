@@ -5,8 +5,16 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { appLink, RESEND_API_KEY } from './config';
 import { db } from './firebase';
 import { sendEmail } from './mail';
+import { conflictingPeriod } from './periods';
 import { sendPush } from './push';
 import { hasBlocked, notificationRecipient } from './recipients';
+import {
+  declineForTakenDates,
+  declineOverlappingPending,
+  periodOf,
+  roomReservedPeriods,
+  syncReservedPeriods,
+} from './reservations';
 import { bookingDecision, firstName, newBookingRequest } from './templates';
 
 type BookingDoc = {
@@ -19,13 +27,22 @@ type BookingDoc = {
   durationMonths?: number;
   message?: string;
   declineReason?: string;
+  roomId?: string;
+  reserved?: boolean;
 };
+
+/** O pedido conta para as datas reservadas do quarto? */
+const holdsDates = (b: BookingDoc | undefined) => b?.status === 'accepted' && b.reserved === true;
 
 /**
  * `bookings/{roomId}_{studentId}`:
  * - passa a `pending` (pedido novo ou repetido depois de recusado/cancelado)
  *   → push e email ao senhorio;
  * - `pending` → `accepted`/`declined` → push e email ao estudante.
+ * - pedido novo que choca com datas reservadas → recusado logo, com o motivo;
+ * - `reserved` muda (ou um pedido reservado é cancelado) → atualiza
+ *   `rooms/{id}.reservedPeriods` e recusa os pendentes que chocam;
+ * - aceite → `cancelled` → push ao senhorio.
  * Respeita `notificationPrefs.bookings` e os bloqueios. Os links levam a
  * `/app/reserva/<id>`, que a app abre no pedido (senhorio) ou nas reservas
  * (estudante).
@@ -43,7 +60,29 @@ export const onBookingWritten = onDocumentWritten(
     const moveInDate = after.moveInDate?.toDate() ?? new Date();
 
     try {
+      const roomId = after.roomId ?? before?.roomId;
+      if (roomId && holdsDates(before) !== holdsDates(after)) {
+        const reserved = await syncReservedPeriods(roomId);
+        if (holdsDates(after)) await declineOverlappingPending(roomId, reserved);
+      }
+
+      if (before?.status === 'accepted' && after.status === 'cancelled') {
+        await sendPush(after.landlordId, 'bookings', {
+          title: 'Pedido cancelado',
+          body: `${after.student?.name?.trim() || 'O estudante'} cancelou o pedido para ${roomTitle}.`,
+          path: `/reserva/${bookingId}`,
+          data: { type: 'booking_cancelled', bookingId },
+        });
+        return;
+      }
+
       if (after.status === 'pending' && before?.status !== 'pending') {
+        // Datas já reservadas: recusa logo (a app já avisa, isto é a garantia).
+        const period = periodOf(after);
+        if (roomId && period && conflictingPeriod(period, await roomReservedPeriods(roomId))) {
+          await declineForTakenDates(bookingId);
+          return;
+        }
         if (await hasBlocked(after.landlordId, after.studentId)) return;
         const studentName = after.student?.name?.trim() || 'Um estudante';
         await sendPush(after.landlordId, 'bookings', {

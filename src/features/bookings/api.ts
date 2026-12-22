@@ -111,7 +111,7 @@ export async function fetchBooking(id: string): Promise<Booking | null> {
   return toBooking(snap.id, snap.data());
 }
 
-/** Estudante cancela um pedido pendente. */
+/** Estudante cancela um pedido pendente ou aceite (depois pode pedir outra data). */
 export async function cancelBooking(bookingId: string): Promise<void> {
   await updateDoc(doc(db, 'bookings', bookingId), {
     status: 'cancelled',
@@ -132,6 +132,15 @@ export async function decideBooking(
     seenByStudent: false,
     ...(declineReason ? { declineReason } : {}),
   });
+}
+
+/**
+ * Senhorio reserva (ou liberta) as datas de um pedido aceite. A Cloud Function
+ * `onBookingWritten` atualiza `rooms/{id}.reservedPeriods` e recusa os pedidos
+ * pendentes que chocam com estas datas.
+ */
+export async function setBookingReserved(bookingId: string, reserved: boolean): Promise<void> {
+  await updateDoc(doc(db, 'bookings', bookingId), { reserved, updatedAt: serverTimestamp() });
 }
 
 /** Marca o pedido como visto pelo senhorio ou pelo estudante. */

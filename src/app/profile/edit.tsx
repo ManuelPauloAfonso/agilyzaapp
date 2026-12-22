@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { usePreventRemove, useRouter } from 'expo-router';
-import { ArrowLeft, ImageOff } from 'lucide-react-native';
+import { ArrowLeft } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import {
   type Control,
@@ -32,6 +31,8 @@ import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { PhotoSourceSheet } from '@/features/media/PhotoSourceSheet';
+import { type PhotoSource, pickImages } from '@/features/media/pick-images';
 import { PhoneField } from '@/features/phone/PhoneField';
 import { compressAvatar, initialsOf } from '@/features/users/avatar';
 import { avatarUrl } from '@/features/users/avatar-url';
@@ -234,28 +235,14 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
 
   const saving = progress !== null || updateProfile.isPending;
 
-  const pickPhoto = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      void dialog.permission({
-        icon: ImageOff,
-        title: 'Sem acesso às fotos',
-        message: 'Ative o acesso às fotos para a Agyliza nas Definições e tente de novo.',
-      });
-      return;
-    }
+  const [sourceOpen, setSourceOpen] = useState(false);
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 1,
-    });
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    if (!asset) return;
-
-    setNewPhotoUri(asset.uri);
+  // Câmara ou galeria, com corte quadrado (o avatar é redondo).
+  const pickPhoto = async (source: PhotoSource) => {
+    const uris = await pickImages(source, { square: true });
+    const uri = uris?.[0];
+    if (!uri) return;
+    setNewPhotoUri(uri);
     setPhotoRemoved(false);
   };
 
@@ -403,7 +390,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
               )}
               <HStack className="gap-3">
                 <Button
-                  onPress={pickPhoto}
+                  onPress={() => setSourceOpen(true)}
                   action="secondary"
                   variant="outline"
                   disabled={saving}
@@ -591,6 +578,13 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
           </Button>
         </Box>
       </KeyboardAvoidingView>
+
+      <PhotoSourceSheet
+        isOpen={sourceOpen}
+        onClose={() => setSourceOpen(false)}
+        onPick={(source) => void pickPhoto(source)}
+        title="Foto de perfil"
+      />
     </Box>
   );
 }

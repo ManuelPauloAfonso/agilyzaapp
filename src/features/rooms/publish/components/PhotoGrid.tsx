@@ -1,12 +1,14 @@
-import * as ImagePicker from 'expo-image-picker';
-import { ImageOff, Plus, X } from 'lucide-react-native';
-import { dialog } from '@/components/dialog';
+import { Plus, X } from 'lucide-react-native';
+import { useState } from 'react';
+
 import { AppImage } from '@/components/feedback/AppImage';
 import { Box } from '@/components/ui/box';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { PhotoSourceSheet } from '@/features/media/PhotoSourceSheet';
+import { type PhotoSource, pickImages } from '@/features/media/pick-images';
 import { imageUrl } from '@/lib/cloudinary';
 
 import type { PublishPhoto } from '../schemas';
@@ -20,33 +22,19 @@ export function PhotoGrid({
   photos: PublishPhoto[];
   onChange: (photos: PublishPhoto[]) => void;
 }) {
-  const pickPhotos = async () => {
+  const [sourceOpen, setSourceOpen] = useState(false);
+
+  const pickPhotos = async (source: PhotoSource) => {
     const remaining = MAX_PHOTOS - photos.length;
     if (remaining <= 0) return;
 
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      void dialog.permission({
-        icon: ImageOff,
-        title: 'Sem acesso às fotos',
-        message: 'Ative o acesso às fotos para a Agyliza nas Definições e tente de novo.',
-      });
-      return;
-    }
+    const uris = await pickImages(source, { selectionLimit: remaining });
+    if (!uris) return;
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: remaining,
-      orderedSelection: true,
-      quality: 1,
-    });
-    if (result.canceled) return;
-
-    const picked = result.assets.slice(0, remaining).map(
-      (asset, index): PublishPhoto => ({
+    const picked = uris.map(
+      (uri, index): PublishPhoto => ({
         id: `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`,
-        uri: asset.uri,
+        uri,
         publicId: null,
         url: null,
         thumbUrl: null,
@@ -102,7 +90,11 @@ export function PhotoGrid({
         ))}
 
         {photos.length < MAX_PHOTOS ? (
-          <Pressable onPress={pickPhotos} className="w-[30%]">
+          <Pressable
+            onPress={() => setSourceOpen(true)}
+            accessibilityLabel="Adicionar fotos"
+            className="w-[30%]"
+          >
             <Box className="border-outline-200 bg-background-50 aspect-square items-center justify-center rounded-xl border border-dashed">
               <Icon as={Plus} size="lg" className="text-primary-600" />
               <Text size="2xs" className="text-typography-500 mt-1">
@@ -112,6 +104,13 @@ export function PhotoGrid({
           </Pressable>
         ) : null}
       </Box>
+
+      <PhotoSourceSheet
+        isOpen={sourceOpen}
+        onClose={() => setSourceOpen(false)}
+        onPick={(source) => void pickPhotos(source)}
+        title="Adicionar fotos do quarto"
+      />
     </VStack>
   );
 }

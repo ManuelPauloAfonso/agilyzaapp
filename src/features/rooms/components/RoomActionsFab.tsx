@@ -34,6 +34,7 @@ import { useAuthUser } from '@/features/auth/hooks';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
 import { useStartConversation } from '@/features/conversations/hooks';
 import { useSaveRoom } from '@/features/favorites/hooks';
+import { appUrl } from '@/features/linking/resolve';
 import { formatPrice } from '@/features/rooms/format';
 import { useDeleteRoom, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
@@ -186,7 +187,7 @@ export function RoomActionsFab({ room }: { room: Room }) {
   // --- Ações --------------------------------------------------------------
 
   const share = async () => {
-    const link = `agyliza://room/${room.id}`;
+    const link = appUrl(`/quarto/${room.id}`);
     try {
       await Share.share({
         title: room.title,
@@ -240,6 +241,7 @@ export function RoomActionsFab({ room }: { room: Room }) {
         reason: 'Para bloqueares, precisas de ter conta.',
         onAuthorized: async () => {
           const r = await dialog.confirm({
+            icon: Ban,
             title: 'Bloquear senhorio?',
             message: 'Deixará de ver os quartos deste senhorio e não poderão trocar mensagens.',
             confirmLabel: 'Bloquear',
@@ -281,8 +283,9 @@ export function RoomActionsFab({ room }: { room: Room }) {
 
   const remove = async () => {
     const r = await dialog.confirm({
+      icon: Trash2,
       title: 'Apagar quarto?',
-      message: 'O anúncio deixa de aparecer na pesquisa. Esta ação não pode ser revertida.',
+      message: 'Esta ação é permanente e não pode ser revertida.',
       confirmLabel: 'Apagar',
       destructive: true,
     });

@@ -32,10 +32,8 @@ import {
   useSendMessage,
 } from '@/features/conversations/hooks';
 import { type Message, otherParticipant } from '@/features/conversations/schemas';
-import { sendPush } from '@/features/notifications/send';
 import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockedUserIds, useBlockUser } from '@/features/safety/hooks';
-import { useMyProfile } from '@/features/users/hooks';
 import { waitForModalClose } from '@/lib/modal';
 
 type OutboxStatus = 'sending' | 'failed';
@@ -137,7 +135,6 @@ export default function ConversationScreen() {
   const markAsRead = useMarkAsRead(id ?? '');
   const blockUser = useBlockUser();
   const { data: blockedIds } = useBlockedUserIds();
-  const { data: profile } = useMyProfile();
 
   const [text, setText] = useState('');
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
@@ -167,15 +164,7 @@ export default function ConversationScreen() {
       .mutateAsync(item)
       .then(() => {
         setOutbox((current) => current.filter((o) => o.id !== item.id));
-        // Notifica o destinatário (nunca bloqueia a ação principal).
-        const senderName = profile?.name ?? user?.displayName ?? 'Alguém';
-        void sendPush(
-          other.uid,
-          `Nova mensagem de ${senderName}`,
-          item.text,
-          { url: `/conversations/${id}` },
-          'messages',
-        );
+        // A push ao destinatário é enviada pela Cloud Function `onMessageCreated`.
       })
       .catch(() => {
         setOutbox((current) =>
@@ -213,6 +202,7 @@ export default function ConversationScreen() {
     if (!other) return;
     await waitForModalClose();
     const r = await dialog.confirm({
+      icon: Ban,
       title: 'Bloquear utilizador?',
       message: 'Deixará de ver as mensagens deste utilizador e não poderão voltar a falar.',
       confirmLabel: 'Bloquear',

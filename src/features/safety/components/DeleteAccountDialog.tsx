@@ -1,8 +1,10 @@
 import { useRouter } from 'expo-router';
-import { ShieldCheck, TriangleAlert } from 'lucide-react-native';
+import { CircleAlert, LockKeyhole, ShieldCheck, Trash2, UserRoundX } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 
 import { AppDialog, DialogButton, dialog } from '@/components/dialog';
+import { HStack } from '@/components/ui/hstack';
+import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
@@ -15,10 +17,21 @@ import {
   useReauthenticateGoogle,
   useReauthenticatePassword,
 } from '@/features/safety/hooks';
-import { isOfflineError } from '@/lib/errors';
+import { isOfflineError, OFFLINE_DIALOG_MESSAGE } from '@/lib/errors';
 import { afterModalClose } from '@/lib/modal';
 
 const CONFIRM_TEXT = 'APAGAR';
+
+/** Texto do erro de reautenticação; `null` se o utilizador só cancelou. */
+function reauthErrorText(error: unknown): string | null {
+  if (isOfflineError(error)) return OFFLINE_DIALOG_MESSAGE;
+  const code = (error as { code?: string } | null)?.code;
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+    return 'Palavra-passe incorreta. Tente de novo.';
+  }
+  const message = authErrorMessage(error);
+  return message.endsWith('cancelado') ? null : message;
+}
 
 /**
  * Fluxo de apagar conta: confirmação a escrever "APAGAR" e reautenticação
@@ -36,6 +49,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   const [confirmText, setConfirmText] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [reauthError, setReauthError] = useState<string | null>(null);
 
   const providerIds = user?.providerData?.map((p) => p.providerId) ?? [];
   const hasPassword = providerIds.includes('password');
@@ -49,6 +63,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
       setConfirmText('');
       setPassword('');
       setShowPassword(false);
+      setReauthError(null);
     }
   }, [open]);
 
@@ -69,6 +84,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
       return;
     }
     void dialog.error({
+      icon: UserRoundX,
       title: 'Não foi possível apagar a conta',
       message: authErrorMessage(error),
     });
@@ -103,11 +119,13 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   };
 
   const reauthThenDelete = async (reauth: () => Promise<void>) => {
+    setReauthError(null);
     try {
       await reauth();
       runDelete();
     } catch (error) {
-      showError(error);
+      // No próprio diálogo: no iOS não se abre outro Modal por cima deste.
+      setReauthError(reauthErrorText(error));
     }
   };
 
@@ -130,7 +148,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
         visible={open}
         onRequestClose={close}
         tone="danger"
-        icon={TriangleAlert}
+        icon={Trash2}
         title="Apagar conta"
         message="Esta ação é permanente. Vai apagar os seus favoritos, bloqueios, quartos e dados de conta, sem possibilidade de recuperação."
         primary={{
@@ -159,10 +177,10 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
     <AppDialog
       visible={open}
       onRequestClose={close}
-      tone="danger"
-      icon={ShieldCheck}
+      tone="warning"
+      icon={hasPassword ? LockKeyhole : ShieldCheck}
       title="Confirme a sua identidade"
-      message="Por segurança, confirme a sua identidade com a palavra-passe, Google ou Apple antes de apagar."
+      message="Por segurança, precisamos de saber que é mesmo você antes de apagar a conta."
       primary={
         hasPassword
           ? {
@@ -200,14 +218,24 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
           </>
         ) : undefined
       }
-      secondary={{ label: 'Voltar', onPress: () => setStep('confirm'), disabled: busy }}
+      secondary={{
+        label: 'Voltar',
+        onPress: () => {
+          setReauthError(null);
+          setStep('confirm');
+        },
+        disabled: busy,
+      }}
     >
       {hasPassword ? (
         <VStack className="gap-2">
           <Text className="text-typography-400 font-body text-sm">Palavra-passe</Text>
           <PasswordInput
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(value) => {
+              setPassword(value);
+              setReauthError(null);
+            }}
             placeholder="••••••••"
             isVisible={showPassword}
             onToggleVisibility={() => setShowPassword((v) => !v)}
@@ -215,6 +243,19 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
             onSubmitEditing={handleReauthPassword}
           />
         </VStack>
+      ) : null}
+
+      {reauthError ? (
+        <HStack className="bg-error-0 items-center gap-2 rounded-xl px-3 py-3">
+          <Icon as={CircleAlert} size="sm" className="text-error-600" />
+          <Text
+            size="sm"
+            accessibilityRole="alert"
+            className="text-error-600 font-body-medium flex-1"
+          >
+            {reauthError}
+          </Text>
+        </HStack>
       ) : null}
 
       {!hasPassword && !hasGoogle && !hasApple ? (

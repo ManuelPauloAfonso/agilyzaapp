@@ -10,6 +10,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // Email confirmado. Só se exige a quem entra com palavra-passe: a Google e a
+    // Apple já confirmam o email (ver `ensureEmailVerified` na app).
+    function hasVerifiedEmail() {
+      return request.auth.token.get('email_verified', false) == true
+        || request.auth.token.firebase.sign_in_provider != 'password';
+    }
+
     function isLandlord(uid) {
       return isSignedIn()
         && get(/databases/$(database)/documents/users/$(uid)).data.accountType == 'landlord';
@@ -83,9 +90,10 @@ service cloud.firestore {
       allow read: if resource.data.status == 'available'
         || (isSignedIn() && resource.data.ownerId == request.auth.uid);
 
-      // Criar: apenas o dono, que tem de ser senhorio.
+      // Criar: apenas o dono, que tem de ser senhorio e ter o email confirmado.
       allow create: if isSignedIn()
         && request.resource.data.ownerId == request.auth.uid
+        && hasVerifiedEmail()
         && isLandlord(request.auth.uid)
         && isValidRoom();
 
@@ -143,7 +151,8 @@ service cloud.firestore {
     // O estudante não pode pedir o próprio quarto (landlordId != uid).
     function isValidNewBooking() {
       let d = request.resource.data;
-      return isStudent(request.auth.uid)
+      return hasVerifiedEmail()
+        && isStudent(request.auth.uid)
         && d.studentId == request.auth.uid
         && d.landlordId != request.auth.uid
         && d.roomId is string
@@ -296,27 +305,24 @@ service cloud.firestore {
     // Tokens de push: pushTokens/{uid}
     // -------------------------------------------------------------------------
 
-    // O envio é feito pelo cliente (sem Cloud Functions). Por isso qualquer
-    // utilizador autenticado lê os tokens (para conseguir enviar); só o dono
-    // escreve. O documento guarda `{ tokens: [..], updatedAt }`.
-    // TODO: mover envio para Cloud Function quando houver Blaze e fechar a leitura.
+    // Só o dono lê e escreve os seus tokens FCM. O envio é feito pelas Cloud
+    // Functions (Admin SDK, ignora estas regras). O documento guarda
+    // `{ fcmTokens: [..], updatedAt }`.
     match /pushTokens/{uid} {
-      allow read: if isSignedIn();
+      allow read, delete: if isOwner(uid);
 
       allow create, update: if isOwner(uid)
-        && request.resource.data.tokens is list
+        && request.resource.data.keys().hasOnly(['fcmTokens', 'updatedAt'])
+        && request.resource.data.fcmTokens is list
+        && request.resource.data.fcmTokens.size() <= 20
         && request.resource.data.updatedAt is timestamp;
-
-      allow delete: if isOwner(uid);
     }
 
     // Cada pessoa só lê, cria e atualiza o seu próprio users/{uid}.
     // accountType, studentType e landlordType só podem ser definidos na criação
     // (não podem mudar depois). Nada mais é permitido por agora.
     match /users/{uid} {
-      // Leitura aberta a qualquer utilizador autenticado: o remetente de um push
-      // precisa de ler `users/{toUid}.notificationPrefs` antes de enviar.
-      // TODO: fechar esta leitura quando o envio passar para uma Cloud Function.
+      // Leitura aberta a qualquer utilizador autenticado (perfis públicos).
       allow read: if isSignedIn();
 
       allow create: if isOwner(uid)
@@ -364,8 +370,7 @@ service cloud.firestore {
       // bloqueado e não se pode bloquear a si próprio.
       match /blocked/{otherUid} {
         allow read, delete: if isOwner(uid);
-        // O próprio bloqueado pode saber se foi bloqueado (só esse documento),
-        // para o cliente não lhe enviar push.
+        // O próprio bloqueado pode saber se foi bloqueado (só esse documento).
         allow get: if isSignedIn() && request.auth.uid == otherUid;
         allow create: if isOwner(uid)
           && request.resource.data.blockedUid == otherUid

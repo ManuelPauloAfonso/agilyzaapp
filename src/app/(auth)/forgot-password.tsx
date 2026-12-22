@@ -6,8 +6,6 @@ import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
-import { dialog } from '@/components/dialog';
-import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import {
   FormControl,
@@ -22,7 +20,7 @@ import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { authErrorMessage } from '@/features/auth/errors';
+import { showAuthError, showResetEmailSent } from '@/features/auth/auth-dialogs';
 import { useResetPassword } from '@/features/auth/hooks';
 
 const forgotPasswordSchema = z.object({
@@ -33,7 +31,6 @@ type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const toast = useFeedbackToast();
   const reset = useResetPassword();
 
   const {
@@ -46,15 +43,19 @@ export default function ForgotPasswordScreen() {
   });
 
   const onSubmit = (data: ForgotPasswordInput) => {
+    const showSent = async () => {
+      const backToLogin = await showResetEmailSent(data.email, () => onSubmit(data));
+      if (!backToLogin) return;
+      if (router.canGoBack()) router.back();
+      else router.replace('/login');
+    };
+
     reset.mutate(data.email, {
-      onSuccess: () => {
-        toast.success(
-          'Email enviado',
-          'Verifique a sua caixa de entrada para repor a palavra-passe.',
-        );
-      },
+      onSuccess: () => void showSent(),
       onError: (error) => {
-        void dialog.error({ title: 'Erro ao enviar', message: authErrorMessage(error) });
+        // Não revela se o email tem conta: mostra o mesmo aviso nos dois casos.
+        if ((error as { code?: string }).code === 'auth/user-not-found') void showSent();
+        else void showAuthError(error, { title: 'Não foi possível enviar', hideReset: true });
       },
     });
   };

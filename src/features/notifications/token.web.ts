@@ -1,10 +1,10 @@
 // Na web não há notificações push nativas — nada a fazer.
-export function getEasProjectId(): string | undefined {
-  return undefined;
+export async function getPushToken(): Promise<string | null> {
+  return null;
 }
 
-export async function getExpoPushToken(): Promise<string | null> {
-  return null;
+export function onPushTokenRefresh(_listener: (token: string) => void): () => void {
+  return () => {};
 }
 
 export function getCurrentPushToken(): string | null {

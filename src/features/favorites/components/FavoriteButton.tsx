@@ -15,13 +15,19 @@ import { springs } from '@/theme/motion';
 import { useSaveRoom } from '../hooks';
 
 /**
- * Coração de guardar/remover dos guardados, partilhado pelo cartão e pelo
- * detalhe. Cheio a primary quando guardado; outline quando não. Faz um "pop"
- * na troca de estado (e a háptica leve é disparada pelo `useToggleFavorite`).
- * Visitantes disparam a folha "Inicia sessão para continuar".
+ * Coração de guardar/remover, só visual: cheio a primary quando guardado,
+ * outline quando não, com um "pop" na troca de estado. Nas listas, o ecrã lê
+ * os guardados uma vez e passa `saved`/`onPress` (sem queries em cada cartão).
  */
-export function FavoriteButton({ roomId, className }: { roomId: string; className?: string }) {
-  const { saved, toggle } = useSaveRoom(roomId);
+export function FavoriteHeart({
+  saved,
+  onPress,
+  className,
+}: {
+  saved: boolean;
+  onPress: () => void;
+  className?: string;
+}) {
   const reduceMotion = useReducedMotion();
   const pop = useSharedValue(1);
   const prevSaved = useRef(saved);
@@ -40,7 +46,7 @@ export function FavoriteButton({ roomId, className }: { roomId: string; classNam
 
   return (
     <Pressable
-      onPress={toggle}
+      onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={saved ? 'Remover dos guardados' : 'Guardar quarto'}
       className={className}
@@ -55,4 +61,14 @@ export function FavoriteButton({ roomId, className }: { roomId: string; classNam
       </Animated.View>
     </Pressable>
   );
+}
+
+/**
+ * Coração ligado aos guardados de um quarto (detalhe e cartões fora de listas
+ * grandes). A háptica leve é disparada pelo `useToggleFavorite`; visitantes
+ * veem a folha "Inicia sessão para continuar".
+ */
+export function FavoriteButton({ roomId, className }: { roomId: string; className?: string }) {
+  const { saved, toggle } = useSaveRoom(roomId);
+  return <FavoriteHeart saved={saved} onPress={toggle} className={className} />;
 }

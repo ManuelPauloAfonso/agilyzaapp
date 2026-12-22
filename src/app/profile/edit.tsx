@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { usePreventRemove, useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, ImageOff } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import {
   type Control,
@@ -237,9 +237,10 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      void dialog.warning({
-        title: 'Precisa de permitir o acesso às fotos',
-        message: 'Ative o acesso às fotos para a Agyliza nas Definições do iPhone e tente de novo.',
+      void dialog.permission({
+        icon: ImageOff,
+        title: 'Sem acesso às fotos',
+        message: 'Ative o acesso às fotos para a Agyliza nas Definições e tente de novo.',
       });
       return;
     }

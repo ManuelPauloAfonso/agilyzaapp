@@ -62,6 +62,8 @@ Docs: https://docs.expo.dev/eas/index.md
 
 Componentes em `src/components/dialog` e `src/components/feedback`. Catálogo com todas as variantes em `/dev/dialogs` (só `__DEV__`, link no fim do Perfil).
 
+**Notificação com a app aberta**: `NotificationBanner` (`src/features/notifications`), só para push recebidas. O aviso do ecrã bloqueado é do sistema e não se estiliza.
+
 **Diálogo (`dialog.*`)**: tudo o que o utilizador tem de ler ou decidir. Ícone, título, texto e até 2 botões (principal + link secundário).
 
 - `dialog.success`: resultado importante concluído (pedido enviado, quarto publicado, pedido aceite, denúncia enviada, conta apagada).
@@ -70,6 +72,10 @@ Componentes em `src/components/dialog` e `src/components/feedback`. Catálogo co
 - `dialog.info`: explicação ou convite (ativar notificações, "Inicia sessão para continuar").
 - `dialog.confirm`: antes de uma ação; `destructive: true` para apagar, recusar, bloquear, descartar, terminar sessão; `input` para um campo opcional (motivo).
 - `dialog.loading`: bloqueante, só para operações longas que não podem ser interrompidas a meio (publicar com barra de progresso e "Cancelar envio", apagar conta). Fecha-se sempre com `handle.close()`.
+- `dialog.permission`: permissão recusada (fotos, localização); abre as Definições do telemóvel.
+- Autenticação e palavra-passe: usa `showAuthError(error, { title })` e `showResetEmailSent` (`src/features/auth/auth-dialogs.ts`), nunca `dialog.error` direto.
+- Dá sempre um `icon` que mostre o assunto (lixo, chave, calendário, email…). A cor vem do tipo: verde = concluído, âmbar = atenção, vermelho escuro = erro ou destrutivo, rosa = convite ou pergunta.
+- `detail` põe um dado em destaque (ex.: o email); `onSecondary` corre só se carregar no link secundário.
 - Diálogos com conteúdo próprio (Denunciar, Apagar conta) usam `<AppDialog>` com `children`/`footer`.
 
 **Toast leve (`useFeedbackToast`)**: confirmação pequena e reversível, sem botões, 2,5 s: "Guardado", "Removido dos guardados", "Perfil atualizado", "Pedido cancelado". Nunca para erros.

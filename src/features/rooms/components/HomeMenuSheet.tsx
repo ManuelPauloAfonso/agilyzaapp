@@ -72,8 +72,9 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
   const handleSignOut = async () => {
     const r = await dialog.confirm({
-      title: 'Terminar sessão',
-      message: 'Tem a certeza que quer terminar a sessão?',
+      icon: LogOut,
+      title: 'Terminar sessão?',
+      message: 'Para ver mensagens e reservas, terá de voltar a entrar.',
       confirmLabel: 'Terminar sessão',
       destructive: true,
     });
@@ -86,7 +87,12 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
   const handleContact = () => {
     Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(
-      () => void dialog.info({ title: 'Contacto', message: `Escreva-nos para ${CONTACT_EMAIL}.` }),
+      () =>
+        void dialog.info({
+          icon: Mail,
+          title: 'Contacto',
+          message: `Escreva-nos para ${CONTACT_EMAIL}.`,
+        }),
     );
   };
 

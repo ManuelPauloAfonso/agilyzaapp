@@ -1,41 +1,27 @@
-import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+// iOS (o Android está em `configure.android.ts` e a web em `configure.web.ts`).
+import {
+  AuthorizationStatus,
+  getMessaging,
+  hasPermission,
+  requestPermission,
+} from '@react-native-firebase/messaging';
 
-// Mostra a notificação mesmo com a app em primeiro plano (banner + som).
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
-
-/**
- * Cria o canal Android "default" com importância alta. Tem de ser criado antes
- * de pedir permissão (a partir do Android 13 o prompt só aparece com um canal).
- */
-export async function ensureAndroidChannel(): Promise<void> {
-  if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('default', {
-    name: 'Avisos',
-    importance: Notifications.AndroidImportance.HIGH,
-    vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#E30A14',
-  });
-}
+/** Só existe no Android. */
+export async function ensureAndroidChannel(): Promise<void> {}
 
 export type NotificationPermission = 'granted' | 'denied' | 'undetermined';
 
+function isAuthorized(status: number): boolean {
+  return status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL;
+}
+
 export async function getNotificationPermission(): Promise<NotificationPermission> {
-  const { status } = await Notifications.getPermissionsAsync();
-  if (status === 'granted') return 'granted';
-  if (status === 'denied') return 'denied';
-  return 'undetermined';
+  const status = await hasPermission(getMessaging());
+  if (isAuthorized(status)) return 'granted';
+  if (status === AuthorizationStatus.NOT_DETERMINED) return 'undetermined';
+  return 'denied';
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
-  await ensureAndroidChannel();
-  const { status } = await Notifications.requestPermissionsAsync();
-  return status === 'granted';
+  return isAuthorized(await requestPermission(getMessaging()));
 }

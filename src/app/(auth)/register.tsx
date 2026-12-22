@@ -15,7 +15,6 @@ import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { dialog } from '@/components/dialog';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Checkbox, CheckboxIcon, CheckboxIndicator } from '@/components/ui/checkbox';
 import {
@@ -31,10 +30,10 @@ import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { showAuthError } from '@/features/auth/auth-dialogs';
 import { PasswordInput } from '@/features/auth/components/password-input';
 import { SelectableCard } from '@/features/auth/components/selectable-card';
 import { SocialAuth } from '@/features/auth/components/social-auth';
-import { authErrorMessage } from '@/features/auth/errors';
 import { useRegister } from '@/features/auth/hooks';
 import {
   type AccountType,
@@ -102,7 +101,7 @@ export default function RegisterScreen() {
     try {
       await register.mutateAsync(data as unknown as RegisterInput);
     } catch (error) {
-      void dialog.error({ title: 'Erro ao criar conta', message: authErrorMessage(error) });
+      void showAuthError(error, { title: 'Não foi possível criar a conta' });
     }
   };
 

@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
+import { FavoriteHeart } from '@/features/favorites/components/FavoriteButton';
 import type { Room } from '@/features/rooms/schemas';
 
 import {
@@ -28,9 +28,23 @@ function SpecChip({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function RecentRoomItem({ room, onPress }: { room: Room; onPress: () => void }) {
+/**
+ * Cartão da lista "Recentes". Recebe funções únicas do ecrã (abrir, guardar)
+ * chamadas com o id, e o estado `saved` já calculado: sem queries por cartão.
+ */
+export function RecentRoomItem({
+  room,
+  saved,
+  onPress,
+  onToggleSave,
+}: {
+  room: Room;
+  saved: boolean;
+  onPress: (roomId: string) => void;
+  onToggleSave: (roomId: string, saved: boolean) => void;
+}) {
   return (
-    <PressableScale onPress={onPress}>
+    <PressableScale onPress={() => onPress(room.id)}>
       <VStack className="gap-4">
         <Box className="bg-background-100 relative h-52 w-full overflow-hidden rounded-2xl">
           <AppImage source={photoSource(room.photos[0], 'thumb')} />
@@ -49,7 +63,11 @@ export function RecentRoomItem({ room, onPress }: { room: Room; onPress: () => v
                 {room.title}
               </Text>
             </HStack>
-            <FavoriteButton roomId={room.id} className="p-1" />
+            <FavoriteHeart
+              saved={saved}
+              onPress={() => onToggleSave(room.id, saved)}
+              className="p-1"
+            />
           </HStack>
 
           <HStack className="items-center gap-2">
@@ -60,7 +78,7 @@ export function RecentRoomItem({ room, onPress }: { room: Room; onPress: () => v
           </HStack>
 
           <HStack space="sm" className="flex-wrap">
-            {room.billsIncluded && <SpecChip>Despesas incluídas</SpecChip>}
+            {room.billsIncluded ? <SpecChip>Despesas incluídas</SpecChip> : null}
             <SpecChip>{roomTypeLabels[room.roomType]}</SpecChip>
             <SpecChip>{bathroomLabel(room.privateBathroom)}</SpecChip>
           </HStack>

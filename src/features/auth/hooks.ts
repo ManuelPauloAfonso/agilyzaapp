@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
-  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   type User,
   updateProfile,
@@ -15,11 +14,8 @@ import { withoutUndefined } from '@/features/users/api';
 import { userKeys } from '@/features/users/queries';
 import type { UserProfileInput } from '@/features/users/schemas';
 import { auth, db } from '@/lib/firebase';
-import {
-  promptEmailVerification,
-  sendVerificationEmail,
-  showVerificationSent,
-} from './email-verification';
+import { sendPasswordResetLink } from './email-sender';
+import { promptEmailVerification, sendFirstVerificationEmail } from './email-verification';
 import { signInWithGoogle, signOutFromGoogle } from './google-signin';
 import type { LoginInput, RegisterInput } from './schemas';
 import { useAuthStore } from './store';
@@ -95,14 +91,14 @@ export function useRegister() {
           // O `useMyProfile` pode ter lido `null` antes do setDoc: relê antes de
           // terminar, para seguir direto para a app.
           await queryClient.invalidateQueries({ queryKey: userKeys.all });
+          // Também quando o perfil falha: a conta existe e precisa do link.
+          void sendFirstVerificationEmail(cred.user);
         }
-        void sendVerificationEmail(cred.user);
         return cred.user;
       } finally {
         setRegistering(false);
       }
     },
-    onSuccess: (user) => showVerificationSent(user),
   });
 }
 
@@ -137,7 +133,7 @@ async function createProfile(user: User, input: RegisterInput) {
 export function useResetPassword() {
   return useMutation({
     mutationFn: async (email: string) => {
-      await sendPasswordResetEmail(auth, email);
+      await sendPasswordResetLink(email);
     },
   });
 }

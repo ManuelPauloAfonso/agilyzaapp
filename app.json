@@ -5,13 +5,14 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/agilyza-ios-icon-1024.png",
-    "scheme": ["agyliza", "agylizaapp"],
+    "scheme": ["agilyza", "agyliza", "agylizaapp"],
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "pt.agyliza.app",
       "buildNumber": "1",
       "supportsTablet": false,
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:agilyza.pt"],
       "googleServicesFile": "./GoogleService-Info.plist",
       "icon": "./assets/images/agilyza-ios-icon-1024.png",
       "infoPlist": {
@@ -20,7 +21,8 @@
         "NSLocationWhenInUseUsageDescription": "A Agyliza usa a sua localização, apenas enquanto a app está aberta, para indicar a zona aproximada do quarto no anúncio.",
         "NSFaceIDUsageDescription": "A Agyliza usa o Face ID para confirmar a sua identidade.",
         "ITSAppUsesNonExemptEncryption": false,
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "UIBackgroundModes": ["remote-notification"]
       },
       "privacyManifests": {
         "NSPrivacyAccessedAPITypes": [
@@ -33,6 +35,9 @@
             "NSPrivacyAccessedAPITypeReasons": ["C617.1"]
           }
         ]
+      },
+      "entitlements": {
+        "aps-environment": "production"
       }
     },
     "android": {
@@ -41,11 +46,12 @@
         "foregroundImage": "./assets/images/adaptive-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.agylizaapp",
+      "package": "pt.agyliza.app",
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "web": {
@@ -79,11 +85,21 @@
           "locationWhenInUsePermission": "A Agyliza usa a sua localização, apenas enquanto a app está aberta, para indicar a zona aproximada do quarto no anúncio."
         }
       ],
+      "@react-native-firebase/app",
       [
-        "expo-notifications",
+        "@react-native-firebase/messaging",
         {
-          "color": "#E30A14",
-          "defaultChannel": "default"
+          "android": {
+            "notificationIcon": "./assets/images/notification-icon.png",
+            "notificationColor": "#E30A14"
+          }
+        }
+      ],
+      [
+        "./plugins/with-android-notification-icon",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#E30A14"
         }
       ],
       "@react-native-community/datetimepicker",
@@ -93,7 +109,15 @@
           "iosUrlScheme": "com.googleusercontent.apps.857452304581-hg713h7bhbtujvrqkoqeud2vl3ncphau"
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

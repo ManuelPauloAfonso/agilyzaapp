@@ -1,5 +1,5 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
-import { Check, Flag } from 'lucide-react-native';
+import { Check, Flag, ShieldCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 
 import { AppDialog, dialog } from '@/components/dialog';
@@ -59,6 +59,7 @@ export function ReportDialog({
           // Espera o fecho deste Modal antes de abrir o diálogo seguinte (iOS).
           afterModalClose(() => {
             void dialog.success({
+              icon: ShieldCheck,
               title: 'Denúncia enviada',
               message: 'Obrigado. A nossa equipa vai analisar e tomar as medidas necessárias.',
             });

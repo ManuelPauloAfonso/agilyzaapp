@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, ImageOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +22,19 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { showAuthError, showResetEmailSent } from '@/features/auth/auth-dialogs';
+import { useNotificationBannerStore } from '@/features/notifications/banner-store';
 import { OfflineError } from '@/lib/errors';
+
+const AUTH_ERROR_DEMOS = [
+  { label: 'Palavra-passe incorreta', code: 'auth/invalid-credential' },
+  { label: 'Demasiadas tentativas', code: 'auth/too-many-requests' },
+  { label: 'Email já tem conta', code: 'auth/email-already-in-use' },
+  { label: 'Outro método', code: 'auth/account-exists-with-different-credential' },
+  { label: 'Palavra-passe fraca', code: 'auth/weak-password' },
+  { label: 'Email inválido', code: 'auth/invalid-email' },
+  { label: 'Conta desativada', code: 'auth/user-disabled' },
+];
 
 function DemoButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -47,6 +59,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function DevDialogsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const showNotification = useNotificationBannerStore((s) => s.show);
   const toast = useFeedbackToast();
   const [result, setResult] = useState('—');
 
@@ -184,6 +197,57 @@ export default function DevDialogsScreen() {
                 void dialog.warning({ title: 'Segundo' });
                 void dialog.success({ title: 'Terceiro' });
               }}
+            />
+          </Section>
+
+          <Section title="Palavra-passe e conta">
+            {AUTH_ERROR_DEMOS.map(({ label, code }) => (
+              <DemoButton
+                key={code}
+                label={label}
+                onPress={() => void showAuthError({ code }, { title: 'Não foi possível entrar' })}
+              />
+            ))}
+            <DemoButton
+              label="Link para repor enviado"
+              onPress={() =>
+                void showResetEmailSent('joao.costa@exemplo.pt', () => setResult('repor: reenviar'))
+              }
+            />
+            <DemoButton
+              label="Permissão recusada"
+              onPress={() =>
+                void dialog.permission({
+                  icon: ImageOff,
+                  title: 'Sem acesso às fotos',
+                  message: 'Ative o acesso às fotos para a Agyliza nas Definições e tente de novo.',
+                })
+              }
+            />
+          </Section>
+
+          <Section title="Notificação com a app aberta">
+            <DemoButton
+              label="Notificação: mensagem"
+              onPress={() =>
+                showNotification({
+                  id: String(Date.now()),
+                  title: 'Nova mensagem de Maria Silva',
+                  body: 'Olá! O quarto ainda está disponível? Gostava de o visitar esta semana.',
+                  url: '/messages',
+                })
+              }
+            />
+            <DemoButton
+              label="Notificação: pedido"
+              onPress={() =>
+                showNotification({
+                  id: String(Date.now()),
+                  title: 'Pedido aceite',
+                  body: 'O seu pedido para Quarto duplo no centro foi aceite',
+                  url: '/my-bookings',
+                })
+              }
             />
           </Section>
 

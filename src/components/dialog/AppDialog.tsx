@@ -41,15 +41,17 @@ export type AppDialogAction = {
   loading?: boolean;
 };
 
+export type AppDialogDetail = { icon?: React.ElementType; text: string };
+
 export type AppDialogProps = {
   visible: boolean;
   /** "Voltar" do Android / gesto de fechar. */
   onRequestClose?: () => void;
   icon?: React.ElementType;
   /**
-   * success → círculo vermelho cheio com ícone branco (como "Pedido enviado");
-   * info → círculo claro com ícone vermelho; warning → círculo de aviso;
-   * danger → círculo de erro (erros e ações destrutivas).
+   * success → verde (concluído); info → rosa claro com ícone vermelho (convites
+   * e perguntas); warning → âmbar (atenção); danger → vermelho escuro (erros e
+   * ações destrutivas). Sempre com um halo claro da mesma cor à volta.
    */
   tone?: AppDialogTone;
   /** Mostra um spinner no círculo em vez do ícone (diálogo de carregamento). */
@@ -58,6 +60,8 @@ export type AppDialogProps = {
   progress?: number | null;
   title: string;
   message?: string;
+  /** Dado em destaque por baixo da mensagem (ex.: o email para onde enviámos). */
+  detail?: AppDialogDetail;
   /** Conteúdo extra (campos, listas) entre a mensagem e os botões. */
   children?: React.ReactNode;
   primary?: AppDialogAction;
@@ -75,16 +79,16 @@ const MARGIN = 16;
 const SIDE_MARGIN = 24.5;
 const MAX_WIDTH = 340;
 
-const ICON_STYLE: Record<AppDialogTone, { circle: string; icon: string }> = {
-  success: { circle: 'bg-primary-500', icon: 'text-typography-0' },
-  info: { circle: 'bg-primary-50', icon: 'text-primary-600' },
-  warning: { circle: 'bg-warning-50', icon: 'text-warning-600' },
-  danger: { circle: 'bg-error-50', icon: 'text-error-600' },
+const ICON_STYLE: Record<AppDialogTone, { halo: string; circle: string; icon: string }> = {
+  success: { halo: 'bg-success-50', circle: 'bg-success-500', icon: 'text-typography-0' },
+  info: { halo: 'bg-primary-50', circle: 'bg-primary-100', icon: 'text-primary-600' },
+  warning: { halo: 'bg-warning-100', circle: 'bg-warning-500', icon: 'text-typography-0' },
+  danger: { halo: 'bg-error-50', circle: 'bg-error-500', icon: 'text-typography-0' },
 };
 
 /**
- * Diálogo único da app (o visual do "Pedido enviado"): fundo escuro a 50 %,
- * cartão branco centrado (máx. 340) com animação, ícone num círculo, título, mensagem, botão
+ * Diálogo único da app: fundo escuro a 50 %, cartão branco centrado (máx. 340)
+ * com animação, ícone num círculo com halo da cor do tom, título, mensagem, botão
  * principal a toda a largura e ação secundária em link. Se não couber no ecrã
  * (letra grande, teclado aberto), o conteúdo faz scroll e os botões ficam fixos.
  *
@@ -101,6 +105,7 @@ export function AppDialog({
   progress = null,
   title,
   message,
+  detail,
   children,
   primary,
   footer,
@@ -161,23 +166,35 @@ export function AppDialog({
           <Animated.View style={[styles.cardWrap, { width: cardWidth }, cardStyle]}>
             <View
               style={[SHADOW.soft2, styles.card]}
-              className="bg-background-0 gap-6 rounded-3xl px-6 py-8"
+              className="bg-background-0 gap-6 rounded-3xl px-6 pt-6 pb-8"
             >
-              <ScrollView style={styles.scroll} bounces={false} keyboardShouldPersistTaps="handled">
+              <ScrollView
+                style={styles.scroll}
+                contentContainerStyle={styles.scrollContent}
+                bounces={false}
+                keyboardShouldPersistTaps="handled"
+              >
                 <VStack className="items-center gap-6">
                   {busy ? (
-                    <Box className="bg-primary-50 h-14 w-14 items-center justify-center rounded-full">
-                      <Spinner size="small" color="#E30A14" />
+                    <Box className="bg-primary-50 h-20 w-20 items-center justify-center rounded-full">
+                      <Spinner size="large" color="#E30A14" />
                     </Box>
                   ) : icon ? (
                     <Animated.View style={checkStyle}>
                       <View
                         className={cn(
-                          'h-14 w-14 items-center justify-center rounded-full',
-                          iconStyle.circle,
+                          'h-20 w-20 items-center justify-center rounded-full',
+                          iconStyle.halo,
                         )}
                       >
-                        <Icon as={icon} size="xl" className={iconStyle.icon} />
+                        <View
+                          className={cn(
+                            'h-14 w-14 items-center justify-center rounded-full',
+                            iconStyle.circle,
+                          )}
+                        >
+                          <Icon as={icon} size="xl" className={iconStyle.icon} />
+                        </View>
                       </View>
                     </Animated.View>
                   ) : null}
@@ -195,6 +212,21 @@ export function AppDialog({
                       <Text className="text-typography-500 text-center">{message}</Text>
                     ) : null}
                   </VStack>
+
+                  {detail ? (
+                    <HStack className="bg-background-100 items-center justify-center gap-2 self-stretch rounded-xl px-4 py-3">
+                      {detail.icon ? (
+                        <Icon as={detail.icon} size="sm" className="text-typography-500" />
+                      ) : null}
+                      <Text
+                        numberOfLines={1}
+                        ellipsizeMode="middle"
+                        className="text-typography-700 font-body-medium shrink"
+                      >
+                        {detail.text}
+                      </Text>
+                    </HStack>
+                  ) : null}
 
                   {percent != null ? (
                     <VStack className="gap-2 self-stretch">
@@ -256,4 +288,6 @@ const styles = StyleSheet.create({
   cardWrap: { flexShrink: 1 },
   card: { flexShrink: 1 },
   scroll: { flexGrow: 0, flexShrink: 1 },
+  // Folga para o "pop" do ícone não ser cortado em cima pelo ScrollView.
+  scrollContent: { paddingTop: 8 },
 });

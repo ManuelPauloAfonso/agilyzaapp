@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agyliza-emails",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "observability": { "enabled": true },
+  "vars": {
+    // Sem domínio verificado no Resend, este remetente só entrega ao dono da conta
+    // Resend (a app usa o envio do Firebase para os outros). Com domínio:
+    // "Agilyza <noreply@mail.agilyza.pt>"
+    "EMAIL_FROM": "Agilyza <onboarding@resend.dev>",
+    // Chave pública da app (a mesma que vai dentro da app; não é segredo).
+    "FIREBASE_API_KEY": "AIzaSyCItX3GAXy9Cn-ppwjN-Yv_3a7s-KoSpX4",
+    "IDENTITY_URL": "https://identitytoolkit.googleapis.com",
+    "RESEND_URL": "https://api.resend.com/emails"
+  },
+  // Segredos (wrangler secret put): RESEND_API_KEY, FIREBASE_SERVICE_ACCOUNT
+  "durable_objects": { "bindings": [{ "name": "LIMITER", "class_name": "Limiter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limiter"] }]
+}

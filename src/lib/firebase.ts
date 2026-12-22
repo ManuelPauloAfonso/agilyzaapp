@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
 import { type Auth, getAuth, getReactNativePersistence, initializeAuth } from 'firebase/auth';
 import { type Firestore, getFirestore } from 'firebase/firestore';
+import { type Functions, getFunctions } from 'firebase/functions';
 import { type FirebaseStorage, getStorage } from 'firebase/storage';
 import { Platform } from 'react-native';
 
@@ -22,7 +23,12 @@ const auth: Auth =
     ? getAuth(app)
     : initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
 
+// Idioma dos emails do Firebase (confirmar conta, repor palavra-passe).
+auth.languageCode = 'pt-PT';
+
 const db: Firestore = getFirestore(app);
 const storage: FirebaseStorage = getStorage(app);
+// Cloud Functions na mesma região em que estão publicadas (pasta `functions/`).
+const functions: Functions = getFunctions(app, 'europe-west1');
 
-export { app, auth, db, storage };
+export { app, auth, db, functions, storage };

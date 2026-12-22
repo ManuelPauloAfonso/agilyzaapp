@@ -55,3 +55,6 @@ firestore-debug*.log
 
 # SDK do Google Cloud instalado localmente
 /y/
+
+# Cache do Firebase Hosting
+.firebase/

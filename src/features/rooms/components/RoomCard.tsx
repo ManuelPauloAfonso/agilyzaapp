@@ -9,7 +9,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
+import { FavoriteButton, FavoriteHeart } from '@/features/favorites/components/FavoriteButton';
 import type { Room } from '@/features/rooms/schemas';
 
 import { bathroomLabel, formatPrice, photoSource, roomTypeLabels } from '../format';
@@ -31,7 +31,26 @@ function RoomStatusBadge({ status }: { status: Room['status'] }) {
   );
 }
 
-function SaveButton({ roomId }: { roomId: string }) {
+function SaveButton({
+  roomId,
+  saved,
+  onToggleSave,
+}: {
+  roomId: string;
+  saved?: boolean;
+  onToggleSave?: (roomId: string, saved: boolean) => void;
+}) {
+  // Em listas, o ecrã passa `saved`/`onToggleSave` (sem query em cada cartão).
+  if (onToggleSave) {
+    const isSaved = saved ?? false;
+    return (
+      <FavoriteHeart
+        saved={isSaved}
+        onPress={() => onToggleSave(roomId, isSaved)}
+        className="p-1"
+      />
+    );
+  }
   return <FavoriteButton roomId={roomId} className="p-1" />;
 }
 
@@ -40,6 +59,8 @@ export function RoomCard({
   onPress,
   variant = 'default',
   onMore,
+  saved,
+  onToggleSave,
 }: {
   room: Room;
   /** Opcional só na variante `preview` (cartão não clicável). */
@@ -47,6 +68,9 @@ export function RoomCard({
   /** `preview`: pré-visualização ao publicar (sem toque nem botão de guardar). */
   variant?: 'default' | 'owner' | 'preview';
   onMore?: () => void;
+  /** Estado de guardado vindo do ecrã (listas). Sem `onToggleSave`, o cartão lê-o sozinho. */
+  saved?: boolean;
+  onToggleSave?: (roomId: string, saved: boolean) => void;
 }) {
   const isOwner = variant === 'owner';
   const isPreview = variant === 'preview';
@@ -83,7 +107,7 @@ export function RoomCard({
             {isOwner ? (
               <RoomStatusBadge status={room.status} />
             ) : isPreview ? null : (
-              <SaveButton roomId={room.id} />
+              <SaveButton roomId={room.id} saved={saved} onToggleSave={onToggleSave} />
             )}
           </HStack>
 

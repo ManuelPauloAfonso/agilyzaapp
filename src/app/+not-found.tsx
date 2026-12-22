@@ -6,7 +6,7 @@ import { Button, ButtonText } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 
-/** Link inválido ou antigo (ex.: agyliza://… de um quarto apagado). */
+/** Link inválido ou antigo (ex.: https://agilyza.pt/app/… de um quarto apagado). */
 export default function NotFoundScreen() {
   const router = useRouter();
   return (

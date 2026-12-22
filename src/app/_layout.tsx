@@ -22,6 +22,8 @@ import { LoginSheetHost } from '@/components/sheet';
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useAuthStore } from '@/features/auth/store';
+import { useDeepLinkAuth } from '@/features/linking/useDeepLinkAuth';
+import { NotificationBanner } from '@/features/notifications/components/NotificationBanner';
 import { NotificationSetup } from '@/features/notifications/components/NotificationSetup';
 import { useNotificationObserver } from '@/features/notifications/useNotificationObserver';
 import { useMyProfile } from '@/features/users/hooks';
@@ -74,6 +76,7 @@ export default function RootLayout() {
             <StatusBar style="dark" />
             <DialogHost />
             <LoginSheetHost />
+            <NotificationBanner />
             <NetworkBanner />
           </GluestackUIProvider>
         </ThemeProvider>
@@ -85,7 +88,6 @@ export default function RootLayout() {
 function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { user, loading: authLoading } = useAuthUser();
   const { data: profile, isPending: profileLoading } = useMyProfile();
-  useNotificationObserver();
 
   // Perfil "completo" = existe o documento users/{uid} e onboardingCompleted.
   const profileComplete = !!user && profile?.onboardingCompleted === true;
@@ -99,6 +101,9 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const [ready, setReady] = useState(loaded);
   if (loaded && !ready) setReady(true);
 
+  useNotificationObserver(ready && profileComplete);
+  useDeepLinkAuth(ready, profileComplete);
+
   return (
     <>
       <AnimatedSplashOverlay ready={ready} />
@@ -111,6 +116,10 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             <Stack.Screen name="search" />
           </Stack.Protected>
 
+          {/* Links dos emails do Firebase (confirmar email, repor palavra-passe):
+              sempre acessível, com ou sem sessão. */}
+          <Stack.Screen name="email-action" />
+
           {/* Exige sessão e perfil completo. */}
           <Stack.Protected
             guard={profileComplete}
@@ -122,6 +131,7 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             <Stack.Screen name="profile/edit" />
             <Stack.Screen name="conversations/[id]" />
             <Stack.Screen name="requests/[id]" />
+            <Stack.Screen name="reservation/[id]" />
           </Stack.Protected>
 
           {/* Catálogo de diálogos/skeletons: só em desenvolvimento. */}

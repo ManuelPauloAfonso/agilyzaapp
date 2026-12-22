@@ -78,16 +78,16 @@ export function useToggleFavorite() {
 }
 
 /**
- * Guardar/remover um quarto com `requireAuth` (visitantes) e toast curto de
- * confirmação. Devolve o estado `saved` e a ação `toggle` pronta a usar.
+ * Guardar/remover qualquer quarto com `requireAuth` (visitantes) e toast curto
+ * de confirmação. Uma só instância serve uma lista inteira: chama-se com o id
+ * e o estado atual (`toggleSave(room.id, saved)`).
  */
-export function useSaveRoom(roomId: string) {
+export function useToggleSave() {
   const toast = useFeedbackToast();
   const requireAuth = useRequireAuth();
-  const { data: saved = false } = useIsFavorite(roomId);
   const toggleFavorite = useToggleFavorite();
 
-  const save = (add: boolean) => {
+  const save = (roomId: string, add: boolean) => {
     toggleFavorite.mutate(
       { roomId, add },
       {
@@ -97,19 +97,25 @@ export function useSaveRoom(roomId: string) {
         onError: (error) =>
           void dialog.fromError(error, {
             title: add ? 'Não foi possível guardar' : 'Não foi possível remover',
-            onRetry: () => save(add),
+            onRetry: () => save(roomId, add),
           }),
       },
     );
   };
-  const toggle = () => save(!saved);
 
-  return {
-    saved,
-    toggle: () =>
-      requireAuth(
-        { pathname: '/room/[id]', params: { id: roomId } },
-        { reason: 'Para guardares quartos, precisas de ter conta.', onAuthorized: toggle },
-      ),
-  };
+  return (roomId: string, saved: boolean) =>
+    requireAuth(
+      { pathname: '/room/[id]', params: { id: roomId } },
+      {
+        reason: 'Para guardares quartos, precisas de ter conta.',
+        onAuthorized: () => save(roomId, !saved),
+      },
+    );
+}
+
+/** Estado `saved` e ação `toggle` de um só quarto (detalhe, cartões soltos). */
+export function useSaveRoom(roomId: string) {
+  const { data: saved = false } = useIsFavorite(roomId);
+  const toggleSave = useToggleSave();
+  return { saved, toggle: () => toggleSave(roomId, saved) };
 }

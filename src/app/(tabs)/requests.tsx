@@ -1,7 +1,14 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { CalendarClock, Inbox, MessageCircle, User } from 'lucide-react-native';
+import {
+  CalendarCheck,
+  CalendarClock,
+  CalendarX,
+  Inbox,
+  MessageCircle,
+  User,
+} from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -209,6 +216,7 @@ export default function RequestsScreen() {
       {
         onSuccess: async () => {
           const rent = await dialog.success({
+            icon: CalendarCheck,
             title: 'Pedido aceite',
             message:
               'O estudante foi notificado na conversa. Marcar quarto como arrendado? Deixa de aparecer na pesquisa para outros estudantes.',
@@ -228,6 +236,7 @@ export default function RequestsScreen() {
 
   const handleAccept = async (booking: Booking) => {
     const r = await dialog.confirm({
+      icon: CalendarCheck,
       title: 'Aceitar pedido?',
       message: `Aceitar o pedido de ${booking.student.name} para ${booking.room.title}?`,
       confirmLabel: 'Aceitar',
@@ -252,6 +261,7 @@ export default function RequestsScreen() {
 
   const handleDecline = async (booking: Booking) => {
     const r = await dialog.confirm({
+      icon: CalendarX,
       title: 'Recusar pedido?',
       message: 'Pode indicar o motivo ao estudante (opcional).',
       confirmLabel: 'Recusar',

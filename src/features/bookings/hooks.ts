@@ -3,9 +3,7 @@ import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestor
 import { useEffect } from 'react';
 import { useAuthUser } from '@/features/auth/hooks';
 import { writeSystemMessage } from '@/features/conversations/api';
-import { sendPush } from '@/features/notifications/send';
 import type { Room } from '@/features/rooms/schemas';
-import { useBlockedUserIds } from '@/features/safety/hooks';
 import { useMyProfile } from '@/features/users/hooks';
 import { db } from '@/lib/firebase';
 import { cancelBooking, createBooking, decideBooking, markBookingSeen, toBooking } from './api';
@@ -94,7 +92,6 @@ export function useCreateBooking() {
   const queryClient = useQueryClient();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
-  const { data: blockedIds } = useBlockedUserIds();
 
   return useMutation({
     mutationFn: ({
@@ -126,19 +123,8 @@ export function useCreateBooking() {
         { moveInDate, durationMonths, phone, message },
       );
     },
-    onSuccess: (booking) => {
-      queryClient.invalidateQueries({ queryKey: bookingKeys.all });
-      // Notifica o senhorio (nunca bloqueia; respeita preferências e bloqueios).
-      if (booking && !blockedIds?.has(booking.landlordId)) {
-        void sendPush(
-          booking.landlordId,
-          'Novo pedido',
-          `Novo pedido para ${booking.room.title}`,
-          { url: `/requests/${booking.id}` },
-          'bookings',
-        );
-      }
-    },
+    // A push ao senhorio é enviada pela Cloud Function `onBookingWritten`.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.all }),
   });
 }
 
@@ -155,7 +141,6 @@ export function useCancelBooking() {
 export function useDecideBooking() {
   const queryClient = useQueryClient();
   const { data: profile } = useMyProfile();
-  const { data: blockedIds } = useBlockedUserIds();
 
   return useMutation({
     mutationFn: async ({
@@ -194,16 +179,7 @@ export function useDecideBooking() {
         text,
       );
 
-      // Notifica o estudante da decisão (nunca bloqueia; respeita bloqueios).
-      if (!blockedIds?.has(booking.studentId)) {
-        void sendPush(
-          booking.studentId,
-          status === 'accepted' ? 'Pedido aceite' : 'Pedido recusado',
-          `O seu pedido para ${booking.room.title} foi ${status === 'accepted' ? 'aceite' : 'recusado'}`,
-          { url: '/my-bookings' },
-          'bookings',
-        );
-      }
+      // A push ao estudante é enviada pela Cloud Function `onBookingWritten`.
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.all }),
   });

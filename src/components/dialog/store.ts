@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 import { afterModalClose } from '@/lib/modal';
 
-import type { AppDialogTone } from './AppDialog';
+import type { AppDialogDetail, AppDialogTone } from './AppDialog';
 
 export type DialogKind = 'success' | 'error' | 'warning' | 'info' | 'confirm' | 'loading';
 
@@ -16,6 +16,7 @@ export type DialogEntry = {
   icon: React.ElementType;
   title: string;
   message?: string;
+  detail?: AppDialogDetail;
   primary?: { label: string; destructive?: boolean };
   secondary?: { label: string };
   input?: { placeholder?: string };

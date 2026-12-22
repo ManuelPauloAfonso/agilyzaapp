@@ -1,7 +1,14 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ArrowLeft, CalendarCheck, ListFilter, MapPin, Search } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  CalendarCheck,
+  CalendarX,
+  ListFilter,
+  MapPin,
+  Search,
+} from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
@@ -134,6 +141,7 @@ export default function MyBookingsScreen() {
 
   const handleCancel = async (booking: Booking) => {
     const r = await dialog.confirm({
+      icon: CalendarX,
       title: 'Cancelar pedido?',
       message: 'Pode voltar a pedir este quarto mais tarde.',
       confirmLabel: 'Cancelar pedido',
@@ -145,7 +153,7 @@ export default function MyBookingsScreen() {
         toast.success('Pedido cancelado');
       },
       onError: (error) => {
-        void dialog.fromError(error, { title: 'Erro ao cancelar' });
+        void dialog.fromError(error, { title: 'Não foi possível cancelar' });
       },
     });
   };

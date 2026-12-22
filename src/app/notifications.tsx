@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { type Href, useRouter } from 'expo-router';
-import { ArrowLeft, Bell } from 'lucide-react-native';
+import { Bell, ChevronLeft } from 'lucide-react-native';
 import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -55,7 +55,7 @@ export default function NotificationsScreen() {
     <Box className="bg-background-0 flex-1">
       <HStack className="items-center gap-2 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
         <Pressable onPress={() => router.back()} accessibilityLabel="Voltar" className="-ml-2 p-2">
-          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+          <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
         <Text className="text-typography-600 font-body-medium flex-1">Notificações</Text>
         {hasUnread ? (

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Menu, User } from 'lucide-react-native';
+import { Bell, Menu, User } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { Box } from '@/components/ui/box';
@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { useAuthUser } from '@/features/auth/hooks';
+import { useUnreadNotificationsCount } from '@/features/notifications/useInbox';
 import { avatarUrl } from '@/features/users/avatar-url';
 import { useMyProfile } from '@/features/users/hooks';
 
@@ -19,6 +20,7 @@ export function HomeHeader() {
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
   const [menuOpen, setMenuOpen] = useState(false);
+  const unread = useUnreadNotificationsCount();
 
   const fullName = profile?.name ?? user?.displayName ?? '';
   const firstName = user ? (fullName.trim().split(/\s+/)[0] ?? '') : '';
@@ -49,14 +51,33 @@ export function HomeHeader() {
         </Text>
       </Pressable>
 
-      <Pressable
-        onPress={() => setMenuOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel="Abrir menu"
-        className="-mr-2 p-2"
-      >
-        <Icon as={Menu} size="md" className="text-typography-700" />
-      </Pressable>
+      <HStack className="-mr-2 items-center">
+        {user ? (
+          <Pressable
+            onPress={() => router.push('/notifications')}
+            accessibilityRole="button"
+            accessibilityLabel={unread > 0 ? `Notificações, ${unread} por ler` : 'Notificações'}
+            className="relative p-2"
+          >
+            <Icon as={Bell} size="md" className="text-typography-700" />
+            {unread > 0 ? (
+              <Box className="bg-primary-500 absolute top-0.5 right-0.5 h-4 min-w-4 items-center justify-center rounded-full px-1">
+                <Text size="2xs" className="text-typography-0 font-body-medium">
+                  {unread > 9 ? '9+' : unread}
+                </Text>
+              </Box>
+            ) : null}
+          </Pressable>
+        ) : null}
+        <Pressable
+          onPress={() => setMenuOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir menu"
+          className="p-2"
+        >
+          <Icon as={Menu} size="md" className="text-typography-700" />
+        </Pressable>
+      </HStack>
 
       <HomeMenuSheet isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
     </HStack>

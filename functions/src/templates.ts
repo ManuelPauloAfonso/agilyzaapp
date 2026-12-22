@@ -79,7 +79,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('pt-PT', {
 
 export const formatDate = (date: Date): string => DATE_FORMAT.format(date);
 
-const months = (n: number) => (n === 1 ? '1 mês' : `${n} meses`);
+export const months = (n: number) => (n === 1 ? '1 mês' : `${n} meses`);
 
 /** "Ana Silva" → "Ana". Vazio se não houver nome. */
 export const firstName = (name: unknown): string =>

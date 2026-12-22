@@ -4,6 +4,7 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 
 import { appLink, RESEND_API_KEY } from './config';
 import { db } from './firebase';
+import { decisionFullBody, requestFullBody } from './inbox-text';
 import { sendEmail } from './mail';
 import { conflictingPeriod } from './periods';
 import { sendPush } from './push';
@@ -88,6 +89,13 @@ export const onBookingWritten = onDocumentWritten(
         await sendPush(after.landlordId, 'bookings', {
           title: 'Novo pedido de reserva',
           body: `${studentName} quer reservar ${roomTitle}`,
+          fullBody: requestFullBody({
+            studentName,
+            roomTitle,
+            moveInDate,
+            durationMonths: after.durationMonths ?? 1,
+            message: after.message,
+          }),
           path: `/reserva/${bookingId}`,
           data: { type: 'booking_request', bookingId },
         });
@@ -119,6 +127,12 @@ export const onBookingWritten = onDocumentWritten(
           body: accepted
             ? `O teu pedido para ${roomTitle} foi aceite.`
             : `O teu pedido para ${roomTitle} não foi aceite.`,
+          fullBody: decisionFullBody({
+            accepted,
+            roomTitle,
+            moveInDate,
+            declineReason: after.declineReason,
+          }),
           path: `/reserva/${bookingId}`,
           data: { type: 'booking_decision', bookingId },
         });

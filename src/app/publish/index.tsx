@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { onlineManager } from '@tanstack/react-query';
-import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, FilePen, House, MapPinOff, ShieldAlert } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
@@ -21,12 +20,13 @@ import { VStack } from '@/components/ui/vstack';
 import { ensureEmailVerified } from '@/features/auth/email-verification';
 import { useAuthUser } from '@/features/auth/hooks';
 import { usePublishRoom, useRoom } from '@/features/rooms/hooks';
-import { roundCoordinate } from '@/features/rooms/publish/cities';
+import { isCityCenter } from '@/features/rooms/publish/cities';
 import { DetailsStep } from '@/features/rooms/publish/components/DetailsStep';
 import { InfoStep } from '@/features/rooms/publish/components/InfoStep';
 import { LocationStep } from '@/features/rooms/publish/components/LocationStep';
 import { PhotosStep } from '@/features/rooms/publish/components/PhotosStep';
 import { ReviewStep } from '@/features/rooms/publish/components/ReviewStep';
+import { getRoomLocation } from '@/features/rooms/publish/device-location';
 import { emptyPublishValues, roomToPublishValues } from '@/features/rooms/publish/form';
 import {
   fromDraftValues,
@@ -80,7 +80,6 @@ export default function PublishScreen() {
   const [ready, setReady] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
   const [locating, setLocating] = useState(false);
-  const [gpsSet, setGpsSet] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
   const initialized = useRef(false);
@@ -95,6 +94,11 @@ export default function PublishScreen() {
     defaultValues: emptyPublishValues(),
     mode: 'onTouched',
   });
+
+  // A localização veio do GPS (e não do centro da cidade)? Vem do próprio
+  // valor, para continuar certo ao editar um quarto ou retomar um rascunho.
+  const approxLocation = form.watch('approxLocation');
+  const gpsSet = !!approxLocation && !isCityCenter(approxLocation);
 
   useEffect(() => {
     stepRef.current = step;
@@ -214,35 +218,45 @@ export default function PublishScreen() {
   const handleUseLocation = async () => {
     setLocating(true);
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) {
-        void dialog.permission({
-          icon: MapPinOff,
-          title: 'Sem acesso à localização',
-          message:
-            'Ative a localização para a Agyliza nas Definições, ou escolha a cidade e a zona à mão.',
-        });
+      const result = await getRoomLocation();
+      if (!result.ok) {
+        if (result.reason === 'services-off') {
+          void dialog.warning({
+            icon: MapPinOff,
+            title: 'Localização desligada no iPhone',
+            message:
+              'Ative em Definições › Privacidade e segurança › Serviços de localização e tente de novo. Também pode escrever a cidade e a zona à mão.',
+          });
+        } else if (result.reason === 'denied') {
+          void dialog.permission({
+            icon: MapPinOff,
+            title: 'Sem acesso à localização',
+            message:
+              'Ative a localização para a Agyliza nas Definições, ou escolha a cidade e a zona à mão.',
+          });
+        } else {
+          void dialog.error({
+            icon: MapPinOff,
+            title: 'Não foi possível obter a localização',
+            message: 'Tente de novo junto a uma janela ou escolha a cidade e a zona à mão.',
+          });
+        }
         return;
       }
 
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
       form.setValue(
         'approxLocation',
-        {
-          lat: roundCoordinate(position.coords.latitude),
-          lng: roundCoordinate(position.coords.longitude),
-        },
+        { lat: result.lat, lng: result.lng },
         { shouldDirty: true, shouldValidate: true },
       );
-      setGpsSet(true);
-    } catch {
-      void dialog.error({
-        icon: MapPinOff,
-        title: 'Não foi possível obter a localização',
-        message: 'Tente de novo ou escolha a cidade e a zona à mão.',
-      });
+      // Preenche só o que ainda está vazio; o senhorio pode corrigir.
+      const { city, area } = form.getValues();
+      if (result.city && !city.trim()) {
+        form.setValue('city', result.city, { shouldDirty: true, shouldValidate: true });
+      }
+      if (result.area && !area.trim()) {
+        form.setValue('area', result.area, { shouldDirty: true, shouldValidate: true });
+      }
     } finally {
       setLocating(false);
     }
@@ -268,7 +282,6 @@ export default function PublishScreen() {
       initialValues.current ?? (room ? roomToPublishValues(room) : emptyPublishValues());
     form.reset(values);
     setStep(1);
-    setGpsSet(false);
 
     setTimeout(() => {
       suppressSave.current = false;

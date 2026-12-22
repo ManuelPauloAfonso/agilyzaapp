@@ -15,6 +15,7 @@ import { useMyBookings, useReceivedRequests } from '@/features/bookings/hooks';
 import { useConversations } from '@/features/conversations/hooks';
 import { isConversationUnread } from '@/features/conversations/schemas';
 import { useMyProfile } from '@/features/users/hooks';
+import { useWidgetSync } from '@/features/widget/useWidgetSync';
 import { SHADOW } from '@/lib/shadows';
 import { TEXT_SCALE } from '@/theme/text-scale';
 
@@ -102,7 +103,7 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [keyboardVisible, setKeyboardVisible] = useState(false);
-  const { user } = useAuthUser();
+  const { user, loading: authLoading } = useAuthUser();
   const { data: profile } = useMyProfile();
   const { data: requests } = useReceivedRequests();
   const { data: conversations } = useConversations();
@@ -117,6 +118,18 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
   const pendingRequests =
     requests?.filter((r) => r.status === 'pending' && !r.seenByLandlord).length ?? 0;
   const unseenBookings = (myBookings ?? []).filter((b) => !b.seenByStudent).length;
+
+  // O widget do ecrã principal mostra os mesmos números.
+  useWidgetSync(
+    {
+      signedIn: !!user,
+      accountType,
+      receivedRequests: requests,
+      myBookings,
+      unreadConversations: unreadMessages,
+    },
+    !authLoading && (!user || !!profile),
+  );
 
   const badgeFor = (name: TabName): number => {
     if (name === 'messages') return unreadMessages;
@@ -150,7 +163,12 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
   };
 
   return (
-    <View className="absolute right-0 bottom-0 left-0" style={{ paddingBottom: insets.bottom + 8 }}>
+    // `box-none`: as margens à volta da cápsula deixam passar os toques para a lista.
+    <View
+      pointerEvents="box-none"
+      className="absolute right-0 bottom-0 left-0"
+      style={{ paddingBottom: insets.bottom + 8 }}
+    >
       <View
         style={SHADOW.soft2}
         className="border-outline-100 bg-background-0 mx-4 flex-row items-center rounded-full border p-1"

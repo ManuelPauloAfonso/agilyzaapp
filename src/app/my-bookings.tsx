@@ -10,11 +10,13 @@ import {
   Search,
 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
 import { AppImage } from '@/components/feedback/AppImage';
 import { BookingCardSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
 import { HStack } from '@/components/ui/hstack';
@@ -31,7 +33,6 @@ import {
 } from '@/features/bookings/hooks';
 import type { Booking } from '@/features/bookings/schemas';
 import { formatPrice } from '@/features/rooms/format';
-import { SHADOW } from '@/lib/shadows';
 
 type StatusFilter = 'all' | Booking['status'];
 
@@ -124,6 +125,7 @@ export default function MyBookingsScreen() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [filterOpen, setFilterOpen] = useState(false);
+  const filterAnchor = useRef<MenuAnchor>(null);
   const markedRef = useRef<Set<string>>(new Set());
 
   // Ao abrir a página, marca as decisões por ver como vistas (limpa o badge).
@@ -180,40 +182,23 @@ export default function MyBookingsScreen() {
           className="placeholder:text-typography-500"
         />
       </Input>
-      <Box className="relative">
+      <View ref={filterAnchor} collapsable={false}>
         <Pressable
           onPress={() => setFilterOpen((v) => !v)}
+          accessibilityLabel="Filtrar por estado"
           className="bg-primary-500 items-center justify-center rounded-2xl p-5"
         >
           <Icon as={ListFilter} size={20} className="text-typography-0" />
         </Pressable>
-        {filterOpen && (
-          <Box
-            style={SHADOW.soft2}
-            className="border-outline-100 bg-background-0 absolute top-full right-0 z-30 mt-1 w-44 rounded-lg border"
-          >
-            {STATUS_OPTIONS.map((o) => (
-              <Pressable
-                key={o.key}
-                onPress={() => {
-                  setFilter(o.key);
-                  setFilterOpen(false);
-                }}
-                className="px-4 py-3"
-              >
-                <Text
-                  className={cn(
-                    'text-typography-700',
-                    filter === o.key && 'font-body-bold text-primary-600',
-                  )}
-                >
-                  {o.label}
-                </Text>
-              </Pressable>
-            ))}
-          </Box>
-        )}
-      </Box>
+      </View>
+      <DropdownMenu
+        isOpen={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        anchorRef={filterAnchor}
+        options={STATUS_OPTIONS}
+        selected={filter}
+        onSelect={setFilter}
+      />
     </HStack>
   );
 

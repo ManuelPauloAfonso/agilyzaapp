@@ -32,6 +32,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { PhoneField } from '@/features/phone/PhoneField';
 import { compressAvatar, initialsOf } from '@/features/users/avatar';
 import { avatarUrl } from '@/features/users/avatar-url';
 import { useMyProfile, useUpdateProfile } from '@/features/users/hooks';
@@ -50,7 +51,7 @@ function toDefaultValues(profile: UserProfile): ProfileEditValues {
   return {
     accountType: profile.accountType,
     name: profile.name,
-    phone: profile.phone ?? '+351',
+    phone: profile.phone ?? '',
     city: profile.city ?? '',
     university: isStudent ? (profile.university ?? '') : undefined,
     course: isStudent ? (profile.course ?? '') : undefined,
@@ -63,7 +64,7 @@ function toDefaultValues(profile: UserProfile): ProfileEditValues {
 
 function normalizePhone(value: string): string | undefined {
   const v = value.trim();
-  if (v === '' || v === '+' || v === '+351') return undefined;
+  if (v === '' || v === '+') return undefined;
   return v;
 }
 
@@ -434,14 +435,18 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
               returnKeyType="next"
             />
 
-            <TextField
+            <Controller
               control={control}
               name="phone"
-              label="Telefone"
-              error={errors.phone?.message}
-              placeholder="+351 912 345 678"
-              keyboardType="phone-pad"
-              returnKeyType="next"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <PhoneField
+                  label="Telemóvel"
+                  value={value}
+                  onChange={onChange}
+                  onBlur={onBlur}
+                  error={errors.phone?.message}
+                />
+              )}
             />
 
             <TextField

@@ -37,6 +37,7 @@ import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
 import { PhotoGallery } from '@/features/rooms/components/PhotoGallery';
 import { FAB_SIZE, RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
+import { RoomAreaMap } from '@/features/rooms/components/RoomAreaMap';
 import {
   bathroomLabel,
   floorLabel,
@@ -45,6 +46,7 @@ import {
   roomTypeLabels,
 } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
+import { hasMapLocation } from '@/features/rooms/map';
 import { durations } from '@/theme/motion';
 
 function SpecChip({ icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
@@ -95,6 +97,14 @@ export default function RoomDetailScreen() {
     ],
   }));
 
+  // Ao puxar para baixo no topo (bounce do iOS), a foto estica para cima em vez
+  // de deixar uma faixa branca por trás da status bar: sobe o topo do
+  // cabeçalho (marginTop) e aumenta a altura na mesma medida.
+  const stretchStyle = useAnimatedStyle(() => {
+    const pull = Math.min(scrollY.value, 0);
+    return { marginTop: pull, height: PHOTO_HEIGHT - pull };
+  });
+
   // Status bar clara enquanto a foto está por trás dela; escura quando o
   // conteúdo branco sobe. A mudança só acontece quando cruza o limiar.
   useAnimatedReaction(
@@ -108,11 +118,14 @@ export default function RoomDetailScreen() {
 
   // Ao entrar o conteúdo está no topo (status bar clara sobre a foto); ao sair
   // volta a escura (o resto da app é claro).
+  // Sem quarto (a carregar ou "não encontrado") o fundo é branco: texto escuro.
+  const hasRoom = !!room;
   useFocusEffect(
     useCallback(() => {
+      if (!hasRoom) return;
       setStatusBarStyle('light', true);
       return () => setStatusBarStyle('dark', true);
-    }, []),
+    }, [hasRoom]),
   );
 
   if (isPending) {
@@ -148,7 +161,7 @@ export default function RoomDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Cabeçalho com galeria (swipe) e parallax ao fazer scroll. */}
-        <Box className="relative h-96 w-full overflow-hidden">
+        <Animated.View style={[styles.header, stretchStyle]}>
           <Animated.View
             entering={reduceMotion ? undefined : FadeIn.duration(durations.base)}
             style={[styles.parallax, parallaxStyle]}
@@ -175,7 +188,7 @@ export default function RoomDetailScreen() {
               {formatPrice(room.pricePerMonth)}
             </Text>
           </Box>
-        </Box>
+        </Animated.View>
 
         {/* Detalhes */}
         <VStack className="gap-6 px-6 pt-6">
@@ -192,6 +205,13 @@ export default function RoomDetailScreen() {
               {room.area.includes(room.city) ? room.area : `${room.area}, ${room.city}`}
             </Text>
           </HStack>
+
+          {hasMapLocation(room) ? (
+            <RoomAreaMap
+              room={room}
+              onPress={() => router.push({ pathname: '/map', params: { focus: room.id } })}
+            />
+          ) : null}
 
           <HStack space="sm" className="flex-wrap">
             <SpecChip icon={Sofa}>{room.furnished ? 'Mobilado' : 'Não mobilado'}</SpecChip>
@@ -246,6 +266,7 @@ export default function RoomDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: { position: 'relative', width: '100%', height: PHOTO_HEIGHT, overflow: 'hidden' },
   // A galeria sangra para cima para o parallax não deixar faixa vazia em cima.
   parallax: { position: 'absolute', left: 0, right: 0, top: -MAX_PARALLAX, bottom: 0 },
 });

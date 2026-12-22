@@ -64,15 +64,17 @@ export async function fetchBlockedUsers(uid: string): Promise<BlockedUser[]> {
 // Apagar conta
 // ---------------------------------------------------------------------------
 
-/** Apaga favoritos, bloqueados, os quartos do utilizador e o documento users/{uid}. */
+/** Apaga favoritos, bloqueados, notificações, os quartos do utilizador e o documento users/{uid}. */
 export async function deleteUserData(uid: string): Promise<void> {
   const favorites = await getDocs(collection(db, 'users', uid, 'favorites'));
   const blocked = await getDocs(collection(db, 'users', uid, 'blocked'));
+  const notifications = await getDocs(collection(db, 'users', uid, 'notifications'));
   const rooms = await getDocs(query(collection(db, 'rooms'), where('ownerId', '==', uid)));
 
   await Promise.all([
     ...favorites.docs.map((d) => deleteDoc(d.ref)),
     ...blocked.docs.map((d) => deleteDoc(d.ref)),
+    ...notifications.docs.map((d) => deleteDoc(d.ref)),
     // TODO(cloud-function): apagar as fotos destes quartos no Cloudinary numa
     // Cloud Function futura (destructive upload / Admin API). Aqui só se
     // apagam os documentos do Firestore.

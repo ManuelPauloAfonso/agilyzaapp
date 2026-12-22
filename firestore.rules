@@ -379,6 +379,16 @@ service cloud.firestore {
         allow update: if false;
       }
 
+      // Notificações (ecrã Notificações): criadas só pelas Cloud Functions
+      // (sendPush). O dono lê, apaga e só pode marcar como lida.
+      match /notifications/{notificationId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if false;
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read == true;
+      }
+
       // Bloqueados: só o próprio lê/cria/apaga. O id do documento é o uid
       // bloqueado e não se pode bloquear a si próprio.
       match /blocked/{otherUid} {

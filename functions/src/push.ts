@@ -4,7 +4,7 @@ import { logger } from 'firebase-functions/v2';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 
 import { db } from './firebase';
-import { buildMessage, type Push, STALE_TOKEN_ERRORS } from './push-message';
+import { buildMessage, inboxEntry, type Push, STALE_TOKEN_ERRORS } from './push-message';
 import { hasBlocked, type NotificationKind } from './recipients';
 
 /**
@@ -15,11 +15,27 @@ import { hasBlocked, type NotificationKind } from './recipients';
  */
 
 /**
- * Envia a `uid` em todos os dispositivos. Respeita
+ * Guarda a notificação no ecrã Notificações de `uid`, com o texto completo.
+ * Fica guardada mesmo com a push desligada nas preferências.
+ */
+async function saveToInbox(uid: string, push: Push): Promise<void> {
+  if (push.inbox === false) return;
+  try {
+    await db
+      .collection(`users/${uid}/notifications`)
+      .add({ ...inboxEntry(push), createdAt: FieldValue.serverTimestamp() });
+  } catch (error) {
+    logger.error('saveToInbox', error instanceof Error ? error.message : error);
+  }
+}
+
+/**
+ * Guarda no ecrã Notificações e envia a `uid` em todos os dispositivos. Respeita
  * `users/{uid}.notificationPrefs[kind]` (ligado por omissão) e apaga os tokens
  * inválidos. Nunca lança erro: uma push falhada não deve repetir o evento.
  */
 export async function sendPush(uid: string, kind: NotificationKind, push: Push): Promise<void> {
+  await saveToInbox(uid, push);
   try {
     const [profile, tokensDoc] = await Promise.all([
       db.doc(`users/${uid}`).get(),
@@ -75,6 +91,7 @@ export const onMessageCreated = onDocumentCreated(
       body: message.text ?? '',
       path: `/chat/${conversationId}`,
       data: { type: 'message', conversationId },
+      inbox: false,
     });
   },
 );

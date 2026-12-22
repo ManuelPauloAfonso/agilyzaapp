@@ -133,6 +133,7 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             <Stack.Screen name="conversations/[id]" />
             <Stack.Screen name="requests/[id]" />
             <Stack.Screen name="reservation/[id]" />
+            <Stack.Screen name="notifications" />
           </Stack.Protected>
 
           {/* Catálogo de diálogos/skeletons: só em desenvolvimento. */}

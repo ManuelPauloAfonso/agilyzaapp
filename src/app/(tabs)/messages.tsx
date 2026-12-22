@@ -18,18 +18,7 @@ import { useAuthUser } from '@/features/auth/hooks';
 import { useConversations } from '@/features/conversations/hooks';
 import { type Conversation, myUnread, otherParticipant } from '@/features/conversations/schemas';
 import { useMyProfile } from '@/features/users/hooks';
-
-function formatTimestamp(date: Date): string {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const diffDays = Math.round((today.getTime() - day.getTime()) / 86_400_000);
-  if (diffDays === 0) {
-    return date.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
-  }
-  if (diffDays === 1) return 'Ontem';
-  return date.toLocaleDateString('pt-PT');
-}
+import { formatTimestamp } from '@/lib/format-time';
 
 function ConversationRow({
   conversation,

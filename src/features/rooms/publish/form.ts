@@ -43,6 +43,7 @@ export function roomToPublishValues(room: Room): PublishFormValues {
         uri: photo.url,
         publicId: photo.publicId,
         url: photo.url,
+        thumbUrl: photo.thumbUrl,
       }),
     ),
   };

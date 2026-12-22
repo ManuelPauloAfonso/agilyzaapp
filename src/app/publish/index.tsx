@@ -313,7 +313,7 @@ export default function PublishScreen() {
     setPublishing(true);
 
     try {
-      const photos = await uploadRoomPhotos(values.photos, {
+      const photos = await uploadRoomPhotos(user.uid, values.photos, {
         signal: controller.signal,
         onProgress: (progress) => loading.update({ progress }),
         onUploaded: (photoId, uploaded) => {
@@ -322,7 +322,13 @@ export default function PublishScreen() {
             'photos',
             current.map((photo) =>
               photo.id === photoId
-                ? { ...photo, publicId: uploaded.publicId, url: uploaded.url, uri: uploaded.url }
+                ? {
+                    ...photo,
+                    publicId: uploaded.publicId,
+                    url: uploaded.url,
+                    thumbUrl: uploaded.thumbUrl,
+                    uri: uploaded.url,
+                  }
                 : photo,
             ),
             { shouldDirty: true },

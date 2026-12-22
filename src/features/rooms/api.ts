@@ -18,7 +18,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { RoomFilters } from './queries';
-import { type Room, type RoomForm, roomSchema } from './schemas';
+import { type Room, type RoomForm, type RoomPhoto, roomSchema } from './schemas';
 
 const PAGE = 20;
 
@@ -26,7 +26,7 @@ const PAGE = 20;
 export type RoomCursor = QueryDocumentSnapshot<DocumentData> | null;
 
 /** Foto já enviada para o Cloudinary (o que fica guardado no Firestore). */
-export type RoomPhotoInput = { publicId: string | null; url: string };
+export type RoomPhotoInput = RoomPhoto;
 
 const toRoom = (d: { id: string; data: () => unknown }): Room =>
   roomSchema.parse({ id: d.id, ...(d.data() as object) });
@@ -116,8 +116,8 @@ export async function createRoom(
 
 /**
  * Edita um quarto existente. `photos` é o array final (fotos antigas mantidas +
- * novas já enviadas). As fotos removidas deixam de estar no array mas continuam
- * no Cloudinary — ver TODO abaixo.
+ * novas já enviadas). A Cloud Function `onRoomWritten` apaga do Storage as
+ * fotos que saíram do array.
  */
 export async function updateRoom(
   roomId: string,
@@ -125,8 +125,6 @@ export async function updateRoom(
 ): Promise<Room> {
   const ref = doc(db, 'rooms', roomId);
 
-  // TODO(cloud-function): apagar do Cloudinary as fotos que saíram do array
-  // (destructive upload / Admin API) quando existir uma Cloud Function.
   await updateDoc(ref, {
     ...roomContent(input.form),
     photos: input.photos,

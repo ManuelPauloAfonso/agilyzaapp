@@ -19,11 +19,12 @@ const approxLocationSchema = z.object({
 });
 
 /**
- * Foto de um quarto. Os quartos novos guardam `{ publicId, url }` (Cloudinary);
- * os quartos antigos do seed guardam apenas o URL, que é normalizado para
- * `{ publicId: null, url }`.
+ * Foto de um quarto:
+ * - Firebase Storage: `{ publicId: null, url, thumbUrl }` (versão grande + miniatura);
+ * - Cloudinary (antigas): `{ publicId, url }`, transformadas na entrega;
+ * - seed: só o URL, normalizado para `{ publicId: null, url, thumbUrl: null }`.
  */
-export type RoomPhoto = { publicId: string | null; url: string };
+export type RoomPhoto = { publicId: string | null; url: string; thumbUrl: string | null };
 
 export const roomPhotoSchema = z
   .union([
@@ -31,11 +32,12 @@ export const roomPhotoSchema = z
     z.object({
       publicId: z.string().nullable().catch(null),
       url: z.string().url(),
+      thumbUrl: z.string().url().nullable().catch(null),
     }),
   ])
   .transform((value): RoomPhoto => {
-    if (typeof value === 'string') return { publicId: null, url: value };
-    return { publicId: value.publicId, url: value.url };
+    if (typeof value === 'string') return { publicId: null, url: value, thumbUrl: null };
+    return { publicId: value.publicId, url: value.url, thumbUrl: value.thumbUrl };
   });
 
 export const roomSchema = z.object({

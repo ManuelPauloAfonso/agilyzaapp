@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import {
   AtSign,
   KeyRound,
+  Link2Off,
   LockKeyhole,
   Mail,
   MailCheck,
@@ -96,6 +97,16 @@ export async function showAuthError(
         title: 'Email inválido',
         message: 'Confirme se o email está bem escrito.',
         primaryLabel: 'Corrigir',
+      });
+      return;
+
+    case 'auth/expired-action-code':
+    case 'auth/invalid-action-code':
+      await dialog.warning({
+        icon: Link2Off,
+        title: 'Link expirado ou já usado',
+        message: 'Este link já não é válido. Peça um novo e abra-o logo que o receber.',
+        primaryLabel: 'Entendi',
       });
       return;
 

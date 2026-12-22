@@ -20,7 +20,13 @@ const VISIBLE_MS = 5000;
 
 function iconFor(url?: string): React.ElementType {
   if (url?.startsWith('/conversations') || url?.startsWith('/messages')) return MessageCircle;
-  if (url?.startsWith('/requests') || url?.startsWith('/my-bookings')) return CalendarCheck;
+  if (
+    url?.startsWith('/requests') ||
+    url?.startsWith('/my-bookings') ||
+    url?.startsWith('/reservation')
+  ) {
+    return CalendarCheck;
+  }
   return BellRing;
 }
 

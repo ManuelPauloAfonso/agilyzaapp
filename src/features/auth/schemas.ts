@@ -80,3 +80,12 @@ export type RegisterFormValues = {
   confirmPassword: string;
   acceptTerms: boolean;
 };
+
+/** Nova palavra-passe (link de repor palavra-passe). Mesmas regras do registo. */
+export const newPasswordSchema = z
+  .object({ password: registerCommon.password, confirmPassword: z.string() })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'As palavras-passe não coincidem',
+    path: ['confirmPassword'],
+  });
+export type NewPasswordInput = z.infer<typeof newPasswordSchema>;

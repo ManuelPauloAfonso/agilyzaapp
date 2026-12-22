@@ -96,7 +96,8 @@
     "lint:fix": "biome check --write .",
     "typecheck": "tsc --noEmit",
     "seed": "tsx scripts/seed.ts",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx,json,jsonc,css,md}": "biome check --write"

@@ -5,13 +5,14 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/agilyza-ios-icon-1024.png",
-    "scheme": ["agyliza", "agylizaapp"],
+    "scheme": ["agilyza", "agyliza", "agylizaapp"],
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "pt.agyliza.app",
       "buildNumber": "1",
       "supportsTablet": false,
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:agilyza.pt"],
       "googleServicesFile": "./GoogleService-Info.plist",
       "icon": "./assets/images/agilyza-ios-icon-1024.png",
       "infoPlist": {

@@ -34,6 +34,7 @@ import { useAuthUser } from '@/features/auth/hooks';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
 import { useStartConversation } from '@/features/conversations/hooks';
 import { useSaveRoom } from '@/features/favorites/hooks';
+import { appUrl } from '@/features/linking/resolve';
 import { formatPrice } from '@/features/rooms/format';
 import { useDeleteRoom, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
@@ -186,7 +187,7 @@ export function RoomActionsFab({ room }: { room: Room }) {
   // --- Ações --------------------------------------------------------------
 
   const share = async () => {
-    const link = `agyliza://room/${room.id}`;
+    const link = appUrl(`/quarto/${room.id}`);
     try {
       await Share.share({
         title: room.title,

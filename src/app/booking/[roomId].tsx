@@ -10,14 +10,15 @@ import {
   MapPin,
   Send,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dialog } from '@/components/dialog';
 import { AppImage } from '@/components/feedback/AppImage';
 import { Skeleton } from '@/components/feedback/Skeleton';
+import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import {
@@ -48,10 +49,10 @@ import {
   bookingRequestSchema,
   DURATION_OPTIONS,
 } from '@/features/bookings/schemas';
+import { PhoneField } from '@/features/phone/PhoneField';
 import { formatPrice, photoSource } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
 import { useMyProfile } from '@/features/users/hooks';
-import { SHADOW } from '@/lib/shadows';
 
 const DATE_FORMAT = new Intl.DateTimeFormat('pt-PT', {
   day: 'numeric',
@@ -87,6 +88,7 @@ export default function BookingScreen() {
   const { booking: activeBooking, isPending: activePending } = useMyActiveBooking(roomId);
 
   const [durationOpen, setDurationOpen] = useState(false);
+  const durationAnchor = useRef<MenuAnchor>(null);
   const [checkingEmail, setCheckingEmail] = useState(false);
 
   const {
@@ -296,7 +298,7 @@ export default function BookingScreen() {
                       <Text size="sm" className="text-typography-400 mb-2">
                         Duração
                       </Text>
-                      <Box className="relative">
+                      <View ref={durationAnchor} collapsable={false}>
                         <Pressable
                           onPress={() => setDurationOpen((v) => !v)}
                           className="border-outline-100 bg-background-0 h-14 flex-row items-center justify-between rounded-lg border px-4"
@@ -309,28 +311,20 @@ export default function BookingScreen() {
                           </HStack>
                           <Icon as={ChevronDown} size="sm" className="text-typography-400" />
                         </Pressable>
-                        {durationOpen && (
-                          <Box
-                            style={SHADOW.soft2}
-                            className="border-outline-100 bg-background-0 absolute top-full right-0 left-0 z-30 mt-1 rounded-lg border"
-                          >
-                            {DURATION_OPTIONS.map((m) => (
-                              <Pressable
-                                key={m}
-                                onPress={() => {
-                                  field.onChange(m);
-                                  setDurationOpen(false);
-                                }}
-                                className="px-4 py-3"
-                              >
-                                <Text className="text-typography-700">
-                                  {m} {m === 1 ? 'mês' : 'meses'}
-                                </Text>
-                              </Pressable>
-                            ))}
-                          </Box>
-                        )}
-                      </Box>
+                      </View>
+                      <DropdownMenu
+                        isOpen={durationOpen}
+                        onClose={() => setDurationOpen(false)}
+                        anchorRef={durationAnchor}
+                        options={DURATION_OPTIONS.map((m) => ({
+                          key: m,
+                          label: `${m} ${m === 1 ? 'mês' : 'meses'}`,
+                        }))}
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        align="left"
+                        matchAnchorWidth
+                      />
                     </Box>
                   )}
                 />
@@ -398,26 +392,13 @@ export default function BookingScreen() {
                 control={control}
                 name="phone"
                 render={({ field: { onChange, onBlur, value } }) => (
-                  <FormControl isInvalid={!!errors.phone}>
-                    <FormControlLabel>
-                      <FormControlLabelText className="text-typography-400 font-body text-sm">
-                        Telemóvel
-                      </FormControlLabelText>
-                    </FormControlLabel>
-                    <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
-                      <InputField
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        placeholder="+351 912 345 678"
-                        keyboardType="phone-pad"
-                        className="placeholder:text-typography-400"
-                      />
-                    </Input>
-                    <FormControlError>
-                      <FormControlErrorText>{errors.phone?.message}</FormControlErrorText>
-                    </FormControlError>
-                  </FormControl>
+                  <PhoneField
+                    label="Telemóvel"
+                    value={value}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                    error={errors.phone?.message}
+                  />
                 )}
               />
 

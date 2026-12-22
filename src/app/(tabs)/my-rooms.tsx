@@ -11,11 +11,13 @@ import {
   Play,
   Trash2,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
 import { RoomCardSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
 import { TAB_BAR_HEIGHT } from '@/components/navigation/TabBar';
 import {
   Actionsheet,
@@ -36,7 +38,6 @@ import { RoomCard } from '@/features/rooms/components/RoomCard';
 import { useDeleteRoom, useMyRooms, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
 import { waitForModalClose } from '@/lib/modal';
-import { SHADOW } from '@/lib/shadows';
 
 type StatusFilter = 'all' | 'available' | 'paused' | 'rented';
 
@@ -82,6 +83,7 @@ export default function MyRoomsScreen() {
 
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [filterOpen, setFilterOpen] = useState(false);
+  const filterAnchor = useRef<MenuAnchor>(null);
   const [selected, setSelected] = useState<Room | null>(null);
 
   const list = rooms ?? [];
@@ -194,40 +196,23 @@ export default function MyRoomsScreen() {
       <Text size="sm" className="text-typography-500">
         {STATUS_OPTIONS.find((o) => o.key === filter)?.label}
       </Text>
-      <Box className="relative">
+      <View ref={filterAnchor} collapsable={false}>
         <Pressable
           onPress={() => setFilterOpen((v) => !v)}
+          accessibilityLabel="Filtrar por estado"
           className="bg-primary-500 items-center justify-center rounded-2xl p-4"
         >
           <Icon as={ListFilter} size={20} className="text-typography-0" />
         </Pressable>
-        {filterOpen && (
-          <Box
-            style={SHADOW.soft2}
-            className="border-outline-100 bg-background-0 absolute top-full right-0 z-30 mt-1 w-44 rounded-lg border"
-          >
-            {STATUS_OPTIONS.map((o) => (
-              <Pressable
-                key={o.key}
-                onPress={() => {
-                  setFilter(o.key);
-                  setFilterOpen(false);
-                }}
-                className="px-4 py-3"
-              >
-                <Text
-                  className={cn(
-                    'text-typography-700',
-                    filter === o.key && 'font-body-bold text-primary-600',
-                  )}
-                >
-                  {o.label}
-                </Text>
-              </Pressable>
-            ))}
-          </Box>
-        )}
-      </Box>
+      </View>
+      <DropdownMenu
+        isOpen={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        anchorRef={filterAnchor}
+        options={STATUS_OPTIONS}
+        selected={filter}
+        onSelect={setFilter}
+      />
     </HStack>
   );
 

@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
+import { isValidPhone } from '@/features/phone/phone';
 
 const startOfToday = () => {
   const now = new Date();
@@ -20,9 +21,10 @@ export const bookingRequestSchema = z.object({
     message: 'Selecione uma duração válida',
   }),
   fullName: z.string().min(2, 'O nome deve ter pelo menos 2 caracteres'),
-  phone: z.string().refine((v) => /^\+[0-9]{7,15}$/.test(v.replace(/[\s-]/g, '')), {
-    message: 'Introduza um telemóvel válido (ex.: +351 912 345 678)',
-  }),
+  phone: z
+    .string()
+    .min(1, 'Indique o seu telemóvel')
+    .refine(isValidPhone, { message: 'Número inválido para o país escolhido' }),
   message: z.string().max(500, 'A mensagem não pode ter mais de 500 caracteres').optional(),
 });
 export type BookingRequest = z.infer<typeof bookingRequestSchema>;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidPhone } from '@/features/phone/phone';
 
 // ---------------------------------------------------------------------------
 // Foto de perfil: Firebase Storage `{ publicId: null, url }` ou, nas antigas,
@@ -120,16 +121,11 @@ export type ProfileEditValues = {
   nif?: string;
 };
 
-// Telemóvel opcional: vazio, "+" ou "+351" (valor por defeito) contam como
-// "sem telemóvel"; caso contrário tem de ser um número internacional válido.
-const editPhone = z.string().refine(
-  (value) => {
-    const v = value.trim();
-    if (v === '' || v === '+' || v === '+351') return true;
-    return /^\+[0-9]{7,15}$/.test(v.replace(/[\s-]/g, ''));
-  },
-  { message: 'Introduza um telemóvel válido (ex.: +351 912 345 678)' },
-);
+// Telemóvel opcional: vazio conta como "sem telemóvel"; caso contrário tem de
+// ser válido para o país escolhido (PhoneField emite E.164).
+const editPhone = z.string().refine((value) => value.trim() === '' || isValidPhone(value), {
+  message: 'Número inválido para o país escolhido',
+});
 
 const editName = z.string().min(2, 'O nome deve ter pelo menos 2 caracteres');
 const editCity = z.string().min(2, 'Indique a cidade');

@@ -108,11 +108,14 @@ export default function RoomDetailScreen() {
 
   // Ao entrar o conteúdo está no topo (status bar clara sobre a foto); ao sair
   // volta a escura (o resto da app é claro).
+  // Sem quarto (a carregar ou "não encontrado") o fundo é branco: texto escuro.
+  const hasRoom = !!room;
   useFocusEffect(
     useCallback(() => {
+      if (!hasRoom) return;
       setStatusBarStyle('light', true);
       return () => setStatusBarStyle('dark', true);
-    }, []),
+    }, [hasRoom]),
   );
 
   if (isPending) {

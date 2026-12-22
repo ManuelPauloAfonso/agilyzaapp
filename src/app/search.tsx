@@ -35,6 +35,7 @@ import {
   type SearchFilters,
 } from '@/features/rooms/search/schemas';
 import { useRecentSearches } from '@/features/rooms/search/store';
+import { MODAL_DISMISS_MS } from '@/lib/modal';
 
 function SearchErrorState({ onRetry }: { onRetry: () => void }) {
   return (
@@ -83,7 +84,9 @@ export default function SearchScreen() {
   // guardado no primeiro render porque o parâmetro é limpo logo a seguir.
   const [openedWithFilters] = useState(() => parseQueryParam(params.filters) === '1');
   const wantsFilters = parseQueryParam(params.filters) === '1';
-  const [filtersOpen, setFiltersOpen] = useState(openedWithFilters);
+  // A folha é um Modal: abri-la durante a animação de entrada do ecrã falha no
+  // iOS, por isso só abre depois de o ecrã aparecer (efeito abaixo).
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const searches = useRecentSearches((state) => state.searches);
   const addSearch = useRecentSearches((state) => state.addSearch);
@@ -118,6 +121,12 @@ export default function SearchScreen() {
     if (!wantsFilters) return;
     router.setParams({ filters: undefined });
   }, [wantsFilters, router]);
+
+  useEffect(() => {
+    if (!openedWithFilters) return;
+    const timer = setTimeout(() => setFiltersOpen(true), MODAL_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [openedWithFilters]);
 
   // Mantém a query de texto nos parâmetros da rota (debounce de 300 ms).
   useEffect(() => {

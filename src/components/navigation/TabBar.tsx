@@ -150,7 +150,12 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
   };
 
   return (
-    <View className="absolute right-0 bottom-0 left-0" style={{ paddingBottom: insets.bottom + 8 }}>
+    // `box-none`: as margens à volta da cápsula deixam passar os toques para a lista.
+    <View
+      pointerEvents="box-none"
+      className="absolute right-0 bottom-0 left-0"
+      style={{ paddingBottom: insets.bottom + 8 }}
+    >
       <View
         style={SHADOW.soft2}
         className="border-outline-100 bg-background-0 mx-4 flex-row items-center rounded-full border p-1"

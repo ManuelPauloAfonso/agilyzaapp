@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
 // ---------------------------------------------------------------------------
-// Foto de perfil (`{ publicId, url }` do Cloudinary)
+// Foto de perfil: Firebase Storage `{ publicId: null, url }` ou, nas antigas,
+// Cloudinary `{ publicId, url }`.
 // ---------------------------------------------------------------------------
 
 export const userPhotoSchema = z.object({
-  publicId: z.string(),
+  publicId: z.string().nullable().catch(null),
   url: z.string().url(),
 });
 export type UserPhoto = z.infer<typeof userPhotoSchema>;

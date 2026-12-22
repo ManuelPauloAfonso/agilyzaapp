@@ -9,8 +9,8 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { useAuthUser } from '@/features/auth/hooks';
+import { avatarUrl } from '@/features/users/avatar-url';
 import { useMyProfile } from '@/features/users/hooks';
-import { imageUrl } from '@/lib/cloudinary';
 
 import { HomeMenuSheet } from './HomeMenuSheet';
 
@@ -22,9 +22,7 @@ export function HomeHeader() {
 
   const fullName = profile?.name ?? user?.displayName ?? '';
   const firstName = user ? (fullName.trim().split(/\s+/)[0] ?? '') : '';
-  const photoURL = profile?.photo
-    ? imageUrl(profile.photo.publicId, 'avatar')
-    : (profile?.photoURL ?? user?.photoURL ?? '');
+  const photoURL = avatarUrl(profile?.photo, profile?.photoURL ?? user?.photoURL) ?? '';
 
   return (
     <HStack className="w-full items-center justify-between">

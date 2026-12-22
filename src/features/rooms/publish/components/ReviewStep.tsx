@@ -87,6 +87,7 @@ export function ReviewStep({
     photos: values.photos.map((photo) => ({
       publicId: photo.publicId,
       url: photo.url ?? photo.uri,
+      thumbUrl: photo.thumbUrl ?? null,
     })),
     rules: values.rules,
     status: room?.status ?? 'available',

@@ -36,8 +36,8 @@ import { useNotificationPrefs } from '@/features/notifications/hooks';
 import { DeleteAccountDialog } from '@/features/safety/components/DeleteAccountDialog';
 import { useBlockedUsers, useUnblockUser } from '@/features/safety/hooks';
 import type { BlockedUser } from '@/features/safety/schemas';
+import { avatarUrl } from '@/features/users/avatar-url';
 import { useMyProfile } from '@/features/users/hooks';
-import { imageUrl } from '@/lib/cloudinary';
 import { CONTACT_EMAIL, openLegal } from '@/lib/legal';
 import { SHADOW } from '@/lib/shadows';
 
@@ -146,9 +146,7 @@ export default function ProfileScreen() {
 
   const name = profile?.name ?? user?.displayName ?? '';
   const email = user?.email ?? profile?.email ?? '';
-  const photoURL = profile?.photo
-    ? imageUrl(profile.photo.publicId, 'avatar')
-    : (profile?.photoURL ?? user?.photoURL ?? '');
+  const photoURL = avatarUrl(profile?.photo, profile?.photoURL ?? user?.photoURL) ?? '';
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
   const accountLabel =

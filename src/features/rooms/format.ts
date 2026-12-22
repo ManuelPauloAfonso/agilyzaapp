@@ -40,13 +40,15 @@ export function floorLabel(floor: number): string {
 }
 
 /**
- * URL a usar numa imagem. Fotos do Cloudinary usam transformações (`thumb` ou
- * `full`); fotos antigas (seed) usam o URL tal como está guardado.
+ * URL a usar numa imagem. Firebase Storage: a miniatura nos cartões (`thumb`) e a
+ * versão grande no detalhe (`full`). Cloudinary (fotos antigas): transformações
+ * na entrega. Seed: o URL tal como está guardado.
  */
 export function photoSource(
   photo: RoomPhoto | undefined,
   variant: 'thumb' | 'full' = 'thumb',
 ): string | null {
   if (!photo) return null;
-  return photo.publicId ? imageUrl(photo.publicId, variant) : photo.url;
+  if (photo.publicId) return imageUrl(photo.publicId, variant);
+  return variant === 'thumb' ? (photo.thumbUrl ?? photo.url) : photo.url;
 }

@@ -4,13 +4,16 @@ import { roomFormSchema } from '../schemas';
 
 /**
  * Foto no formulário de publicação. `uri` é a pré-visualização local (ou o URL
- * já publicado); `publicId`/`url` só existem depois de enviada ao Cloudinary.
+ * já publicado); `url`/`thumbUrl` só existem depois de enviada (Firebase
+ * Storage). `publicId` é das fotos antigas do Cloudinary.
  */
 export const publishPhotoSchema = z.object({
   id: z.string(),
   uri: z.string().min(1),
   publicId: z.string().nullable(),
   url: z.string().nullable(),
+  // Opcional: os rascunhos guardados antes desta versão não o têm.
+  thumbUrl: z.string().nullable().optional(),
 });
 export type PublishPhoto = z.infer<typeof publishPhotoSchema>;
 

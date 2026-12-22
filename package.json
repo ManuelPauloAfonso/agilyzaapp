@@ -97,7 +97,8 @@
     "typecheck": "tsc --noEmit",
     "seed": "tsx scripts/seed.ts",
     "prepare": "husky",
-    "test": "node --import tsx --test \"src/**/*.test.ts\""
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "migrate:images": "node --env-file=.env --import tsx scripts/migrate-images.ts"
   },
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx,json,jsonc,css,md}": "biome check --write"

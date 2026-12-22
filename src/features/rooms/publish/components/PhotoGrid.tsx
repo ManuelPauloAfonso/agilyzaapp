@@ -49,6 +49,7 @@ export function PhotoGrid({
         uri: asset.uri,
         publicId: null,
         url: null,
+        thumbUrl: null,
       }),
     );
 

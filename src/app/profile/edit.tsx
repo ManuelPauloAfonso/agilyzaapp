@@ -33,6 +33,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { compressAvatar, initialsOf } from '@/features/users/avatar';
+import { avatarUrl } from '@/features/users/avatar-url';
 import { useMyProfile, useUpdateProfile } from '@/features/users/hooks';
 import {
   makeProfileEditSchema,
@@ -41,9 +42,8 @@ import {
   type UserProfile,
   type UserProfileInput,
 } from '@/features/users/schemas';
-import { imageUrl, uploadImage } from '@/lib/cloudinary';
-
-const AVATAR_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_AVATAR_PRESET || undefined;
+import { auth } from '@/lib/firebase';
+import { newFileId, storagePaths, uploadFile } from '@/lib/storage';
 
 function toDefaultValues(profile: UserProfile): ProfileEditValues {
   const isStudent = profile.accountType === 'student';
@@ -209,8 +209,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
   const existingPhotoURL = profile.photoURL;
   const previewUri = photoRemoved
     ? null
-    : (newPhotoUri ??
-      (existingPhoto ? imageUrl(existingPhoto.publicId, 'avatar') : (existingPhotoURL ?? null)));
+    : (newPhotoUri ?? avatarUrl(existingPhoto, existingPhotoURL));
   const hasPhoto = !!previewUri;
 
   const photoDirty = newPhotoUri !== null || photoRemoved;
@@ -273,10 +272,14 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
     if (newPhotoUri) {
       setProgress(0);
       try {
+        const uid = auth.currentUser?.uid;
+        if (!uid) throw new Error('Sessão terminada. Entre de novo para mudar a foto.');
         const compressed = await compressAvatar(newPhotoUri);
-        const uploaded = await uploadImage(compressed, setProgress, AVATAR_PRESET);
-        photo = uploaded;
-        photoURL = imageUrl(uploaded.publicId, 'avatar');
+        const url = await uploadFile(compressed, storagePaths.avatar(uid, newFileId()), {
+          onProgress: setProgress,
+        });
+        photo = { publicId: null, url };
+        photoURL = url;
       } catch (error) {
         setProgress(null);
         void dialog.fromError(error, {

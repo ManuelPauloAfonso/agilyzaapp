@@ -10,8 +10,8 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { imageUrl } from '@/lib/cloudinary';
 import { db } from '@/lib/firebase';
+import { avatarUrl } from './avatar-url';
 import { type UserProfile, type UserProfileInput, userProfileSchema } from './schemas';
 
 export async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
@@ -59,7 +59,7 @@ export function profileIdentity(input: UserProfileInput): {
 } {
   return {
     name: input.name,
-    photoURL: input.photo ? imageUrl(input.photo.publicId, 'avatar') : (input.photoURL ?? null),
+    photoURL: avatarUrl(input.photo, input.photoURL),
   };
 }
 

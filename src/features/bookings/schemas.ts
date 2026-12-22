@@ -61,6 +61,7 @@ export const bookingSchema = z.object({
     photoURL: z.string().nullable().catch(null),
     studentType: z.enum(['national', 'international']),
     country: z.string().optional(),
+    city: z.string().optional(),
   }),
   moveInDate: tsDate,
   durationMonths: z.number(),

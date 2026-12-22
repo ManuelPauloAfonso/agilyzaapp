@@ -26,6 +26,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedBookingActions';
+import { StudentLocation } from '@/features/bookings/components/StudentLocation';
 import {
   useDecideBooking,
   useMarkBookingSeen,
@@ -49,10 +50,6 @@ const EMPTY_LABELS: Record<Tab, { title: string; message: string }> = {
   accepted: { title: 'Sem pedidos aceites', message: 'Os pedidos que aceitar aparecem aqui.' },
   declined: { title: 'Sem pedidos recusados', message: 'Os pedidos que recusar aparecem aqui.' },
 };
-
-function studentLabel(student: Booking['student']): string {
-  return student.studentType === 'international' ? 'Estudante internacional' : 'Estudante nacional';
-}
 
 function RequestCard({
   booking,
@@ -88,9 +85,10 @@ function RequestCard({
             <HStack className="items-center gap-1">
               <Icon as={User} size="sm" className="text-typography-400" />
               <Text size="sm" className="text-typography-500">
-                {booking.student.name} · {studentLabel(booking.student)}
+                {booking.student.name}
               </Text>
             </HStack>
+            <StudentLocation booking={booking} />
             <HStack className="items-center gap-1">
               <Icon as={CalendarClock} size="sm" className="text-typography-400" />
               <Text size="sm" className="text-typography-500">

@@ -28,6 +28,20 @@ export function RoomCardSkeleton({ fullWidth = false }: { fullWidth?: boolean })
   );
 }
 
+/** `RecentRoomItem compact` (Guardados). */
+export function CompactRoomItemSkeleton() {
+  return (
+    <HStack className="items-center gap-4">
+      <Skeleton className="h-24 w-24 rounded-2xl" />
+      <VStack className="flex-1 gap-2">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-4 w-1/4" />
+      </VStack>
+    </HStack>
+  );
+}
+
 /** `RecentRoomItem` (lista "Recentes" da Home e Guardados). */
 export function RecentRoomItemSkeleton() {
   return (

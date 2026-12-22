@@ -24,6 +24,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedBookingActions';
+import { StudentLocation } from '@/features/bookings/components/StudentLocation';
 import { useBooking, useMarkBookingSeen } from '@/features/bookings/hooks';
 import { ensureConversation } from '@/features/conversations/api';
 import { formatPrice } from '@/features/rooms/format';
@@ -57,10 +58,6 @@ function InfoRow({
       </VStack>
     </HStack>
   );
-}
-
-function studentLabel(studentType: 'national' | 'international'): string {
-  return studentType === 'international' ? 'Estudante internacional' : 'Estudante nacional';
 }
 
 export default function RequestDetailScreen() {
@@ -189,10 +186,7 @@ export default function RequestDetailScreen() {
                 <Text bold className="text-typography-900">
                   {booking.student.name}
                 </Text>
-                <Text size="sm" className="text-typography-500">
-                  {studentLabel(booking.student.studentType)}
-                  {booking.student.country ? ` · ${booking.student.country}` : ''}
-                </Text>
+                <StudentLocation booking={booking} />
               </VStack>
             </HStack>
           </SectionCard>

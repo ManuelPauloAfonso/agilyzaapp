@@ -106,7 +106,7 @@ export default function LoginScreen() {
                         value={value}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        placeholder="ex: ola@agyliza.pt"
+                        placeholder="ex: nome@email.pt"
                         autoCapitalize="none"
                         autoCorrect={false}
                         keyboardType="email-address"

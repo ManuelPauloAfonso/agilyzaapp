@@ -29,10 +29,10 @@ function SpecChip({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Cartão da lista "Recentes". Recebe funções únicas do ecrã (abrir, guardar)
- * chamadas com o id, e o estado `saved` já calculado: sem queries por cartão.
+ * Linha compacta (Guardados): foto pequena à esquerda e o essencial ao lado,
+ * como as listas do iOS.
  */
-export function RecentRoomItem({
+function CompactRoomItem({
   room,
   saved,
   onPress,
@@ -43,6 +43,59 @@ export function RecentRoomItem({
   onPress: (roomId: string) => void;
   onToggleSave: (roomId: string, saved: boolean) => void;
 }) {
+  return (
+    <PressableScale onPress={() => onPress(room.id)}>
+      <HStack className="items-center gap-4">
+        <Box className="bg-background-100 h-24 w-24 overflow-hidden rounded-2xl">
+          <AppImage source={photoSource(room.photos[0], 'thumb')} />
+        </Box>
+        <VStack className="flex-1 gap-1">
+          <Text bold className="text-typography-700" numberOfLines={2}>
+            {room.title}
+          </Text>
+          <HStack className="items-center gap-1">
+            <Icon as={MapPin} size="sm" className="text-typography-500" />
+            <Text size="sm" className="text-typography-500 flex-1" numberOfLines={1}>
+              {room.area}
+            </Text>
+          </HStack>
+          <Text size="sm" bold className="text-primary-600">
+            {formatPrice(room.pricePerMonth)}
+          </Text>
+        </VStack>
+        <FavoriteHeart
+          saved={saved}
+          onPress={() => onToggleSave(room.id, saved)}
+          className="self-start p-1"
+        />
+      </HStack>
+    </PressableScale>
+  );
+}
+
+/**
+ * Cartão da lista "Recentes". Recebe funções únicas do ecrã (abrir, guardar)
+ * chamadas com o id, e o estado `saved` já calculado: sem queries por cartão.
+ */
+export function RecentRoomItem({
+  room,
+  saved,
+  onPress,
+  onToggleSave,
+  compact = false,
+}: {
+  room: Room;
+  saved: boolean;
+  onPress: (roomId: string) => void;
+  onToggleSave: (roomId: string, saved: boolean) => void;
+  /** Linha compacta (Guardados) em vez do cartão grande. */
+  compact?: boolean;
+}) {
+  if (compact) {
+    return (
+      <CompactRoomItem room={room} saved={saved} onPress={onPress} onToggleSave={onToggleSave} />
+    );
+  }
   return (
     <PressableScale onPress={() => onPress(room.id)}>
       <VStack className="gap-4">

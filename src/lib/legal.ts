@@ -17,7 +17,7 @@ export const LEGAL_TITLES: Record<LegalKind, string> = {
   cookies: 'Política de Cookies',
 };
 
-export const CONTACT_EMAIL = 'hlvio.silva@agilyza.pt';
+export const CONTACT_EMAIL = 'hello@agilyza.pt';
 
 // Cores do tema (primary-500 e typography-0): o expo-web-browser só aceita
 // strings de cor, não classes.

@@ -5,6 +5,7 @@ import { useAuthUser } from '@/features/auth/hooks';
 import { writeSystemMessage } from '@/features/conversations/api';
 import { roomKeys } from '@/features/rooms/queries';
 import type { Room } from '@/features/rooms/schemas';
+import { fetchUserProfile } from '@/features/users/api';
 import { useMyProfile } from '@/features/users/hooks';
 import { db } from '@/lib/firebase';
 import {
@@ -126,6 +127,7 @@ export function useCreateBooking() {
           photoURL: profile?.photoURL ?? null,
           studentType: studentProfile?.studentType ?? 'national',
           country: studentProfile?.country,
+          city: profile?.city?.trim() || undefined,
         },
         room,
         { moveInDate, durationMonths, phone, message },
@@ -227,4 +229,22 @@ export function useSetBookingReserved() {
       queryClient.invalidateQueries({ queryKey: roomKeys.all });
     },
   });
+}
+
+/**
+ * Onde o estudante está ("Lisboa, Portugal"), para o senhorio. Usa o
+ * instantâneo do pedido; pedidos antigos (sem cidade) leem o perfil.
+ */
+export function useStudentLocation(booking: Booking): string {
+  const { student, studentId } = booking;
+  const { data: profile } = useQuery({
+    queryKey: ['users', 'profile', studentId],
+    queryFn: () => fetchUserProfile(studentId),
+    enabled: !student.city,
+    staleTime: 10 * 60_000,
+  });
+  const city = student.city ?? profile?.city?.trim();
+  const country =
+    student.country ?? (profile?.accountType === 'student' ? profile.country : undefined);
+  return [city, country].filter((part): part is string => !!part).join(', ');
 }

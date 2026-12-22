@@ -6,4 +6,5 @@ setGlobalOptions({ region: REGION, maxInstances: 10 });
 
 export { requestEmailChange, sendPasswordResetEmail, sendVerificationEmail } from './auth-emails';
 export { onBookingWritten } from './booking-emails';
+export { onMessageCreated } from './push';
 export { sendUnreadDigest } from './unread-digest';

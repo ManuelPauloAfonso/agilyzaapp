@@ -13,12 +13,15 @@ import {
   verifyEmail,
 } from './templates';
 
+const emailIcon = (name: string) =>
+  `<img src="https://agilyza.pt/email/icones/${name}.png" width="36" height="36" alt="" style="display:inline-block;vertical-align:middle;border:0;width:36px;height:36px;">`;
+
 const read = (name: string) => readFileSync(join(__dirname, '..', 'emails', name), 'utf8');
 
 // O layout dos emails novos tem de ser exatamente o dos modelos de conta.
 test('layout.html reproduz confirmar-email.html', () => {
   const html = renderLayout({
-    icon: '&#9993;&#65039;',
+    icon: emailIcon('mail-check'),
     title: 'Confirma o teu email',
     paragraphs: [
       'Olá,',
@@ -33,7 +36,7 @@ test('layout.html reproduz confirmar-email.html', () => {
 
 test('layout.html reproduz redefinir-palavra-passe.html', () => {
   const html = renderLayout({
-    icon: '&#128274;',
+    icon: emailIcon('key-round'),
     title: 'Redefinir palavra-passe',
     paragraphs: [
       'Olá,',
@@ -63,7 +66,7 @@ test('dados do utilizador são escapados nos emails novos', () => {
     moveInDate: new Date('2027-02-01T12:00:00Z'),
     durationMonths: 6,
     message: 'Olá <b>',
-    link: 'https://agyliza-app.web.app/abrir/?p=%2Frequests%2Fa',
+    link: 'https://agilyza.pt/app/reserva/a',
   });
   assert.ok(!email.html.includes('<script>'));
   assert.ok(email.html.includes('&lt;script&gt;'));

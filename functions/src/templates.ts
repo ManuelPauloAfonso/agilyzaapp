@@ -46,7 +46,7 @@ function body(paragraphs: string[]): string {
 }
 
 export type LayoutInput = {
-  /** Entidade HTML do emoji no círculo (ex.: `&#128197;`). */
+  /** HTML do círculo: entidade de um emoji (ex.: `&#128197;`) ou `<img>` de `agilyza.pt/email/icones/`. */
   icon: string;
   title: string;
   /** HTML já escapado (usa `escapeHtml`/`strong`). */

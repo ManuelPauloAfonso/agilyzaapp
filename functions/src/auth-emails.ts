@@ -1,7 +1,7 @@
 import { logger } from 'firebase-functions/v2';
 import { type CallableRequest, HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { RESEND_API_KEY } from './config';
+import { authActionLink, RESEND_API_KEY } from './config';
 import { auth } from './firebase';
 import { allow } from './limiter';
 import { sendEmail } from './mail';
@@ -15,13 +15,6 @@ import { confirmNewEmail, passwordReset, verifyEmail } from './templates';
 const OPTIONS = { secrets: [RESEND_API_KEY], timeoutSeconds: 30 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Página do Firebase onde o link abre, em português. */
-const inPortuguese = (link: string): string => {
-  const url = new URL(link);
-  url.searchParams.set('lang', 'pt-PT');
-  return url.toString();
-};
 
 const errorCode = (error: unknown): string =>
   typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
@@ -64,7 +57,7 @@ export const sendVerificationEmail = onCall(
     if (user.emailVerified) return { ok: true };
     if (!(await allow(`verify:${user.uid}`, 5))) throw tooMany();
 
-    const link = inPortuguese(await auth.generateEmailVerificationLink(user.email));
+    const link = authActionLink(await auth.generateEmailVerificationLink(user.email));
     await sendEmail(user.email, verifyEmail(user.email, link), { tag: 'verify-email' });
     return { ok: true };
   }),
@@ -80,7 +73,7 @@ export const sendPasswordResetEmail = onCall(
 
     let link: string;
     try {
-      link = inPortuguese(await auth.generatePasswordResetLink(email));
+      link = authActionLink(await auth.generatePasswordResetLink(email));
     } catch (error) {
       // Responde igual para não revelar que emails têm conta.
       if (
@@ -122,7 +115,7 @@ export const requestEmailChange = onCall(
 
     let link: string;
     try {
-      link = inPortuguese(await auth.generateVerifyAndChangeEmailLink(user.email, newEmail));
+      link = authActionLink(await auth.generateVerifyAndChangeEmailLink(user.email, newEmail));
     } catch (error) {
       if (errorCode(error).endsWith('email-already-exists')) {
         throw new HttpsError('already-exists', 'email-already-in-use');

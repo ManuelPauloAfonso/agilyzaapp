@@ -1,15 +1,16 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { appLink } from './config';
+import { appLink, authActionLink } from './config';
 import * as t from './templates';
 
 /** `npm run preview`: escreve todos os emails em `preview/` para ver no browser. */
 const out = join(__dirname, '..', 'preview');
 mkdirSync(out, { recursive: true });
 
-const link =
-  'https://agyliza-app.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=EXEMPLO&lang=pt-PT';
+const link = authActionLink(
+  'https://agyliza-app.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=EXEMPLO&apiKey=CHAVE',
+);
 const moveInDate = new Date('2027-02-01T12:00:00Z');
 const emails: Record<string, t.Email> = {
   'confirmar-email': t.verifyEmail('ana.silva@exemplo.pt', link),
@@ -22,7 +23,7 @@ const emails: Record<string, t.Email> = {
     moveInDate,
     durationMonths: 9,
     message: 'Olá! Sou estudante de Erasmus na NOVA e gostava muito de ficar com o quarto.',
-    link: appLink('/requests/quarto1_ana'),
+    link: appLink('/reserva/quarto1_ana'),
   }),
   'pedido-aceite': t.bookingDecision({
     studentName: 'Ana',
@@ -30,7 +31,7 @@ const emails: Record<string, t.Email> = {
     roomTitle: 'Quarto luminoso em Arroios',
     moveInDate,
     status: 'accepted',
-    link: appLink('/my-bookings'),
+    link: appLink('/reserva/quarto1_ana'),
   }),
   'pedido-recusado': t.bookingDecision({
     studentName: 'Ana',
@@ -39,7 +40,7 @@ const emails: Record<string, t.Email> = {
     moveInDate,
     status: 'declined',
     declineReason: 'O quarto já ficou reservado.',
-    link: appLink('/'),
+    link: appLink('/reserva/quarto1_ana'),
   }),
   'mensagens-por-ler': t.unreadDigest({
     name: 'Ana',
@@ -47,7 +48,7 @@ const emails: Record<string, t.Email> = {
       { name: 'Rui Costa', roomTitle: 'Quarto luminoso em Arroios', count: 3 },
       { name: 'Marta', roomTitle: 'T1 perto do Técnico', count: 1 },
     ],
-    link: appLink('/messages'),
+    link: appLink('/mensagens'),
   }),
 };
 

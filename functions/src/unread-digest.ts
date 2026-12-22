@@ -82,7 +82,7 @@ export const sendUnreadDigest = onSchedule(
         if (!to) continue;
         await sendEmail(
           to.email,
-          unreadDigest({ name: to.name, conversations, link: appLink('/messages') }),
+          unreadDigest({ name: to.name, conversations, link: appLink('/mensagens') }),
           { idempotencyKey: `digest/${uid}/${day}`, tag: 'unread-digest' },
         );
         sent += 1;

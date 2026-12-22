@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+import {
+  bookingDecision,
+  newBookingRequest,
+  passwordReset,
+  renderLayout,
+  strong,
+  unreadDigest,
+  verifyEmail,
+} from './templates';
+
+const read = (name: string) => readFileSync(join(__dirname, '..', 'emails', name), 'utf8');
+
+// O layout dos emails novos tem de ser exatamente o dos modelos de conta.
+test('layout.html reproduz confirmar-email.html', () => {
+  const html = renderLayout({
+    icon: '&#9993;&#65039;',
+    title: 'Confirma o teu email',
+    paragraphs: [
+      'Olá,',
+      `Bem-vindo à Agilyza! Só falta confirmares que ${strong('X').replace('X', '%EMAIL%')} é o teu email. Carrega no botão abaixo para ativares a tua conta.`,
+    ],
+    button: 'Confirmar email',
+    link: '%LINK%',
+    footnote: 'Se não criaste uma conta na Agilyza, ignora este email.',
+  });
+  assert.equal(html, read('confirmar-email.html'));
+});
+
+test('layout.html reproduz redefinir-palavra-passe.html', () => {
+  const html = renderLayout({
+    icon: '&#128274;',
+    title: 'Redefinir palavra-passe',
+    paragraphs: [
+      'Olá,',
+      'Recebemos um pedido para redefinir a palavra-passe da conta <strong style="color:#0f172a;">%EMAIL%</strong>. Carrega no botão abaixo para escolheres uma nova.',
+    ],
+    button: 'Redefinir palavra-passe',
+    link: '%LINK%',
+    footnote:
+      'Se não pediste esta alteração, ignora este email. A tua palavra-passe continua igual.',
+  });
+  assert.equal(html, read('redefinir-palavra-passe.html'));
+});
+
+test('modelos de conta preenchem e escapam email e link', () => {
+  const email = verifyEmail('a&b@x.pt', 'https://x.pt/?a=1&b=2');
+  assert.ok(email.html.includes('a&amp;b@x.pt'));
+  assert.ok(email.html.includes('href="https://x.pt/?a=1&amp;b=2"'));
+  assert.ok(!email.html.includes('%'.concat('LINK%')));
+  assert.ok(!passwordReset('a@x.pt', 'https://x.pt').html.includes('%EMAIL%'));
+});
+
+test('dados do utilizador são escapados nos emails novos', () => {
+  const email = newBookingRequest({
+    landlordName: 'Rui',
+    studentName: '<script>',
+    roomTitle: 'Quarto "T1"',
+    moveInDate: new Date('2027-02-01T12:00:00Z'),
+    durationMonths: 6,
+    message: 'Olá <b>',
+    link: 'https://agyliza-app.web.app/abrir/?p=%2Frequests%2Fa',
+  });
+  assert.ok(!email.html.includes('<script>'));
+  assert.ok(email.html.includes('&lt;script&gt;'));
+  assert.ok(email.html.includes('1 de fevereiro de 2027'));
+  assert.ok(email.html.includes('6 meses'));
+  assert.ok(!/%[A-Z_]+%/.test(email.html));
+});
+
+test('recusa mostra o motivo; resumo soma as mensagens', () => {
+  const declined = bookingDecision({
+    studentName: 'Ana',
+    landlordName: 'Rui',
+    roomTitle: 'Quarto',
+    moveInDate: new Date(),
+    status: 'declined',
+    declineReason: 'Já arrendado',
+    link: 'https://x.pt',
+  });
+  assert.ok(declined.text.includes('Motivo: «Já arrendado»'));
+
+  const digest = unreadDigest({
+    name: 'Ana',
+    conversations: [
+      { name: 'Rui', roomTitle: 'Quarto A', count: 3 },
+      { name: 'Eva', roomTitle: 'Quarto B', count: 1 },
+    ],
+    link: 'https://x.pt',
+  });
+  assert.equal(digest.subject, 'Tens 4 mensagens por ler');
+  assert.ok(digest.text.includes('em 2 conversas'));
+});

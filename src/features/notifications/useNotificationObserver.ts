@@ -1,41 +1,82 @@
-import * as Notifications from 'expo-notifications';
+import notifee, { EventType } from '@notifee/react-native';
+import {
+  getInitialNotification,
+  getMessaging,
+  onMessage,
+  onNotificationOpenedApp,
+} from '@react-native-firebase/messaging';
 import { type Href, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useNotificationBannerStore } from './banner-store';
+import { notificationHref } from './routes';
+
+type NotificationData = Record<string, unknown> | undefined;
+
+// No iOS o mesmo toque pode chegar pelo RNFirebase e pelo notifee (que trata os
+// toques em notificações remotas): ignora o mesmo destino repetido em 3 s.
+let lastOpened: { href: string; at: number } | null = null;
+function isRepeated(href: string): boolean {
+  const now = Date.now();
+  const repeated = lastOpened?.href === href && now - lastOpened.at < 3000;
+  lastOpened = { href, at: now };
+  return repeated;
+}
 
 /**
  * Com a app aberta, mostra a notificação no `NotificationBanner`.
  *
- * Abre o ecrã certo quando o utilizador toca numa notificação, usando o campo
- * `data.url` do payload. É chamado uma vez no `_layout` raiz.
+ * Abre o ecrã certo quando o utilizador toca numa notificação, com base em
+ * `data.type` e nos ids (`routes.ts`). É chamado uma vez no `_layout` raiz.
  *
  * `enabled` só fica `true` com os ecrãs montados e a sessão completa: se a app
  * estava fechada, o toque fica à espera (os destinos exigem sessão).
  */
 export function useNotificationObserver(enabled: boolean) {
   const router = useRouter();
-  const response = Notifications.useLastNotificationResponse();
+  const [pending, setPending] = useState<string | null>(null);
 
   useEffect(() => {
-    const subscription = Notifications.addNotificationReceivedListener(({ request }) => {
-      const { title, body, data } = request.content;
+    const messaging = getMessaging();
+    const open = (data: NotificationData) => {
+      const href = notificationHref(data);
+      if (href && !isRepeated(href)) setPending(href);
+    };
+
+    // App aberta: o nosso banner em vez do aviso do sistema.
+    const unsubscribeMessage = onMessage(messaging, (message) => {
+      const title = message.notification?.title;
       if (!title) return;
       useNotificationBannerStore.getState().show({
-        id: request.identifier,
+        id: message.messageId ?? String(Date.now()),
         title,
-        body: body ?? undefined,
-        url: typeof data?.url === 'string' ? data.url : undefined,
+        body: message.notification?.body ?? undefined,
+        url: notificationHref(message.data),
       });
     });
-    return () => subscription.remove();
+
+    // Toque com a app em segundo plano (RNFirebase) ou aberta (notifee, iOS).
+    const unsubscribeOpened = onNotificationOpenedApp(messaging, (message) => open(message.data));
+    const unsubscribeNotifee = notifee.onForegroundEvent(({ type, detail }) => {
+      if (type === EventType.PRESS) open(detail.notification?.data);
+    });
+
+    // Toque que abriu a app a partir de fechada.
+    void getInitialNotification(messaging).then((message) => message && open(message.data));
+    void notifee
+      .getInitialNotification()
+      .then((initial) => initial && open(initial.notification.data));
+
+    return () => {
+      unsubscribeMessage();
+      unsubscribeOpened();
+      unsubscribeNotifee();
+    };
   }, []);
 
   useEffect(() => {
-    if (!enabled || !response) return;
-    const url = response.notification.request.content.data?.url;
-    // Limpa antes de navegar, para o mesmo toque não abrir o ecrã outra vez.
-    Notifications.clearLastNotificationResponse();
-    if (typeof url === 'string') router.push(url as Href);
-  }, [enabled, response, router]);
+    if (!enabled || !pending) return;
+    setPending(null);
+    router.push(pending as Href);
+  }, [enabled, pending, router]);
 }

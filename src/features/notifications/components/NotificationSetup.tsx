@@ -12,7 +12,7 @@ import {
   getNotificationPermission,
   requestNotificationPermission,
 } from '../configure';
-import { getExpoPushToken } from '../token';
+import { getPushToken, onPushTokenRefresh } from '../token';
 
 /** Depois de "Agora não" (ou de recusar), só volta a perguntar passado este tempo. */
 const ASK_AGAIN_MS = 7 * 24 * 60 * 60 * 1000;
@@ -30,7 +30,8 @@ async function shouldAsk(uid: string): Promise<boolean> {
  * Pede a permissão de notificações apenas depois do login (perfil completo),
  * com um diálogo explicativo — nunca no arranque.
  *
- * - Permissão já concedida → (re)regista o token em silêncio em cada login.
+ * - Permissão já concedida → (re)regista o token FCM em silêncio em cada login
+ *   e acompanha as trocas de token (`onTokenRefresh`).
  * - Permissão ainda não decidida → mostra o diálogo, no máximo 1 vez por semana.
  * - Permissão negada → não faz nada.
  */
@@ -45,19 +46,26 @@ export function NotificationSetup() {
   useEffect(() => {
     if (!uid || !profileComplete) return;
 
-    const enable = async () => {
-      const ok = await requestNotificationPermission();
-      if (!ok) return;
-      const token = await getExpoPushToken();
+    let cancelled = false;
+    let stopRefresh: (() => void) | undefined;
+
+    // Guarda o token e acompanha as trocas feitas pelo FCM.
+    const register = async () => {
+      const token = await getPushToken();
+      if (cancelled) return;
       if (token) await registerPushToken(uid, token).catch(() => {});
+      stopRefresh?.();
+      stopRefresh = onPushTokenRefresh((next) => {
+        void registerPushToken(uid, next).catch(() => {});
+      });
     };
 
     void (async () => {
       const perm = await getNotificationPermission();
+      if (cancelled) return;
       if (perm === 'granted') {
         await ensureAndroidChannel();
-        const token = await getExpoPushToken();
-        if (token) await registerPushToken(uid, token).catch(() => {});
+        await register();
         return;
       }
       if (perm === 'undetermined' && promptedUidRef.current !== uid) {
@@ -71,9 +79,14 @@ export function NotificationSetup() {
           primaryLabel: 'Ativar notificações',
           secondaryLabel: 'Agora não',
         });
-        if (accepted) await enable();
+        if (accepted && !cancelled && (await requestNotificationPermission())) await register();
       }
     })();
+
+    return () => {
+      cancelled = true;
+      stopRefresh?.();
+    };
   }, [uid, profileComplete]);
 
   return null;

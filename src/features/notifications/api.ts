@@ -1,31 +1,36 @@
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import {
+  arrayRemove,
+  arrayUnion,
+  deleteField,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from './schemas';
 
 /**
- * Regista (ou adiciona) um token de push para o utilizador em
- * `pushTokens/{uid}`. Um utilizador pode ter vários dispositivos.
+ * Regista o token FCM deste dispositivo em `pushTokens/{uid}.fcmTokens` (um
+ * utilizador pode ter vários dispositivos; `arrayUnion` evita duplicados). Só o
+ * dono lê e escreve este documento; o envio é feito pelas Cloud Functions.
+ * Apaga também o campo `tokens` antigo (tokens do Expo Push).
  */
 export async function registerPushToken(uid: string, token: string): Promise<void> {
-  const ref = doc(db, 'pushTokens', uid);
-  const snap = await getDoc(ref);
-  const existing = snap.exists() ? ((snap.data().tokens as string[] | undefined) ?? []) : [];
-  if (existing.includes(token)) return;
-  await setDoc(ref, { tokens: [...existing, token], updatedAt: serverTimestamp() });
+  await setDoc(
+    doc(db, 'pushTokens', uid),
+    { fcmTokens: arrayUnion(token), tokens: deleteField(), updatedAt: serverTimestamp() },
+    { merge: true },
+  );
 }
 
-/** Remove o token de push do utilizador (logout / troca de dispositivo). */
+/** Remove o token deste dispositivo (logout / troca de dispositivo). */
 export async function unregisterPushToken(uid: string, token: string): Promise<void> {
   const ref = doc(db, 'pushTokens', uid);
   const snap = await getDoc(ref);
   if (!snap.exists()) return;
-  const existing = (snap.data().tokens as string[] | undefined) ?? [];
-  const tokens = existing.filter((t) => t !== token);
-  if (tokens.length === 0) {
-    await deleteDoc(ref);
-  } else {
-    await setDoc(ref, { tokens, updatedAt: serverTimestamp() });
-  }
+  await updateDoc(ref, { fcmTokens: arrayRemove(token), updatedAt: serverTimestamp() });
 }
 
 /** Lê as preferências de notificação (users/{uid}.notificationPrefs). */

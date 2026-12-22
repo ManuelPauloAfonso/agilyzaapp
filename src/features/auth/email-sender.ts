@@ -1,51 +1,38 @@
 import { sendEmailVerification, sendPasswordResetEmail, type User } from 'firebase/auth';
+import { httpsCallable } from 'firebase/functions';
 
-import { auth } from '@/lib/firebase';
+import { auth, functions } from '@/lib/firebase';
 
-/** Cloudflare Worker que envia os nossos modelos pelo Resend (pasta `worker/`). */
-const EMAIL_API_URL = process.env.EXPO_PUBLIC_EMAIL_API_URL;
+/**
+ * Os emails de conta saem pelas Cloud Functions (pasta `functions/`), com os
+ * nossos modelos e pela Resend. Se a função falhar ou ainda não estiver
+ * publicada, usa o envio do próprio Firebase.
+ */
 
 const TIMEOUT_MS = 20_000;
 
-/** `true` se o Worker enviou; `false` se é preciso usar o envio do Firebase. */
-async function sendWithWorker(path: string, init: RequestInit): Promise<boolean> {
-  if (!EMAIL_API_URL) return false;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let status: number;
+/** `true` se a função enviou; `false` se é preciso usar o envio do Firebase. */
+async function sendWithFunction(name: string, data?: object): Promise<boolean> {
   try {
-    const response = await fetch(`${EMAIL_API_URL}${path}`, {
-      ...init,
-      method: 'POST',
-      signal: controller.signal,
-    });
-    status = response.status;
-  } catch {
+    await httpsCallable(functions, name, { timeout: TIMEOUT_MS })(data);
+    return true;
+  } catch (error) {
+    // O limite de pedidos não tem alternativa: é mesmo para parar.
+    if ((error as { code?: string }).code === 'functions/resource-exhausted') {
+      throw Object.assign(new Error('Demasiados pedidos'), { code: 'auth/too-many-requests' });
+    }
     return false;
-  } finally {
-    clearTimeout(timer);
   }
-  // O limite de pedidos não tem alternativa: é mesmo para parar.
-  if (status === 429) {
-    throw Object.assign(new Error('Demasiados pedidos'), { code: 'auth/too-many-requests' });
-  }
-  return status === 200;
 }
 
 /** Email com o link para confirmar a conta. */
 export async function sendVerificationLink(user: User): Promise<void> {
-  const headers = { Authorization: `Bearer ${await user.getIdToken()}` };
-  if (await sendWithWorker('/verify', { headers })) return;
+  if (await sendWithFunction('sendVerificationEmail')) return;
   await sendEmailVerification(user);
 }
 
 /** Email com o link para escolher uma palavra-passe nova. */
 export async function sendPasswordResetLink(email: string): Promise<void> {
-  const init = {
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  };
-  if (await sendWithWorker('/reset', init)) return;
+  if (await sendWithFunction('sendPasswordResetEmail', { email })) return;
   await sendPasswordResetEmail(auth, email);
 }

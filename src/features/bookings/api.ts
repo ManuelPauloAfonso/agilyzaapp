@@ -28,6 +28,8 @@ export type CreateBookingStudent = {
   photoURL: string | null;
   studentType: 'national' | 'international';
   country?: string;
+  /** Cidade onde o estudante está (perfil), mostrada ao senhorio. */
+  city?: string;
 };
 
 export type CreateBookingInput = {
@@ -71,6 +73,7 @@ export async function createBooking(
       photoURL: student.photoURL ?? null,
       studentType: student.studentType,
       ...(student.country ? { country: student.country } : {}),
+      ...(student.city ? { city: student.city } : {}),
     },
     moveInDate: Timestamp.fromDate(input.moveInDate),
     durationMonths: input.durationMonths,

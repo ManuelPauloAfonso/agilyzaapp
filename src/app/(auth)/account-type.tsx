@@ -106,6 +106,7 @@ export default function AccountTypeScreen() {
         className="flex-1"
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
         bounces={false}
       >
         <VStack className="gap-6 px-8 pt-8 pb-8">

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
 import { usePreventRemove, useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ChevronLeft } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import {
   type Control,
@@ -165,7 +165,7 @@ function EditBackButton() {
   const router = useRouter();
   return (
     <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-      <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+      <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
     </Pressable>
   );
 }
@@ -355,7 +355,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
         style={{ paddingTop: insets.top + 8 }}
       >
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+          <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
         <Text className="text-typography-600 font-body-medium">Editar perfil</Text>
       </HStack>
@@ -367,6 +367,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
         <ScrollView
           className="flex-1"
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
           pointerEvents={saving ? 'none' : 'auto'}

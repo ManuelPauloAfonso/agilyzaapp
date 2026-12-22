@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import {
-  ArrowLeft,
   Building2,
   Check,
+  ChevronLeft,
   Globe,
   GraduationCap,
   Home,
@@ -114,6 +114,7 @@ export default function RegisterScreen() {
         className="flex-1"
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
         bounces={false}
       >
         <VStack className="gap-6 px-8 pt-2 pb-8">
@@ -122,7 +123,7 @@ export default function RegisterScreen() {
               onPress={step > 1 ? () => setStep((s) => s - 1) : () => router.back()}
               className="-ml-2 p-2"
             >
-              <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+              <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
             </Pressable>
             <Text className="text-typography-500 text-sm">Passo {step} de 3</Text>
           </HStack>
@@ -301,7 +302,7 @@ export default function RegisterScreen() {
                           value={value}
                           onChangeText={onChange}
                           onBlur={onBlur}
-                          placeholder="ex: ola@agyliza.pt"
+                          placeholder="ex: nome@email.pt"
                           autoCapitalize="none"
                           autoCorrect={false}
                           keyboardType="email-address"

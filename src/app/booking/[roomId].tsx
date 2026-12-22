@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  ArrowLeft,
   CalendarCheck,
   CalendarClock,
   CalendarX,
   ChevronDown,
+  ChevronLeft,
   CircleCheck,
   MapPin,
   Send,
@@ -233,7 +233,7 @@ export default function BookingScreen() {
     <Box className="bg-background-0 flex-1">
       <HStack className="items-center gap-2 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+          <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
         <Text className="text-typography-600 font-body-medium">Confirmar reserva</Text>
       </HStack>
@@ -245,6 +245,7 @@ export default function BookingScreen() {
         <ScrollView
           className="flex-1"
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
         >

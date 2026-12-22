@@ -1,5 +1,5 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
-import { Bath, BedDouble, MapPin, MoreVertical } from 'lucide-react-native';
+import { Bath, BedDouble, MapPin, MoreHorizontal } from 'lucide-react-native';
 
 import { AppImage } from '@/components/feedback/AppImage';
 import { Box } from '@/components/ui/box';
@@ -61,8 +61,11 @@ export function RoomCard({
   onMore,
   saved,
   onToggleSave,
+  fullWidth = false,
 }: {
   room: Room;
+  /** Ocupa a largura toda (listas verticais); sem isto, largura do carrossel. */
+  fullWidth?: boolean;
   /** Opcional só na variante `preview` (cartão não clicável). */
   onPress?: () => void;
   /** `preview`: pré-visualização ao publicar (sem toque nem botão de guardar). */
@@ -79,7 +82,7 @@ export function RoomCard({
     <PressableScale
       onPress={onPress}
       disabled={isPreview || !onPress}
-      className={isOwner ? 'w-full' : 'w-72'}
+      className={isOwner || fullWidth ? 'w-full' : 'w-72'}
     >
       <VStack className="gap-4">
         <Box className="bg-background-100 relative h-56 w-full overflow-hidden rounded-2xl">
@@ -94,7 +97,7 @@ export function RoomCard({
               onPress={onMore}
               className="border-outline-200 bg-background-0/80 absolute top-4 right-4 rounded-xl border p-2"
             >
-              <Icon as={MoreVertical} size="md" className="text-typography-700" />
+              <Icon as={MoreHorizontal} size="md" className="text-typography-700" />
             </Pressable>
           ) : null}
         </Box>

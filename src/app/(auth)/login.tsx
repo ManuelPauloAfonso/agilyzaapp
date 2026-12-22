@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Check } from 'lucide-react-native';
+import { Check, ChevronLeft } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -62,6 +62,7 @@ export default function LoginScreen() {
         className="flex-1"
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
         bounces={false}
       >
         <VStack className="items-center gap-10 px-8 pt-2 pb-8">
@@ -72,7 +73,7 @@ export default function LoginScreen() {
               accessibilityLabel="Voltar"
               className="-ml-2 p-2"
             >
-              <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+              <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
             </Pressable>
           </HStack>
 
@@ -105,7 +106,7 @@ export default function LoginScreen() {
                         value={value}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        placeholder="ex: ola@agyliza.pt"
+                        placeholder="ex: nome@email.pt"
                         autoCapitalize="none"
                         autoCorrect={false}
                         keyboardType="email-address"

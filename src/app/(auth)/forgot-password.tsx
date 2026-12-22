@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ChevronLeft } from 'lucide-react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -69,12 +69,13 @@ export default function ForgotPasswordScreen() {
         className="flex-1"
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
         bounces={false}
       >
         <VStack className="gap-6 px-8 pt-2 pb-8">
           <HStack className="w-full items-center gap-2">
             <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-              <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+              <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
             </Pressable>
           </HStack>
 
@@ -102,7 +103,7 @@ export default function ForgotPasswordScreen() {
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    placeholder="ex: ola@agyliza.pt"
+                    placeholder="ex: nome@email.pt"
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="email-address"

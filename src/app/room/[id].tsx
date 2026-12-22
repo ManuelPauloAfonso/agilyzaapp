@@ -1,10 +1,10 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import {
-  ArrowLeft,
   Bath,
   BedDouble,
   Building2,
+  ChevronLeft,
   Cigarette,
   CircleCheck,
   MapPin,
@@ -174,7 +174,7 @@ export default function RoomDetailScreen() {
             style={{ paddingTop: insets.top + 8 }}
           >
             <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-              <Icon as={ArrowLeft} size="md" className="text-typography-0" />
+              <Icon as={ChevronLeft} size="xl" className="text-typography-0" />
             </Pressable>
             <Text className="text-typography-0 font-body-medium flex-1">Detalhe do quarto</Text>
             <FavoriteButton

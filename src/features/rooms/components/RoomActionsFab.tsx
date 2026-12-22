@@ -7,7 +7,7 @@ import {
   Flag,
   Heart,
   MessageCircle,
-  MoreVertical,
+  MoreHorizontal,
   Pencil,
   RotateCcw,
   Share2,
@@ -86,7 +86,7 @@ function FabButton({ open, onPress }: { open: boolean; onPress: () => void }) {
       style={[SHADOW.soft2, styles.fab]}
       className="bg-primary-500 items-center justify-center rounded-2xl"
     >
-      <Icon as={open ? X : MoreVertical} size="md" className="text-typography-0" />
+      <Icon as={open ? X : MoreHorizontal} size="md" className="text-typography-0" />
     </Pressable>
   );
 }

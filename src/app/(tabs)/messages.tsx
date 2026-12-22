@@ -97,7 +97,7 @@ export default function MessagesScreen() {
   });
 
   const header = (
-    <VStack className="gap-4 px-6" style={{ paddingTop: insets.top + 12 }}>
+    <VStack className="gap-4 px-6 pb-2" style={{ paddingTop: insets.top + 12 }}>
       <Text size="2xl" bold className="text-typography-900">
         Mensagens
       </Text>
@@ -180,6 +180,7 @@ export default function MessagesScreen() {
 
   return (
     <Box className="flex-1">
+      {header}
       <FlashList
         data={filtered}
         renderItem={({ item }) => (
@@ -190,7 +191,6 @@ export default function MessagesScreen() {
           />
         )}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={header}
         ItemSeparatorComponent={() => <Box className="bg-background-100 h-px" />}
         ListEmptyComponent={
           <VStack className="items-center gap-2 px-8 pt-12">
@@ -203,6 +203,7 @@ export default function MessagesScreen() {
           </VStack>
         }
         contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 16 }}
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       />
     </Box>

@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, Map as MapIcon, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { ChevronLeft, Map as MapIcon, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -223,7 +223,7 @@ export default function SearchScreen() {
     <Box className="bg-background-0 flex-1">
       <HStack className="items-center gap-3 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+          <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
 
         <Input size="md" className="bg-background-200 h-14 flex-1 rounded-2xl px-4">
@@ -290,13 +290,13 @@ export default function SearchScreen() {
           <FlashList
             data={listData}
             renderItem={({ item, index }) => (
-              <Box className="items-center px-6 pb-6">
+              <Box className="px-6 pb-6">
                 {item ? (
                   <FadeInView index={Math.min(index, 5)}>
-                    <RoomCard room={item} onPress={() => openRoom(item)} />
+                    <RoomCard room={item} onPress={() => openRoom(item)} fullWidth />
                   </FadeInView>
                 ) : (
-                  <RoomCardSkeleton />
+                  <RoomCardSkeleton fullWidth />
                 )}
               </Box>
             )}
@@ -313,6 +313,7 @@ export default function SearchScreen() {
             contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           />
         </>
       )}

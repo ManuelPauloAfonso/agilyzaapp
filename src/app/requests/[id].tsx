@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  ArrowLeft,
   CalendarClock,
   Check,
+  ChevronLeft,
   Clock,
   MapPin,
   MessageCircle,
@@ -24,6 +24,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedBookingActions';
+import { StudentLocation } from '@/features/bookings/components/StudentLocation';
 import { useBooking, useMarkBookingSeen } from '@/features/bookings/hooks';
 import { ensureConversation } from '@/features/conversations/api';
 import { formatPrice } from '@/features/rooms/format';
@@ -57,10 +58,6 @@ function InfoRow({
       </VStack>
     </HStack>
   );
-}
-
-function studentLabel(studentType: 'national' | 'international'): string {
-  return studentType === 'international' ? 'Estudante internacional' : 'Estudante nacional';
 }
 
 export default function RequestDetailScreen() {
@@ -136,7 +133,7 @@ export default function RequestDetailScreen() {
         style={{ paddingTop: insets.top + 8 }}
       >
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
-          <Icon as={ArrowLeft} size="md" className="text-typography-700" />
+          <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
         <Text className="text-typography-600 font-body-medium">Pedido de reserva</Text>
       </HStack>
@@ -189,10 +186,7 @@ export default function RequestDetailScreen() {
                 <Text bold className="text-typography-900">
                   {booking.student.name}
                 </Text>
-                <Text size="sm" className="text-typography-500">
-                  {studentLabel(booking.student.studentType)}
-                  {booking.student.country ? ` · ${booking.student.country}` : ''}
-                </Text>
+                <StudentLocation booking={booking} />
               </VStack>
             </HStack>
           </SectionCard>

@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { ArrowLeft, Map as MapIcon, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -245,6 +245,19 @@ export default function SearchScreen() {
             </InputSlot>
           ) : null}
         </Input>
+
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: '/map',
+              params: { ...filtersToParams(appliedFilters), q: debouncedQuery.trim() || undefined },
+            })
+          }
+          accessibilityLabel="Ver no mapa"
+          className="bg-background-200 items-center justify-center rounded-2xl p-5"
+        >
+          <Icon as={MapIcon} size={20} className="text-typography-700" />
+        </Pressable>
 
         <Box className="relative">
           <Pressable

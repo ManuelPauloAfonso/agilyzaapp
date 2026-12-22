@@ -114,6 +114,7 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="room/[id]" />
             <Stack.Screen name="search" />
+            <Stack.Screen name="map" />
           </Stack.Protected>
 
           {/* Links dos emails do Firebase (confirmar email, repor palavra-passe):

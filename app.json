@@ -38,7 +38,8 @@
       },
       "entitlements": {
         "aps-environment": "production"
-      }
+      },
+      "deploymentTarget": "17.0"
     },
     "android": {
       "adaptiveIcon": {
@@ -117,6 +118,25 @@
             "useFrameworks": "dynamic"
           }
         }
+      ],
+      "expo-maps",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.pt.agyliza.app",
+          "widgets": [
+            {
+              "name": "AgilyzaResumo",
+              "displayName": "Agilyza",
+              "description": "Pedidos e mensagens por ler.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "./src/features/widget/AgilyzaWidget.tsx"
+              },
+              "android": null
+            }
+          ]
+        }
       ]
     ],
     "experiments": {
@@ -135,7 +155,7 @@
     },
     "owner": "agyliza",
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/87ce3469-d190-4ca7-a0f0-5fc741dc369c"

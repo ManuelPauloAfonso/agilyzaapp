@@ -37,6 +37,7 @@ import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
 import { PhotoGallery } from '@/features/rooms/components/PhotoGallery';
 import { FAB_SIZE, RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
+import { RoomAreaMap } from '@/features/rooms/components/RoomAreaMap';
 import {
   bathroomLabel,
   floorLabel,
@@ -45,6 +46,7 @@ import {
   roomTypeLabels,
 } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
+import { hasMapLocation } from '@/features/rooms/map';
 import { durations } from '@/theme/motion';
 
 function SpecChip({ icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
@@ -203,6 +205,13 @@ export default function RoomDetailScreen() {
               {room.area.includes(room.city) ? room.area : `${room.area}, ${room.city}`}
             </Text>
           </HStack>
+
+          {hasMapLocation(room) ? (
+            <RoomAreaMap
+              room={room}
+              onPress={() => router.push({ pathname: '/map', params: { focus: room.id } })}
+            />
+          ) : null}
 
           <HStack space="sm" className="flex-wrap">
             <SpecChip icon={Sofa}>{room.furnished ? 'Mobilado' : 'Não mobilado'}</SpecChip>

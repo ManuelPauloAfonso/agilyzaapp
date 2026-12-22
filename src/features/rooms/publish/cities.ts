@@ -38,3 +38,14 @@ export function cityCenter(city: string): { lat: number; lng: number } {
 export function roundCoordinate(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
+
+/**
+ * A localização é o centro de uma cidade (o quarto foi publicado sem GPS)?
+ * Os centros têm 4 casas decimais e as posições do GPS são arredondadas a 3
+ * (`roundCoordinate`), por isso não se confundem.
+ */
+export function isCityCenter(location: { lat: number; lng: number }): boolean {
+  return [...Object.values(CITY_CENTERS), FALLBACK].some(
+    (c) => c.lat === location.lat && c.lng === location.lng,
+  );
+}

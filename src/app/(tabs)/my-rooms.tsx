@@ -1,4 +1,3 @@
-import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import {

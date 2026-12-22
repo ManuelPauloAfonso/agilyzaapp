@@ -25,6 +25,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
+import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedBookingActions';
 import {
   useDecideBooking,
   useMarkBookingSeen,
@@ -32,7 +33,6 @@ import {
 } from '@/features/bookings/hooks';
 import type { Booking } from '@/features/bookings/schemas';
 import { ensureConversation } from '@/features/conversations/api';
-import { useUpdateRoomStatus } from '@/features/rooms/hooks';
 import { useMyProfile } from '@/features/users/hooks';
 import { SHADOW } from '@/lib/shadows';
 
@@ -128,6 +128,8 @@ function RequestCard({
         </HStack>
       ) : null}
 
+      {booking.status === 'accepted' ? <AcceptedBookingActions booking={booking} /> : null}
+
       <Button onPress={onMessage} action="secondary" variant="outline" className="h-12 rounded-2xl">
         <HStack className="items-center gap-2">
           <Icon as={MessageCircle} size="sm" className="text-typography-500" />
@@ -144,7 +146,6 @@ export default function RequestsScreen() {
   const toast = useFeedbackToast();
   const { data: bookings, isPending, isError, refetch } = useReceivedRequests();
   const decideBooking = useDecideBooking();
-  const updateRoomStatus = useUpdateRoomStatus();
   const { mutate: markSeen } = useMarkBookingSeen();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
@@ -196,34 +197,17 @@ export default function RequestsScreen() {
     }
   };
 
-  const markRented = (booking: Booking) => {
-    updateRoomStatus.mutate(
-      { roomId: booking.roomId, status: 'rented' },
-      {
-        onSuccess: () => toast.success('Quarto marcado como arrendado'),
-        onError: (error) =>
-          void dialog.fromError(error, {
-            title: 'Não foi possível atualizar o quarto',
-            onRetry: () => markRented(booking),
-          }),
-      },
-    );
-  };
-
   const accept = (booking: Booking) => {
     decideBooking.mutate(
       { booking, status: 'accepted' },
       {
-        onSuccess: async () => {
-          const rent = await dialog.success({
+        onSuccess: () => {
+          void dialog.success({
             icon: CalendarCheck,
             title: 'Pedido aceite',
             message:
-              'O estudante foi notificado na conversa. Marcar quarto como arrendado? Deixa de aparecer na pesquisa para outros estudantes.',
-            primaryLabel: 'Marcar como arrendado',
-            secondaryLabel: 'Agora não',
+              'O estudante foi avisado. Pode aceitar outros pedidos e, quando decidir, reservar as datas ou marcar o quarto como arrendado no separador "Aceites".',
           });
-          if (rent) markRented(booking);
         },
         onError: (error) =>
           void dialog.fromError(error, {

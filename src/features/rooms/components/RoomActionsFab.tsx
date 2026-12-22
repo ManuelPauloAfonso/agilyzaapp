@@ -32,6 +32,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
+import { useMyActiveBooking } from '@/features/bookings/hooks';
 import { useStartConversation } from '@/features/conversations/hooks';
 import { useSaveRoom } from '@/features/favorites/hooks';
 import { appUrl } from '@/features/linking/resolve';
@@ -219,6 +220,11 @@ export function RoomActionsFab({ room }: { room: Room }) {
       },
     );
 
+  // Um pedido de cada vez por quarto: com um pendente ou aceite, só o pode ver
+  // (e cancelar em "As minhas reservas").
+  const { booking: activeBooking } = useMyActiveBooking(isOwnRoom ? undefined : room.id);
+  const viewMyBooking = () => router.push('/my-bookings');
+
   const book = () =>
     requireAuth(
       { pathname: '/booking/[roomId]', params: { roomId: room.id } },
@@ -320,7 +326,15 @@ export function RoomActionsFab({ room }: { room: Room }) {
       ];
     }
     return [
-      { key: 'book', label: 'Pedir reserva', icon: CalendarCheck, tone: 'primary', run: book },
+      activeBooking
+        ? {
+            key: 'book',
+            label: 'Ver o meu pedido',
+            icon: CalendarCheck,
+            tone: 'primary',
+            run: viewMyBooking,
+          }
+        : { key: 'book', label: 'Pedir reserva', icon: CalendarCheck, tone: 'primary', run: book },
       { key: 'contact', label: 'Contactar senhorio', icon: MessageCircle, run: contact },
       {
         key: 'save',

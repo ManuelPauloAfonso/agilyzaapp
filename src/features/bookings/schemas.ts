@@ -70,5 +70,7 @@ export const bookingSchema = z.object({
   seenByLandlord: z.boolean().catch(false),
   seenByStudent: z.boolean().catch(true),
   declineReason: z.string().optional(),
+  /** O senhorio reservou estas datas (pedido aceite). Bloqueia-as para outros pedidos. */
+  reserved: z.boolean().catch(false),
 });
 export type Booking = z.infer<typeof bookingSchema>;

@@ -59,6 +59,11 @@ export const roomSchema = z.object({
   photos: z.array(roomPhotoSchema).catch([]),
   rules: z.array(roomRuleSchema).catch([]),
   status: z.enum(['available', 'rented', 'paused']),
+  /**
+   * Datas já reservadas (pedidos aceites que o senhorio reservou). Mantido pela
+   * Cloud Function `onBookingWritten`; sem dados dos estudantes.
+   */
+  reservedPeriods: z.array(z.object({ start: date, end: date })).catch([]),
   createdAt: date,
 });
 export type Room = z.infer<typeof roomSchema>;

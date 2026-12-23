@@ -16,6 +16,9 @@ type AuthStore = {
   /** Registo com email a decorrer: a sessão já existe mas o perfil ainda não. */
   registering: boolean;
   setRegistering: (registering: boolean) => void;
+  /** Último email de confirmação enviado (espera antes de reenviar). */
+  verificationSent: { uid: string; at: number } | null;
+  setVerificationSent: (sent: { uid: string; at: number }) => void;
 };
 
 /**
@@ -28,4 +31,6 @@ export const useAuthStore = create<AuthStore>((set) => ({
   clearPendingAction: () => set({ pendingAction: null }),
   registering: false,
   setRegistering: (registering) => set({ registering }),
+  verificationSent: null,
+  setVerificationSent: (verificationSent) => set({ verificationSent }),
 }));

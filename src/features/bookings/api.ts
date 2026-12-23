@@ -54,7 +54,7 @@ export async function createBooking(
   if (existing.exists()) {
     const status = existing.data().status;
     if (status === 'pending' || status === 'accepted') {
-      throw new Error('Já tem um pedido para este quarto');
+      throw new Error('Já enviou o perfil para este quarto');
     }
   }
 

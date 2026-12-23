@@ -1,4 +1,9 @@
-import { GoogleAuthProvider, reauthenticateWithCredential, signInWithPopup } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  reauthenticateWithCredential,
+  signInWithPopup,
+  type User,
+} from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
 export async function signInWithGoogle() {
@@ -9,6 +14,11 @@ export async function signInWithGoogle() {
 
 export async function signOutFromGoogle() {
   // Na web, o popup não mantém uma sessão Google separada — nada a fazer.
+}
+
+/** Só no telemóvel (ver `google-signin.ts`). */
+export async function confirmEmailWithGoogle(_user: User): Promise<boolean> {
+  throw new Error('Confirme com a Google na app do telemóvel');
 }
 
 /** Reautentica o utilizador atual com a conta Google (para apagar a conta). */

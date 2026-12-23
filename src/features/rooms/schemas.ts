@@ -9,9 +9,8 @@ export type RoomType = z.infer<typeof roomTypeSchema>;
 export const ownerTypeSchema = z.enum(['individual', 'property_manager']);
 export type OwnerType = z.infer<typeof ownerTypeSchema>;
 
-/** Regras da casa que o senhorio pode permitir. */
-export const roomRuleSchema = z.enum(['smoking', 'pets', 'visits']);
-export type RoomRule = z.infer<typeof roomRuleSchema>;
+/** Regra da casa: chave predefinida ou texto do senhorio (ver `rules.ts`). */
+export const roomRuleSchema = z.string().min(1);
 
 const approxLocationSchema = z.object({
   lat: z.number(),

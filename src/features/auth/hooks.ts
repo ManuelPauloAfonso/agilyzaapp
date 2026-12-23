@@ -1,13 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   createUserWithEmailAndPassword,
-  onAuthStateChanged,
   signInWithEmailAndPassword,
   type User,
   updateProfile,
 } from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { useSyncExternalStore } from 'react';
 import { unregisterPushToken } from '@/features/notifications/api';
 import { getCurrentPushToken } from '@/features/notifications/token';
 import { withoutUndefined } from '@/features/users/api';
@@ -15,45 +13,12 @@ import { userKeys } from '@/features/users/queries';
 import type { UserProfileInput } from '@/features/users/schemas';
 import { auth, db } from '@/lib/firebase';
 import { sendPasswordResetLink } from './email-sender';
-import { promptEmailVerification, sendFirstVerificationEmail } from './email-verification';
+import { sendConfirmationEmail } from './email-verification';
 import { signInWithGoogle, signOutFromGoogle } from './google-signin';
 import type { LoginInput, RegisterInput } from './schemas';
 import { useAuthStore } from './store';
 
-// ---------------------------------------------------------------------------
-// Sessão real (onAuthStateChanged) via useSyncExternalStore.
-// ---------------------------------------------------------------------------
-
-type AuthSnapshot = { user: User | null; loading: boolean };
-
-// Snapshot de servidor estável (SSR): o `useSyncExternalStore` exige que o
-// `getServerSnapshot` devolva sempre a mesma referência (senão entra em loop).
-const SERVER_SNAPSHOT: AuthSnapshot = { user: null, loading: true };
-
-let snapshot: AuthSnapshot = { user: auth.currentUser, loading: true };
-const listeners = new Set<() => void>();
-
-onAuthStateChanged(auth, (user) => {
-  snapshot = { user, loading: false };
-  listeners.forEach((listener) => {
-    listener();
-  });
-});
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function useAuthUser() {
-  return useSyncExternalStore(
-    subscribe,
-    () => snapshot,
-    () => SERVER_SNAPSHOT,
-  );
-}
+export { useAuthUser } from './session';
 
 // ---------------------------------------------------------------------------
 // Login / registo / recuperação de palavra-passe.
@@ -65,8 +30,6 @@ export function useLogin() {
       const cred = await signInWithEmailAndPassword(auth, input.email, input.password);
       return cred.user;
     },
-    // No hook (não no ecrã): o modal de login fecha logo a seguir.
-    onSuccess: (user) => void promptEmailVerification(user),
   });
 }
 
@@ -92,7 +55,7 @@ export function useRegister() {
           // terminar, para seguir direto para a app.
           await queryClient.invalidateQueries({ queryKey: userKeys.all });
           // Também quando o perfil falha: a conta existe e precisa do link.
-          void sendFirstVerificationEmail(cred.user);
+          void sendConfirmationEmail(cred.user);
         }
         return cred.user;
       } finally {

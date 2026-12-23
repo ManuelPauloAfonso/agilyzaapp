@@ -36,10 +36,10 @@ async function shouldAsk(uid: string): Promise<boolean> {
  * - Permissão negada → não faz nada.
  */
 export function NotificationSetup() {
-  const { user } = useAuthUser();
+  const { user, emailPending } = useAuthUser();
   const { data: profile } = useMyProfile();
   const uid = user?.uid;
-  const profileComplete = !!uid && profile?.onboardingCompleted === true;
+  const profileComplete = !!uid && !emailPending && profile?.onboardingCompleted === true;
 
   const promptedUidRef = useRef<string | null>(null);
 
@@ -73,9 +73,9 @@ export function NotificationSetup() {
         if (!(await shouldAsk(uid))) return;
         const accepted = await dialog.info({
           icon: BellRing,
-          title: 'Receba avisos de mensagens e pedidos',
+          title: 'Receba avisos de mensagens e perfis',
           message:
-            'Ative as notificações para saber quando recebe mensagens novas ou quando há novidades nos seus pedidos e reservas.',
+            'Ative as notificações para saber quando recebe mensagens novas ou quando há novidades nos perfis enviados e recebidos.',
           primaryLabel: 'Ativar notificações',
           secondaryLabel: 'Agora não',
         });

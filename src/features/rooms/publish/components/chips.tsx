@@ -46,16 +46,12 @@ export function ChoiceChips<T extends string>({
 export function MultiChips<T extends string>({
   options,
   values,
-  onChange,
+  onToggle,
 }: {
   options: ChipOption<T>[];
   values: T[];
-  onChange: (values: T[]) => void;
+  onToggle: (value: T) => void;
 }) {
-  const toggle = (key: T) => {
-    onChange(values.includes(key) ? values.filter((v) => v !== key) : [...values, key]);
-  };
-
   return (
     <HStack className="flex-wrap gap-2">
       {options.map((option) => {
@@ -63,7 +59,9 @@ export function MultiChips<T extends string>({
         return (
           <Pressable
             key={option.key}
-            onPress={() => toggle(option.key)}
+            onPress={() => onToggle(option.key)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: active }}
             className={cn(
               'rounded-2xl border px-4 py-3',
               active ? 'border-primary-500 bg-primary-50' : 'border-outline-200 bg-background-0',

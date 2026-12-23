@@ -11,7 +11,7 @@ service cloud.firestore {
     }
 
     // Email confirmado. Só se exige a quem entra com palavra-passe: a Google e a
-    // Apple já confirmam o email (ver `ensureEmailVerified` na app).
+    // Apple já confirmam o email (ver `needsEmailConfirmation` na app).
     function hasVerifiedEmail() {
       return request.auth.token.get('email_verified', false) == true
         || request.auth.token.firebase.sign_in_provider != 'password';
@@ -90,6 +90,10 @@ service cloud.firestore {
       allow read: if resource.data.status == 'available'
         || (isSignedIn() && resource.data.ownerId == request.auth.uid);
 
+      // O estudante aceite continua a poder abrir o quarto, já arrendado.
+      allow get: if isSignedIn()
+        && get(/databases/$(database)/documents/bookings/$(roomId + '_' + request.auth.uid)).data.status == 'accepted';
+
       // Criar: apenas o dono, que tem de ser senhorio e ter o email confirmado.
       allow create: if isSignedIn()
         && request.resource.data.ownerId == request.auth.uid
@@ -163,6 +167,10 @@ service cloud.firestore {
         && d.seenByLandlord == false
         && d.seenByStudent == true
         && d.moveInDate is timestamp
+        // Estadias de 6 a 12 meses.
+        && d.durationMonths is int
+        && d.durationMonths >= 6
+        && d.durationMonths <= 12
         && (!('message' in d) || (d.message is string && d.message.size() <= 500))
         && !('declineReason' in d)
         && !('reserved' in d)
@@ -267,6 +275,7 @@ service cloud.firestore {
       // senhorio (dono) inicia a conversa via o pedido de reserva. O ownerId tem
       // de ser sempre o dono real do quarto.
       allow create: if isSignedIn()
+        && hasVerifiedEmail()
         && request.resource.data.roomId is string
         && request.resource.data.ownerId
           == get(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.ownerId
@@ -294,6 +303,7 @@ service cloud.firestore {
         allow read: if isSignedIn() && isMember(conversationId);
 
         allow create: if isSignedIn()
+          && hasVerifiedEmail()
           && request.resource.data.text is string
           && request.resource.data.text.size() >= 1
           && request.resource.data.text.size() <= 1000
@@ -373,6 +383,7 @@ service cloud.firestore {
       match /favorites/{favoriteId} {
         allow read, delete: if isOwner(uid);
         allow create: if isOwner(uid)
+          && hasVerifiedEmail()
           && request.resource.data.roomId is string
           && request.resource.data.roomId == favoriteId
           && request.resource.data.createdAt is timestamp;

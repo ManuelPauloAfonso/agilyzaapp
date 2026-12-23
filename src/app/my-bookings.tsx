@@ -106,7 +106,7 @@ function BookingCard({
       {isActiveBooking(booking) && onCancel ? (
         <Pressable onPress={onCancel} className="items-end py-1">
           <Text size="sm" className="text-error-600 font-body-medium">
-            Cancelar pedido
+            Cancelar envio
           </Text>
         </Pressable>
       ) : null}
@@ -152,18 +152,18 @@ export default function MyBookingsScreen() {
   const handleCancel = async (booking: Booking) => {
     const r = await dialog.confirm({
       icon: CalendarX,
-      title: 'Cancelar pedido?',
+      title: 'Cancelar envio?',
       message:
         booking.status === 'accepted'
-          ? 'O senhorio já aceitou este pedido e será avisado. Depois pode pedir este quarto para outra data.'
-          : 'Depois pode pedir este quarto para outra data.',
-      confirmLabel: 'Cancelar pedido',
+          ? 'O senhorio já aceitou o seu perfil e será avisado de que desistiu.'
+          : 'O senhorio deixa de contar consigo. Depois pode enviar o perfil de novo, com outra data.',
+      confirmLabel: 'Cancelar envio',
       destructive: true,
     });
     if (!r.ok) return;
     cancelBooking.mutate(booking.id, {
       onSuccess: () => {
-        toast.success('Pedido cancelado');
+        toast.success('Envio cancelado');
       },
       onError: (error) => {
         void dialog.fromError(error, { title: 'Não foi possível cancelar' });
@@ -208,7 +208,7 @@ export default function MyBookingsScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">As minhas reservas</Text>
+        <Text className="text-typography-600 font-body-medium">Perfis enviados</Text>
       </HStack>
 
       {isPending ? (
@@ -235,10 +235,10 @@ export default function MyBookingsScreen() {
             <Icon as={CalendarCheck} size="xl" className="text-primary-600" />
           </Box>
           <Text bold size="lg" className="text-typography-900 text-center">
-            Ainda não fez pedidos
+            Ainda não enviou o perfil
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Explore os quartos disponíveis e envie o seu primeiro pedido.
+            Explore os quartos disponíveis e envie o seu perfil ao senhorio.
           </Text>
           <Button onPress={() => router.replace('/')} className="mt-2 h-12 rounded-2xl px-6">
             <ButtonText>Procurar quartos</ButtonText>
@@ -264,7 +264,7 @@ export default function MyBookingsScreen() {
                 Sem resultados
               </Text>
               <Text size="sm" className="text-typography-500 text-center">
-                Não há pedidos que correspondam à pesquisa.
+                Não há envios que correspondam à pesquisa.
               </Text>
             </VStack>
           }

@@ -74,7 +74,7 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
     const r = await dialog.confirm({
       icon: LogOut,
       title: 'Terminar sessão?',
-      message: 'Para ver mensagens e reservas, terá de voltar a entrar.',
+      message: 'Para ver mensagens e perfis enviados, terá de voltar a entrar.',
       confirmLabel: 'Terminar sessão',
       destructive: true,
     });
@@ -102,12 +102,12 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
     if (accountType === 'landlord') {
       items.push(
         { key: 'my-rooms', label: 'Os meus quartos', icon: Building2, run: go('/my-rooms') },
-        { key: 'requests', label: 'Pedidos recebidos', icon: Inbox, run: go('/requests') },
+        { key: 'requests', label: 'Perfis recebidos', icon: Inbox, run: go('/requests') },
       );
     }
     if (accountType === 'student') {
       items.push(
-        { key: 'bookings', label: 'As minhas reservas', icon: FileText, run: go('/my-bookings') },
+        { key: 'bookings', label: 'Perfis enviados', icon: FileText, run: go('/my-bookings') },
         { key: 'saved', label: 'Guardados', icon: Bookmark, run: go('/saved') },
       );
     }

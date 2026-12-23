@@ -11,7 +11,7 @@ import { bookingPeriod, conflictingPeriod, type Period } from './periods';
  */
 
 export const DATES_TAKEN_REASON =
-  'Estas datas já estão reservadas. Pode fazer um novo pedido para outra data.';
+  'Estas datas já estão reservadas. Pode enviar o perfil para outra data.';
 
 type BookingDates = { moveInDate?: Timestamp; durationMonths?: number };
 

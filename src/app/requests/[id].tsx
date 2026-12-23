@@ -13,6 +13,7 @@ import {
 import { useEffect } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { dialog } from '@/components/dialog';
 import { AppImage } from '@/components/feedback/AppImage';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { Box } from '@/components/ui/box';
@@ -24,41 +25,13 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedBookingActions';
+import { InfoRow, SectionCard } from '@/features/bookings/components/InfoCard';
+import { StudentDetails } from '@/features/bookings/components/StudentDetails';
 import { StudentLocation } from '@/features/bookings/components/StudentLocation';
-import { useBooking, useMarkBookingSeen } from '@/features/bookings/hooks';
+import { useBooking, useMarkBookingSeen, useStudentProfile } from '@/features/bookings/hooks';
 import { ensureConversation } from '@/features/conversations/api';
 import { formatPrice } from '@/features/rooms/format';
 import { useMyProfile } from '@/features/users/hooks';
-
-function SectionCard({ children }: { children: React.ReactNode }) {
-  return (
-    <VStack className="border-outline-100 bg-background-0 gap-3 rounded-2xl border p-4">
-      {children}
-    </VStack>
-  );
-}
-
-function InfoRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-}) {
-  return (
-    <HStack className="items-center gap-3">
-      <Icon as={icon} size="md" className="text-typography-400" />
-      <VStack className="flex-1 gap-0.5">
-        <Text size="xs" className="text-typography-400">
-          {label}
-        </Text>
-        <Text className="text-typography-700">{value}</Text>
-      </VStack>
-    </HStack>
-  );
-}
 
 export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -68,6 +41,7 @@ export default function RequestDetailScreen() {
   const { mutate: markSeen } = useMarkBookingSeen();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
+  const { data: studentProfile } = useStudentProfile(booking?.studentId);
 
   // Marca o pedido como visto quando o senhorio o abre.
   useEffect(() => {
@@ -78,21 +52,28 @@ export default function RequestDetailScreen() {
 
   const handleMessage = async () => {
     if (!booking || !user) return;
-    const conversationId = await ensureConversation({
-      roomId: booking.roomId,
-      room: booking.room,
-      owner: {
-        uid: booking.landlordId,
-        name: profile?.name ?? 'Senhorio',
-        photoURL: profile?.photoURL ?? null,
-      },
-      tenant: {
-        uid: booking.studentId,
-        name: booking.student.name,
-        photoURL: booking.student.photoURL ?? null,
-      },
-    });
-    router.push(`/conversations/${conversationId}`);
+    try {
+      const conversationId = await ensureConversation({
+        roomId: booking.roomId,
+        room: booking.room,
+        owner: {
+          uid: booking.landlordId,
+          name: profile?.name ?? 'Senhorio',
+          photoURL: profile?.photoURL ?? null,
+        },
+        tenant: {
+          uid: booking.studentId,
+          name: booking.student.name,
+          photoURL: booking.student.photoURL ?? null,
+        },
+      });
+      router.push(`/conversations/${conversationId}`);
+    } catch (error) {
+      void dialog.fromError(error, {
+        title: 'Não foi possível abrir a conversa',
+        onRetry: () => void handleMessage(),
+      });
+    }
   };
 
   if (isPending) {
@@ -112,7 +93,7 @@ export default function RequestDetailScreen() {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
         <Text bold size="lg" className="text-typography-900">
-          Pedido não encontrado
+          Perfil não encontrado
         </Text>
         <Pressable
           onPress={() => router.back()}
@@ -126,6 +107,8 @@ export default function RequestDetailScreen() {
     );
   }
 
+  const pending = booking.status === 'pending';
+
   return (
     <Box className="bg-background-0 flex-1">
       <HStack
@@ -135,7 +118,7 @@ export default function RequestDetailScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">Pedido de reserva</Text>
+        <Text className="text-typography-600 font-body-medium">Perfil recebido</Text>
       </HStack>
 
       <ScrollView
@@ -189,12 +172,13 @@ export default function RequestDetailScreen() {
                 <StudentLocation booking={booking} />
               </VStack>
             </HStack>
+            <StudentDetails profile={studentProfile} />
           </SectionCard>
 
-          {/* Pedido */}
+          {/* Estadia */}
           <SectionCard>
             <Text size="sm" className="text-typography-400">
-              Pedido
+              Estadia pretendida
             </Text>
             <InfoRow
               icon={CalendarClock}
@@ -209,7 +193,7 @@ export default function RequestDetailScreen() {
             <InfoRow icon={Phone} label="Telemóvel" value={booking.phone} />
             <InfoRow
               icon={CalendarClock}
-              label="Data do pedido"
+              label="Perfil enviado a"
               value={booking.createdAt.toLocaleDateString('pt-PT')}
             />
           </SectionCard>
@@ -244,7 +228,7 @@ export default function RequestDetailScreen() {
             </SectionCard>
           ) : null}
 
-          {/* Pedido aceite: reservar as datas e/ou marcar o quarto como arrendado. */}
+          {/* Perfil aceite: voltar a abrir o quarto. */}
           {booking.status === 'accepted' && booking.landlordId === user?.uid ? (
             <AcceptedBookingActions booking={booking} />
           ) : null}
@@ -258,13 +242,17 @@ export default function RequestDetailScreen() {
       >
         <Button
           onPress={handleMessage}
-          action="secondary"
-          variant="outline"
+          action={pending ? 'primary' : 'secondary'}
+          variant={pending ? 'solid' : 'outline'}
           className="h-14 rounded-2xl"
         >
           <HStack className="items-center gap-2">
-            <Icon as={MessageCircle} size="sm" className="text-typography-500" />
-            <ButtonText>Conversar</ButtonText>
+            <Icon
+              as={MessageCircle}
+              size="sm"
+              className={pending ? 'text-typography-0' : 'text-typography-500'}
+            />
+            <ButtonText>{pending ? 'Combinar visita' : 'Conversar'}</ButtonText>
           </HStack>
         </Button>
       </Box>

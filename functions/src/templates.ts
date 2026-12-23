@@ -92,7 +92,7 @@ const truncate = (value: string, max: number) =>
   value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 
 const BOOKINGS_FOOTNOTE =
-  'Recebes este email porque tens as notificações de reservas ligadas. Podes desligá-las no Perfil, em Notificações.';
+  'Recebes este email porque tens as notificações de perfis ligadas. Podes desligá-las no Perfil, em Notificações.';
 const MESSAGES_FOOTNOTE =
   'Recebes este email porque tens as notificações de mensagens ligadas. Podes desligá-las no Perfil, em Notificações.';
 
@@ -156,30 +156,30 @@ export type NewBookingInput = {
   link: string;
 };
 
-/** Para o senhorio: um estudante pediu para reservar um quarto. */
+/** Para o senhorio: um estudante enviou o perfil para um quarto. */
 export function newBookingRequest(input: NewBookingInput): Email {
   const when = `Entrada a ${formatDate(input.moveInDate)}, por ${months(input.durationMonths)}.`;
   const message = input.message?.trim() ? truncate(input.message.trim(), 300) : '';
   return {
-    subject: `Novo pedido de reserva: ${input.roomTitle}`,
+    subject: `Novo perfil recebido: ${input.roomTitle}`,
     html: renderLayout({
       icon: '&#127968;',
-      title: 'Novo pedido de reserva',
+      title: 'Novo perfil recebido',
       paragraphs: [
         greeting(input.landlordName),
-        `${strong(input.studentName)} quer reservar o teu quarto ${strong(input.roomTitle)}. ${escapeHtml(when)}`,
+        `${strong(input.studentName)} enviou-te o perfil para o quarto ${strong(input.roomTitle)}. ${escapeHtml(when)}`,
         ...(message ? [`«${escapeHtml(message)}»`] : []),
-        'Abre o pedido para o aceitares ou recusares.',
+        'Vê o perfil e, se te interessar, manda mensagem para combinarem uma visita.',
       ],
-      button: 'Ver pedido',
+      button: 'Ver perfil',
       link: input.link,
       footnote: BOOKINGS_FOOTNOTE,
     }),
     text: plain([
       greetingText(input.landlordName),
-      `${input.studentName} quer reservar o teu quarto ${input.roomTitle}. ${when}`,
+      `${input.studentName} enviou-te o perfil para o quarto ${input.roomTitle}. ${when}`,
       message && `«${message}»`,
-      `Abre o pedido para o aceitares ou recusares:\n${input.link}`,
+      `Vê o perfil e, se te interessar, manda mensagem para combinarem uma visita:\n${input.link}`,
       BOOKINGS_FOOTNOTE,
     ]),
   };
@@ -195,22 +195,22 @@ export type BookingDecisionInput = {
   link: string;
 };
 
-/** Para o estudante: o senhorio aceitou ou recusou o pedido. */
+/** Para o estudante: o senhorio aceitou ou recusou o perfil. */
 export function bookingDecision(input: BookingDecisionInput): Email {
   const who = input.landlordName || 'O senhorio';
   if (input.status === 'accepted') {
-    const intro = `aceitou o teu pedido para o quarto ${input.roomTitle}, com entrada a ${formatDate(input.moveInDate)}.`;
+    const intro = `aceitou o teu perfil para o quarto ${input.roomTitle}, com entrada a ${formatDate(input.moveInDate)}.`;
     return {
-      subject: 'O teu pedido de reserva foi aceite',
+      subject: 'O teu perfil foi aceite',
       html: renderLayout({
         icon: '&#127881;',
-        title: 'Pedido aceite',
+        title: 'Perfil aceite',
         paragraphs: [
           greeting(input.studentName),
-          `${strong(who)} aceitou o teu pedido para o quarto ${strong(input.roomTitle)}, com entrada a ${escapeHtml(formatDate(input.moveInDate))}.`,
+          `${strong(who)} aceitou o teu perfil para o quarto ${strong(input.roomTitle)}, com entrada a ${escapeHtml(formatDate(input.moveInDate))}.`,
           'Fala com o senhorio pelas mensagens da app para combinarem os próximos passos.',
         ],
-        button: 'Ver as minhas reservas',
+        button: 'Ver perfis enviados',
         link: input.link,
         footnote: BOOKINGS_FOOTNOTE,
       }),
@@ -225,13 +225,13 @@ export function bookingDecision(input: BookingDecisionInput): Email {
 
   const reason = input.declineReason?.trim() ? truncate(input.declineReason.trim(), 300) : '';
   return {
-    subject: 'O teu pedido de reserva não foi aceite',
+    subject: 'O teu perfil não foi aceite',
     html: renderLayout({
       icon: '&#128269;',
-      title: 'Pedido recusado',
+      title: 'Perfil recusado',
       paragraphs: [
         greeting(input.studentName),
-        `O pedido para o quarto ${strong(input.roomTitle)} não foi aceite.${reason ? ` Motivo: «${escapeHtml(reason)}»` : ''}`,
+        `O teu perfil para o quarto ${strong(input.roomTitle)} não foi aceite.${reason ? ` Motivo: «${escapeHtml(reason)}»` : ''}`,
         'Há mais quartos à tua espera na Agilyza.',
       ],
       button: 'Procurar quartos',
@@ -240,7 +240,7 @@ export function bookingDecision(input: BookingDecisionInput): Email {
     }),
     text: plain([
       greetingText(input.studentName),
-      `O pedido para o quarto ${input.roomTitle} não foi aceite.${reason ? ` Motivo: «${reason}»` : ''}`,
+      `O teu perfil para o quarto ${input.roomTitle} não foi aceite.${reason ? ` Motivo: «${reason}»` : ''}`,
       `Há mais quartos à tua espera na Agilyza:\n${input.link}`,
       BOOKINGS_FOOTNOTE,
     ]),

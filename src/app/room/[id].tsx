@@ -6,10 +6,15 @@ import {
   Building2,
   ChevronLeft,
   Cigarette,
+  CigaretteOff,
   CircleCheck,
   MapPin,
+  Moon,
+  PartyPopper,
   PawPrint,
+  ScrollText,
   Sofa,
+  Sparkles,
   Users,
 } from 'lucide-react-native';
 import type React from 'react';
@@ -38,22 +43,30 @@ import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
 import { PhotoGallery } from '@/features/rooms/components/PhotoGallery';
 import { FAB_SIZE, RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
 import { RoomAreaMap } from '@/features/rooms/components/RoomAreaMap';
-import {
-  bathroomLabel,
-  floorLabel,
-  formatPrice,
-  roomRuleLabels,
-  roomTypeLabels,
-} from '@/features/rooms/format';
+import { bathroomLabel, floorLabel, formatPrice, roomTypeLabels } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
 import { hasMapLocation } from '@/features/rooms/map';
+import { isRulePreset, type RoomRulePreset, roomRuleLabel } from '@/features/rooms/rules';
 import { durations } from '@/theme/motion';
+
+const RULE_ICONS: Record<RoomRulePreset, React.ElementType> = {
+  no_smoking: CigaretteOff,
+  smoking: Cigarette,
+  no_pets: PawPrint,
+  pets: PawPrint,
+  no_visits: Users,
+  visits: Users,
+  couples: Users,
+  no_parties: PartyPopper,
+  quiet_hours: Moon,
+  clean_common: Sparkles,
+};
 
 function SpecChip({ icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
   return (
-    <HStack className="border-outline-100 bg-background-50 items-center gap-1 rounded-lg border px-2 py-1">
+    <HStack className="border-outline-100 bg-background-50 max-w-full items-center gap-1 rounded-lg border px-2 py-1">
       <Icon as={icon} size="sm" className="text-typography-400" />
-      <Text size="sm" className="text-typography-500">
+      <Text size="sm" className="text-typography-500 shrink">
         {children}
       </Text>
     </HStack>
@@ -230,11 +243,8 @@ export default function RoomDetailScreen() {
               </Text>
               <HStack space="sm" className="flex-wrap">
                 {room.rules.map((rule) => (
-                  <SpecChip
-                    key={rule}
-                    icon={rule === 'smoking' ? Cigarette : rule === 'pets' ? PawPrint : Users}
-                  >
-                    {roomRuleLabels[rule]}
+                  <SpecChip key={rule} icon={isRulePreset(rule) ? RULE_ICONS[rule] : ScrollText}>
+                    {roomRuleLabel(rule)}
                   </SpecChip>
                 ))}
               </HStack>

@@ -15,7 +15,7 @@ test('pedido novo inclui datas e a mensagem completa', () => {
     durationMonths: 6,
     message,
   });
-  assert.match(text, /^Ana quer reservar Quarto no Areeiro\./);
+  assert.match(text, /^Ana enviou o perfil para Quarto no Areeiro\./);
   assert.match(text, /por 6 meses\./);
   assert.ok(text.includes(message));
 });

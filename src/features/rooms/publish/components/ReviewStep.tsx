@@ -11,9 +11,9 @@ import {
   floorLabel,
   formatAvailableFrom,
   formatPrice,
-  roomRuleLabels,
   roomTypeLabels,
 } from '@/features/rooms/format';
+import { roomRuleLabel } from '@/features/rooms/rules';
 import type { Room } from '@/features/rooms/schemas';
 
 import type { PublishFormValues } from '../schemas';
@@ -96,9 +96,7 @@ export function ReviewStep({
   };
 
   const rulesLabel =
-    values.rules.length > 0
-      ? values.rules.map((rule) => roomRuleLabels[rule]).join(' · ')
-      : 'Sem regras definidas';
+    values.rules.length > 0 ? values.rules.map(roomRuleLabel).join(' · ') : 'Sem regras definidas';
 
   return (
     <VStack className="gap-6">

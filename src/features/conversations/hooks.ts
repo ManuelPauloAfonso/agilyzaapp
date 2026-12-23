@@ -17,6 +17,7 @@ import {
   type MessagesPage,
   markAsRead,
   sendMessage,
+  subscribeConversation,
   subscribeConversations,
   subscribeLatestMessages,
   writeSystemMessage,
@@ -55,7 +56,24 @@ export function useConversations() {
   });
 }
 
+/** A conversa em tempo real, para os recibos de leitura. */
 export function useConversation(id: string | undefined) {
+  const queryClient = useQueryClient();
+  const { user } = useAuthUser();
+  const uid = user?.uid;
+
+  useEffect(() => {
+    if (!uid || !id) return;
+    return subscribeConversation(
+      id,
+      (conversation) => queryClient.setQueryData(conversationKeys.detail(id), conversation),
+      // Sem tempo real a conversa continua a abrir com o que o queryFn leu.
+      (error) => {
+        if (__DEV__) console.warn('[conversation] onSnapshot', error);
+      },
+    );
+  }, [id, uid, queryClient]);
+
   return useQuery({
     ...conversationQueries.detail(id ?? ''),
     enabled: !!id,

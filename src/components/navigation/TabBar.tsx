@@ -36,7 +36,7 @@ const TAB_CONFIG: Record<TabName, { label: string; icon: React.ElementType }> = 
   messages: { label: 'Mensagens', icon: MessageCircle },
   profile: { label: 'Perfil', icon: User },
   'my-rooms': { label: 'Os meus quartos', icon: Building2 },
-  requests: { label: 'Recebidos', icon: Inbox },
+  requests: { label: 'Propostas', icon: Inbox },
   login: { label: 'Entrar', icon: LogIn },
 };
 
@@ -135,7 +135,7 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
     if (name === 'messages') return unreadMessages;
     if (name === 'requests') return pendingRequests;
     // Para o estudante, as reservas (decisões por ver) ficam no Perfil, que é
-    // onde mora "Perfis enviados".
+    // onde mora "Propostas de reserva".
     if (name === 'profile' && accountType === 'student') return unseenBookings;
     return 0;
   };

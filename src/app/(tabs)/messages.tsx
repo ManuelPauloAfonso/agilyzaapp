@@ -166,7 +166,7 @@ export default function MessagesScreen() {
               onPress={() => router.push('/(tabs)/requests')}
               className="mt-2 h-12 rounded-2xl px-6"
             >
-              <ButtonText>Ver perfis recebidos</ButtonText>
+              <ButtonText>Ver propostas</ButtonText>
             </Button>
           ) : (
             <Button onPress={() => router.push('/')} className="mt-2 h-12 rounded-2xl px-6">

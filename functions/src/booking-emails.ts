@@ -4,7 +4,7 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 
 import { appLink, RESEND_API_KEY } from './config';
 import { db } from './firebase';
-import { decisionFullBody, requestFullBody } from './inbox-text';
+import { decisionFullBody, requestFullBody, visitChangedFullBody } from './inbox-text';
 import { sendEmail } from './mail';
 import { conflictingPeriod } from './periods';
 import { sendPush } from './push';
@@ -16,7 +16,13 @@ import {
   roomReservedPeriods,
   syncReservedPeriods,
 } from './reservations';
-import { bookingDecision, firstName, newBookingRequest } from './templates';
+import {
+  bookingDecision,
+  firstName,
+  formatVisit,
+  newBookingRequest,
+  visitChanged,
+} from './templates';
 
 type BookingDoc = {
   status?: string;
@@ -25,6 +31,7 @@ type BookingDoc = {
   room?: { title?: string };
   student?: { name?: string };
   moveInDate?: Timestamp;
+  visitAt?: Timestamp;
   durationMonths?: number;
   message?: string;
   declineReason?: string;
@@ -43,6 +50,7 @@ const holdsDates = (b: BookingDoc | undefined) => b?.status === 'accepted' && b.
  * - pedido novo que choca com datas reservadas → recusado logo, com o motivo;
  * - `reserved` muda (ou um pedido reservado é cancelado) → atualiza
  *   `rooms/{id}.reservedPeriods` e recusa os pendentes que chocam;
+ * - aceite e `visitAt` muda → push e email ao estudante com a nova data;
  * - aceite → `cancelled` → push ao senhorio.
  * Respeita `notificationPrefs.bookings` e os bloqueios. Os links levam a
  * `/app/reserva/<id>`, que a app abre no pedido (senhorio) ou nas reservas
@@ -59,6 +67,7 @@ export const onBookingWritten = onDocumentWritten(
     const idempotencyKey = `booking/${event.id}`;
     const roomTitle = after.room?.title ?? 'o teu quarto';
     const moveInDate = after.moveInDate?.toDate() ?? new Date();
+    const visitAt = after.visitAt?.toDate();
 
     try {
       const roomId = after.roomId ?? before?.roomId;
@@ -77,6 +86,36 @@ export const onBookingWritten = onDocumentWritten(
         return;
       }
 
+      if (
+        before?.status === 'accepted' &&
+        after.status === 'accepted' &&
+        visitAt &&
+        visitAt.getTime() !== before.visitAt?.toMillis()
+      ) {
+        await sendPush(after.studentId, 'bookings', {
+          title: 'Nova data da visita',
+          body: `${formatVisit(visitAt)}: ${roomTitle}`,
+          fullBody: visitChangedFullBody({ roomTitle, visitAt }),
+          path: `/reserva/${bookingId}`,
+          data: { type: 'booking_decision', bookingId },
+        });
+        const to = await notificationRecipient(after.studentId, 'bookings');
+        if (!to) return;
+        const landlord = await db.doc(`users/${after.landlordId}`).get();
+        await sendEmail(
+          to.email,
+          visitChanged({
+            studentName: to.name,
+            landlordName: firstName(landlord.get('name')),
+            roomTitle,
+            visitAt,
+            link: appLink(`/reserva/${bookingId}`),
+          }),
+          { idempotencyKey, tag: 'booking-visit' },
+        );
+        return;
+      }
+
       if (after.status === 'pending' && before?.status !== 'pending') {
         // Datas já reservadas: recusa logo (a app já avisa, isto é a garantia).
         const period = periodOf(after);
@@ -87,8 +126,8 @@ export const onBookingWritten = onDocumentWritten(
         if (await hasBlocked(after.landlordId, after.studentId)) return;
         const studentName = after.student?.name?.trim() || 'Um estudante';
         await sendPush(after.landlordId, 'bookings', {
-          title: 'Novo perfil recebido',
-          body: `${studentName} enviou o perfil para ${roomTitle}`,
+          title: 'Nova proposta de reserva',
+          body: `${studentName} enviou uma proposta para ${roomTitle}`,
           fullBody: requestFullBody({
             studentName,
             roomTitle,
@@ -123,15 +162,18 @@ export const onBookingWritten = onDocumentWritten(
       ) {
         const accepted = after.status === 'accepted';
         await sendPush(after.studentId, 'bookings', {
-          title: accepted ? 'Perfil aceite' : 'Perfil recusado',
+          title: accepted ? 'Proposta aceite' : 'Proposta recusada',
           body: accepted
-            ? `O teu perfil para ${roomTitle} foi aceite.`
-            : `O teu perfil para ${roomTitle} não foi aceite.`,
+            ? visitAt
+              ? `Visita marcada para ${formatVisit(visitAt)}: ${roomTitle}`
+              : `A tua proposta para ${roomTitle} foi aceite.`
+            : `A tua proposta para ${roomTitle} não foi aceite.`,
           fullBody: decisionFullBody({
             accepted,
             roomTitle,
             moveInDate,
             declineReason: after.declineReason,
+            visitAt,
           }),
           path: `/reserva/${bookingId}`,
           data: { type: 'booking_decision', bookingId },
@@ -148,6 +190,7 @@ export const onBookingWritten = onDocumentWritten(
             moveInDate,
             status: after.status,
             declineReason: after.declineReason,
+            visitAt,
             link: appLink(`/reserva/${bookingId}`),
           }),
           { idempotencyKey, tag: `booking-${after.status}` },

@@ -31,6 +31,14 @@ const emails: Record<string, t.Email> = {
     roomTitle: 'Quarto luminoso em Arroios',
     moveInDate,
     status: 'accepted',
+    visitAt: new Date('2027-01-09T15:00:00Z'),
+    link: appLink('/reserva/quarto1_ana'),
+  }),
+  'visita-alterada': t.visitChanged({
+    studentName: 'Ana',
+    landlordName: 'Rui',
+    roomTitle: 'Quarto luminoso em Arroios',
+    visitAt: new Date('2027-01-10T10:30:00Z'),
     link: appLink('/reserva/quarto1_ana'),
   }),
   'pedido-recusado': t.bookingDecision({

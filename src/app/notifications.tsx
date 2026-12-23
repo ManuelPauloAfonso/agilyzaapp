@@ -99,7 +99,7 @@ export default function NotificationsScreen() {
             Sem notificações
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Os avisos sobre os perfis enviados e recebidos aparecem aqui.
+            Os avisos sobre as propostas de reserva aparecem aqui.
           </Text>
           <Button onPress={() => router.back()} className="mt-2 h-12 rounded-2xl px-6">
             <ButtonText>Voltar</ButtonText>

@@ -45,8 +45,8 @@ Docs: https://docs.expo.dev/eas/index.md
 - Antes de criar qualquer ecrã novo: lê os ecrãs e componentes existentes e LISTA quais vais reutilizar. Só depois escreves código.
 - Ecrãs de referência:
   • Cartões de quarto e listas: Home (RoomCard, RecentRoomItem) e Guardados.
-  • Listas com estado e filtro: "Perfis enviados" (src/app/my-bookings.tsx) — barra de pesquisa + botão de filtro + etiquetas de estado.
-  • Formulários: Criar conta (passos com "Passo X de Y", cartões selecionáveis) e Enviar perfil (campos, data, duração, botão fixo em baixo).
+  • Listas com estado e filtro: "Propostas de reserva" (src/app/my-bookings.tsx) — barra de pesquisa + botão de filtro + etiquetas de estado.
+  • Formulários: Criar conta (passos com "Passo X de Y", cartões selecionáveis) e Proposta de reserva (campos, data, duração, botão fixo em baixo).
   • Cabeçalhos: botão voltar + título como no Detalhe do quarto.
   • Ações e confirmações: RoomActionsFab, `dialog.*` (src/components/dialog) e `useFeedbackToast`.
   • Diálogos/modais: SÓ o sistema de `src/components/dialog` (visual do "Pedido enviado"). Ver "Feedback ao utilizador" abaixo. Nada de `Modal` próprio nem `Alert.alert`. Folhas de baixo (Actionsheet) são outra coisa e continuam como estão.
@@ -54,7 +54,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - Reutiliza os componentes de components/ui (gluestack) e os de src/features/*/components. Se um componente existente "quase" serve, adiciona-lhe uma prop/variante em vez de criar outro parecido.
 - Só tokens do tema (primary #E30A14 e escala, neutros, success/warning/error). Nada de cores, tamanhos, raios ou sombras novos. Mesmos paddings, gaps, raios de canto, sombras e tipografia (Outfit) dos ecrãs de referência.
 - Estados sempre presentes e iguais aos existentes: skeleton a carregar, vazio (ilustração/ícone + texto + botão), erro (com "Tentar de novo"), sem resultados.
-- Etiquetas de estado com as mesmas cores e forma das de "Perfis enviados".
+- Etiquetas de estado com as mesmas cores e forma das de "Propostas de reserva".
 - Textos em pt-PT, só modo claro, área segura, KeyboardAvoidingView nos formulários.
 - No fim de cada ecrã novo: põe lado a lado com o ecrã de referência e lista o que ficou diferente.
 

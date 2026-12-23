@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { useEffect } from 'react';
 import { useAuthUser } from '@/features/auth/hooks';
-import { writeSystemMessage } from '@/features/conversations/api';
+import { type ConversationSeed, writeSystemMessage } from '@/features/conversations/api';
 import { roomKeys } from '@/features/rooms/queries';
 import type { Room } from '@/features/rooms/schemas';
 import { fetchUserProfile } from '@/features/users/api';
@@ -11,17 +11,15 @@ import { db } from '@/lib/firebase';
 import {
   cancelBooking,
   createBooking,
-  decideBooking,
+  declineBooking,
   markBookingSeen,
+  scheduleVisit,
   setBookingReserved,
   toBooking,
 } from './api';
 import { bookingKeys, bookingQueries } from './queries';
 import type { Booking } from './schemas';
-
-function formatMoveIn(date: Date): string {
-  return date.toLocaleDateString('pt-PT');
-}
+import { formatVisit } from './visit';
 
 /** Pedidos do estudante, em tempo real (studentId == uid, mais recente primeiro). */
 export function useMyBookings() {
@@ -147,49 +145,57 @@ export function useCancelBooking() {
   });
 }
 
-/** Senhorio aceita/recusa um pedido e escreve a mensagem de sistema na conversa. */
-export function useDecideBooking() {
-  const queryClient = useQueryClient();
+/** Conversa da proposta, com os nomes e fotos atuais (para as mensagens de sistema). */
+function useBookingSeed() {
   const { data: profile } = useMyProfile();
+  return (booking: Booking): ConversationSeed => ({
+    roomId: booking.roomId,
+    room: booking.room,
+    owner: {
+      uid: booking.landlordId,
+      name: profile?.name ?? 'Senhorio',
+      photoURL: profile?.photoURL ?? null,
+    },
+    tenant: {
+      uid: booking.studentId,
+      name: booking.student.name,
+      photoURL: booking.student.photoURL ?? null,
+    },
+  });
+}
 
+/** Senhorio recusa uma proposta e escreve a mensagem de sistema na conversa. */
+export function useDeclineBooking() {
+  const queryClient = useQueryClient();
+  const seed = useBookingSeed();
   return useMutation({
-    mutationFn: async ({
-      booking,
-      status,
-      note,
-    }: {
-      booking: Booking;
-      status: 'accepted' | 'declined';
-      note?: string;
-    }) => {
-      await decideBooking(booking.id, status, note);
-
-      const text =
-        status === 'accepted'
-          ? `✅ Perfil aceite: entrada a ${formatMoveIn(booking.moveInDate)} (${booking.durationMonths} meses)`
-          : note
-            ? `Perfil recusado: ${note}`
-            : 'Perfil recusado';
-
+    mutationFn: async ({ booking, note }: { booking: Booking; note?: string }) => {
+      await declineBooking(booking.id, note);
       await writeSystemMessage(
-        {
-          roomId: booking.roomId,
-          room: booking.room,
-          owner: {
-            uid: booking.landlordId,
-            name: profile?.name ?? 'Senhorio',
-            photoURL: profile?.photoURL ?? null,
-          },
-          tenant: {
-            uid: booking.studentId,
-            name: booking.student.name,
-            photoURL: booking.student.photoURL ?? null,
-          },
-        },
-        text,
+        seed(booking),
+        note ? `Proposta recusada: ${note}` : 'Proposta recusada',
       );
-
       // A push ao estudante é enviada pela Cloud Function `onBookingWritten`.
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.all }),
+  });
+}
+
+/** Senhorio aceita a proposta com a data da visita, ou muda a data de uma já aceite. */
+export function useScheduleVisit() {
+  const queryClient = useQueryClient();
+  const seed = useBookingSeed();
+  return useMutation({
+    mutationFn: async ({ booking, visitAt }: { booking: Booking; visitAt: Date }) => {
+      await scheduleVisit(booking.id, visitAt);
+      const visit = formatVisit(visitAt);
+      await writeSystemMessage(
+        seed(booking),
+        booking.status === 'pending'
+          ? `✅ Proposta aceite. Visita marcada para ${visit}.`
+          : `📅 Nova data da visita: ${visit}.`,
+      );
+      // A push e o email ao estudante são enviados pela Cloud Function `onBookingWritten`.
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.all }),
   });

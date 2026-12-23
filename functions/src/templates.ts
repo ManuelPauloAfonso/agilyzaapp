@@ -79,6 +79,23 @@ const DATE_FORMAT = new Intl.DateTimeFormat('pt-PT', {
 
 export const formatDate = (date: Date): string => DATE_FORMAT.format(date);
 
+const VISIT_DAY = new Intl.DateTimeFormat('pt-PT', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'Europe/Lisbon',
+});
+const VISIT_TIME = new Intl.DateTimeFormat('pt-PT', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  timeZone: 'Europe/Lisbon',
+});
+
+/** "sábado, 26 de dezembro, às 15:00" (igual a `formatVisit` da app). */
+export const formatVisit = (date: Date): string =>
+  `${VISIT_DAY.format(date)}, às ${VISIT_TIME.format(date)}`;
+
 export const months = (n: number) => (n === 1 ? '1 mês' : `${n} meses`);
 
 /** "Ana Silva" → "Ana". Vazio se não houver nome. */
@@ -92,7 +109,7 @@ const truncate = (value: string, max: number) =>
   value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 
 const BOOKINGS_FOOTNOTE =
-  'Recebes este email porque tens as notificações de perfis ligadas. Podes desligá-las no Perfil, em Notificações.';
+  'Recebes este email porque tens as notificações de propostas ligadas. Podes desligá-las no Perfil, em Notificações.';
 const MESSAGES_FOOTNOTE =
   'Recebes este email porque tens as notificações de mensagens ligadas. Podes desligá-las no Perfil, em Notificações.';
 
@@ -156,30 +173,30 @@ export type NewBookingInput = {
   link: string;
 };
 
-/** Para o senhorio: um estudante enviou o perfil para um quarto. */
+/** Para o senhorio: um estudante enviou uma proposta para um quarto. */
 export function newBookingRequest(input: NewBookingInput): Email {
   const when = `Entrada a ${formatDate(input.moveInDate)}, por ${months(input.durationMonths)}.`;
   const message = input.message?.trim() ? truncate(input.message.trim(), 300) : '';
   return {
-    subject: `Novo perfil recebido: ${input.roomTitle}`,
+    subject: `Nova proposta de reserva: ${input.roomTitle}`,
     html: renderLayout({
       icon: '&#127968;',
-      title: 'Novo perfil recebido',
+      title: 'Nova proposta de reserva',
       paragraphs: [
         greeting(input.landlordName),
-        `${strong(input.studentName)} enviou-te o perfil para o quarto ${strong(input.roomTitle)}. ${escapeHtml(when)}`,
+        `${strong(input.studentName)} enviou-te uma proposta para o quarto ${strong(input.roomTitle)}. ${escapeHtml(when)}`,
         ...(message ? [`«${escapeHtml(message)}»`] : []),
-        'Vê o perfil e, se te interessar, manda mensagem para combinarem uma visita.',
+        'Vê a proposta e, se te interessar, aceita-a e escolhe o dia da visita.',
       ],
-      button: 'Ver perfil',
+      button: 'Ver proposta',
       link: input.link,
       footnote: BOOKINGS_FOOTNOTE,
     }),
     text: plain([
       greetingText(input.landlordName),
-      `${input.studentName} enviou-te o perfil para o quarto ${input.roomTitle}. ${when}`,
+      `${input.studentName} enviou-te uma proposta para o quarto ${input.roomTitle}. ${when}`,
       message && `«${message}»`,
-      `Vê o perfil e, se te interessar, manda mensagem para combinarem uma visita:\n${input.link}`,
+      `Vê a proposta e, se te interessar, aceita-a e escolhe o dia da visita:\n${input.link}`,
       BOOKINGS_FOOTNOTE,
     ]),
   };
@@ -192,32 +209,39 @@ export type BookingDecisionInput = {
   moveInDate: Date;
   status: 'accepted' | 'declined';
   declineReason?: string;
+  /** Visita marcada ao aceitar (as versões antigas da app não a enviam). */
+  visitAt?: Date;
   link: string;
 };
 
-/** Para o estudante: o senhorio aceitou ou recusou o perfil. */
+/** Para o estudante: o senhorio aceitou ou recusou a proposta. */
 export function bookingDecision(input: BookingDecisionInput): Email {
   const who = input.landlordName || 'O senhorio';
   if (input.status === 'accepted') {
-    const intro = `aceitou o teu perfil para o quarto ${input.roomTitle}, com entrada a ${formatDate(input.moveInDate)}.`;
+    const intro = `aceitou a tua proposta para o quarto ${input.roomTitle}, com entrada a ${formatDate(input.moveInDate)}.`;
+    const visit = input.visitAt ? formatVisit(input.visitAt) : '';
+    const next =
+      'Fala com o senhorio pelas mensagens da app para combinarem a morada e os detalhes';
     return {
-      subject: 'O teu perfil foi aceite',
+      subject: visit ? `Proposta aceite: visita ${visit}` : 'A tua proposta foi aceite',
       html: renderLayout({
         icon: '&#127881;',
-        title: 'Perfil aceite',
+        title: 'Proposta aceite',
         paragraphs: [
           greeting(input.studentName),
-          `${strong(who)} aceitou o teu perfil para o quarto ${strong(input.roomTitle)}, com entrada a ${escapeHtml(formatDate(input.moveInDate))}.`,
-          'Fala com o senhorio pelas mensagens da app para combinarem os próximos passos.',
+          `${strong(who)} aceitou a tua proposta para o quarto ${strong(input.roomTitle)}, com entrada a ${escapeHtml(formatDate(input.moveInDate))}.`,
+          ...(visit ? [`Visita marcada para ${strong(visit)}.`] : []),
+          `${next}.`,
         ],
-        button: 'Ver perfis enviados',
+        button: 'Ver propostas',
         link: input.link,
         footnote: BOOKINGS_FOOTNOTE,
       }),
       text: plain([
         greetingText(input.studentName),
         `${who} ${intro}`,
-        `Fala com o senhorio pelas mensagens da app para combinarem os próximos passos:\n${input.link}`,
+        visit && `Visita marcada para ${visit}.`,
+        `${next}:\n${input.link}`,
         BOOKINGS_FOOTNOTE,
       ]),
     };
@@ -225,13 +249,13 @@ export function bookingDecision(input: BookingDecisionInput): Email {
 
   const reason = input.declineReason?.trim() ? truncate(input.declineReason.trim(), 300) : '';
   return {
-    subject: 'O teu perfil não foi aceite',
+    subject: 'A tua proposta não foi aceite',
     html: renderLayout({
       icon: '&#128269;',
-      title: 'Perfil recusado',
+      title: 'Proposta recusada',
       paragraphs: [
         greeting(input.studentName),
-        `O teu perfil para o quarto ${strong(input.roomTitle)} não foi aceite.${reason ? ` Motivo: «${escapeHtml(reason)}»` : ''}`,
+        `A tua proposta para o quarto ${strong(input.roomTitle)} não foi aceite.${reason ? ` Motivo: «${escapeHtml(reason)}»` : ''}`,
         'Há mais quartos à tua espera na Agilyza.',
       ],
       button: 'Procurar quartos',
@@ -240,8 +264,44 @@ export function bookingDecision(input: BookingDecisionInput): Email {
     }),
     text: plain([
       greetingText(input.studentName),
-      `O teu perfil para o quarto ${input.roomTitle} não foi aceite.${reason ? ` Motivo: «${reason}»` : ''}`,
+      `A tua proposta para o quarto ${input.roomTitle} não foi aceite.${reason ? ` Motivo: «${reason}»` : ''}`,
       `Há mais quartos à tua espera na Agilyza:\n${input.link}`,
+      BOOKINGS_FOOTNOTE,
+    ]),
+  };
+}
+
+export type VisitChangedInput = {
+  studentName: string;
+  landlordName: string;
+  roomTitle: string;
+  visitAt: Date;
+  link: string;
+};
+
+/** Para o estudante: o senhorio marcou outra data para a visita. */
+export function visitChanged(input: VisitChangedInput): Email {
+  const who = input.landlordName || 'O senhorio';
+  const visit = formatVisit(input.visitAt);
+  const next = 'Se não puderes nesse dia, combina outra data com o senhorio nas mensagens da app';
+  return {
+    subject: `Nova data da visita: ${visit}`,
+    html: renderLayout({
+      icon: '&#128197;',
+      title: 'Nova data da visita',
+      paragraphs: [
+        greeting(input.studentName),
+        `${strong(who)} marcou a visita ao quarto ${strong(input.roomTitle)} para ${strong(visit)}.`,
+        `${next}.`,
+      ],
+      button: 'Ver propostas',
+      link: input.link,
+      footnote: BOOKINGS_FOOTNOTE,
+    }),
+    text: plain([
+      greetingText(input.studentName),
+      `${who} marcou a visita ao quarto ${input.roomTitle} para ${visit}.`,
+      `${next}:\n${input.link}`,
       BOOKINGS_FOOTNOTE,
     ]),
   };

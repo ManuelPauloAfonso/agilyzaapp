@@ -14,7 +14,7 @@ import { useBooking } from '@/features/bookings/hooks';
 /**
  * Destino de `https://agilyza.pt/app/reserva/<id>` (emails e notificações).
  * O mesmo link serve às duas partes: o senhorio vai para o pedido recebido e o
- * estudante para "Perfis enviados".
+ * estudante para "Propostas de reserva".
  */
 export default function ReservationLinkScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -67,10 +67,10 @@ export default function ReservationLinkScreen() {
         <Icon as={CalendarX} size="xl" className="text-primary-600" />
       </Box>
       <Text bold size="lg" className="text-typography-900 text-center">
-        Perfil não encontrado
+        Proposta não encontrada
       </Text>
       <Text size="sm" className="text-typography-500 text-center">
-        Este envio já não existe ou não pertence a esta conta.
+        Esta proposta já não existe ou não pertence a esta conta.
       </Text>
       <Button onPress={() => router.replace('/')} className="mt-2 h-12 rounded-2xl px-6">
         <ButtonText>Voltar ao início</ButtonText>

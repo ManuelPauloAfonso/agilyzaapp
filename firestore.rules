@@ -174,7 +174,14 @@ service cloud.firestore {
         && (!('message' in d) || (d.message is string && d.message.size() <= 500))
         && !('declineReason' in d)
         && !('reserved' in d)
+        && !('visitAt' in d)
         && bookingRoomIsValid();
+    }
+
+    // Data da visita marcada pelo senhorio: sempre no futuro.
+    function hasValidVisit() {
+      return request.resource.data.visitAt is timestamp
+        && request.resource.data.visitAt > request.time;
     }
 
     match /bookings/{bookingId} {
@@ -200,7 +207,18 @@ service cloud.firestore {
             && request.resource.data.status in ['accepted', 'declined']
             && request.resource.data.seenByLandlord == true
             && request.resource.data.seenByStudent == false
-            && onlyFieldsChanged(['status', 'seenByLandlord', 'seenByStudent', 'updatedAt', 'declineReason']))
+            // Aceitar marca a visita (as versões antigas da app aceitam sem data).
+            && (!('visitAt' in request.resource.data)
+              || (request.resource.data.status == 'accepted' && hasValidVisit()))
+            && onlyFieldsChanged(['status', 'seenByLandlord', 'seenByStudent', 'updatedAt', 'declineReason', 'visitAt']))
+          ||
+          // Senhorio: muda a data da visita de uma proposta aceite.
+          (resource.data.landlordId == request.auth.uid
+            && resource.data.status == 'accepted'
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.seenByStudent == false
+            && hasValidVisit()
+            && onlyFieldsChanged(['visitAt', 'seenByLandlord', 'seenByStudent', 'updatedAt']))
           ||
           (resource.data.landlordId == request.auth.uid
             && request.resource.data.status == resource.data.status

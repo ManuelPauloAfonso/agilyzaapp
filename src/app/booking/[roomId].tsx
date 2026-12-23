@@ -134,17 +134,17 @@ export default function BookingScreen() {
         onSuccess: async () => {
           const toBookings = await dialog.success({
             icon: Send,
-            title: 'Perfil enviado',
+            title: 'Proposta enviada',
             message:
-              'O senhorio já pode ver o seu perfil. Se tiver interesse, contacta-o por mensagem para combinarem uma visita ao quarto.',
-            primaryLabel: 'Ver perfis enviados',
+              'O senhorio já pode ver a sua proposta e o seu perfil. Se aceitar, recebe uma notificação com o dia da visita.',
+            primaryLabel: 'Ver propostas',
             secondaryLabel: 'Voltar ao início',
           });
           router.replace(toBookings ? '/my-bookings' : '/');
         },
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível enviar o perfil',
+            title: 'Não foi possível enviar a proposta',
             onRetry: () => void onSubmit(data),
           }),
       },
@@ -179,7 +179,7 @@ export default function BookingScreen() {
     );
   }
 
-  // Só estudantes enviam o perfil; um senhorio nunca o envia para o próprio quarto
+  // Só estudantes enviam propostas; um senhorio nunca as envia para o próprio quarto
   // (as regras do Firestore recusam os dois casos).
   const isOwnRoom = room.ownerId === user?.uid;
   const isLandlord = profile?.accountType === 'landlord';
@@ -187,12 +187,12 @@ export default function BookingScreen() {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
         <Text bold size="lg" className="text-typography-900 text-center">
-          {isOwnRoom ? 'Este quarto é seu' : 'Só estudantes podem enviar o perfil'}
+          {isOwnRoom ? 'Este quarto é seu' : 'Só estudantes podem enviar propostas'}
         </Text>
         <Text size="sm" className="text-typography-500 text-center">
           {isOwnRoom
-            ? 'Não pode enviar o perfil para o seu próprio quarto.'
-            : 'Esta conta é de senhorio. Para enviar o perfil precisa de uma conta de estudante.'}
+            ? 'Não pode enviar uma proposta para o seu próprio quarto.'
+            : 'Esta conta é de senhorio. Para enviar uma proposta precisa de uma conta de estudante.'}
         </Text>
         <Pressable
           onPress={() => router.back()}
@@ -214,16 +214,16 @@ export default function BookingScreen() {
           <Icon as={CalendarCheck} size="xl" className="text-primary-600" />
         </Box>
         <Text bold size="lg" className="text-typography-900 text-center">
-          Já enviou o perfil para este quarto
+          Já enviou uma proposta para este quarto
         </Text>
         <Text size="sm" className="text-typography-500 text-center">
-          {`Indicou a entrada a ${formatDay(activeBooking.moveInDate)}. Para escolher outra data, cancele este envio em "Perfis enviados" e envie de novo.`}
+          {`Indicou a entrada a ${formatDay(activeBooking.moveInDate)}. Para escolher outra data, cancele esta em "Propostas de reserva" e envie uma nova.`}
         </Text>
         <Button
           onPress={() => router.replace('/my-bookings')}
           className="mt-2 h-12 rounded-2xl px-6"
         >
-          <ButtonText>Ver perfis enviados</ButtonText>
+          <ButtonText>Ver propostas</ButtonText>
         </Button>
       </Box>
     );
@@ -235,7 +235,7 @@ export default function BookingScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">Enviar perfil</Text>
+        <Text className="text-typography-600 font-body-medium">Proposta de reserva</Text>
       </HStack>
 
       <KeyboardAvoidingView
@@ -491,7 +491,7 @@ export default function BookingScreen() {
             className="h-14 rounded-2xl"
           >
             {sending && <ButtonSpinner color="white" />}
-            <ButtonText>Enviar perfil</ButtonText>
+            <ButtonText>Enviar proposta</ButtonText>
           </Button>
         </Box>
       </KeyboardAvoidingView>

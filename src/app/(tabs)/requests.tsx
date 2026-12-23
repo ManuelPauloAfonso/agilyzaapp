@@ -27,14 +27,14 @@ import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedBookingActions';
 import { StudentLocation } from '@/features/bookings/components/StudentLocation';
+import { VisitDialog } from '@/features/bookings/components/VisitDialog';
 import {
-  useDecideBooking,
+  useDeclineBooking,
   useMarkBookingSeen,
   useReceivedRequests,
 } from '@/features/bookings/hooks';
 import type { Booking } from '@/features/bookings/schemas';
 import { ensureConversation } from '@/features/conversations/api';
-import { useUpdateRoomStatus } from '@/features/rooms/hooks';
 import { useMyProfile } from '@/features/users/hooks';
 import { SHADOW } from '@/lib/shadows';
 
@@ -43,26 +43,29 @@ type Tab = 'pending' | 'accepted' | 'declined';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'pending', label: 'Pendentes' },
   { key: 'accepted', label: 'Aceites' },
-  { key: 'declined', label: 'Recusados' },
+  { key: 'declined', label: 'Recusadas' },
 ];
 
 const EMPTY_LABELS: Record<Tab, { title: string; message: string }> = {
-  pending: { title: 'Sem perfis pendentes', message: 'Os novos perfis aparecem aqui.' },
-  accepted: { title: 'Sem perfis aceites', message: 'Os perfis que aceitar aparecem aqui.' },
-  declined: { title: 'Sem perfis recusados', message: 'Os perfis que recusar aparecem aqui.' },
+  pending: { title: 'Sem propostas pendentes', message: 'As novas propostas aparecem aqui.' },
+  accepted: { title: 'Sem propostas aceites', message: 'As propostas que aceitar aparecem aqui.' },
+  declined: {
+    title: 'Sem propostas recusadas',
+    message: 'As propostas que recusar aparecem aqui.',
+  },
 };
 
 function RequestCard({
   booking,
   onOpen,
-  onAccept,
+  onSchedule,
   onDecline,
   onMessage,
   deciding,
 }: {
   booking: Booking;
   onOpen: () => void;
-  onAccept: () => void;
+  onSchedule: () => void;
   onDecline: () => void;
   onMessage: () => void;
   deciding: boolean;
@@ -111,24 +114,17 @@ function RequestCard({
         </VStack>
       </Pressable>
 
-      <Button
-        onPress={onMessage}
-        action={pending ? 'primary' : 'secondary'}
-        variant={pending ? 'solid' : 'outline'}
-        className="h-12 rounded-2xl"
-      >
-        <HStack className="items-center gap-2">
-          <Icon
-            as={MessageCircle}
-            size="sm"
-            className={pending ? 'text-typography-0' : 'text-typography-500'}
-          />
-          <ButtonText>{pending ? 'Combinar visita' : 'Conversar'}</ButtonText>
-        </HStack>
-      </Button>
-
       {pending ? (
-        <HStack className="gap-3">
+        <Button onPress={onSchedule} disabled={deciding} className="h-12 rounded-2xl">
+          <HStack className="items-center gap-2">
+            <Icon as={CalendarCheck} size="sm" className="text-typography-0" />
+            <ButtonText>Aceitar e marcar visita</ButtonText>
+          </HStack>
+        </Button>
+      ) : null}
+
+      <HStack className="gap-3">
+        {pending ? (
           <Button
             onPress={onDecline}
             action="negative"
@@ -138,18 +134,23 @@ function RequestCard({
           >
             <ButtonText>Recusar</ButtonText>
           </Button>
-          <Button
-            onPress={onAccept}
-            variant="outline"
-            disabled={deciding}
-            className="h-12 flex-1 rounded-2xl"
-          >
-            <ButtonText>Aceitar</ButtonText>
-          </Button>
-        </HStack>
-      ) : null}
+        ) : null}
+        <Button
+          onPress={onMessage}
+          action="secondary"
+          variant="outline"
+          className="h-12 flex-1 rounded-2xl"
+        >
+          <HStack className="items-center gap-2">
+            <Icon as={MessageCircle} size="sm" className="text-typography-500" />
+            <ButtonText>Conversar</ButtonText>
+          </HStack>
+        </Button>
+      </HStack>
 
-      {booking.status === 'accepted' ? <AcceptedBookingActions booking={booking} /> : null}
+      {booking.status === 'accepted' ? (
+        <AcceptedBookingActions booking={booking} onSchedule={onSchedule} />
+      ) : null}
     </VStack>
   );
 }
@@ -159,16 +160,16 @@ export default function RequestsScreen() {
   const insets = useSafeAreaInsets();
   const toast = useFeedbackToast();
   const { data: bookings, isPending, isError, refetch } = useReceivedRequests();
-  const decideBooking = useDecideBooking();
-  const updateRoomStatus = useUpdateRoomStatus();
+  const declineBooking = useDeclineBooking();
   const { mutate: markSeen } = useMarkBookingSeen();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
 
   const [tab, setTab] = useState<Tab>('pending');
+  const [visitTarget, setVisitTarget] = useState<Booking | null>(null);
   const markedRef = useRef<Set<string>>(new Set());
 
-  // Ao abrir a aba, marca os perfis pendentes como vistos (limpa o badge).
+  // Ao abrir a aba, marca as propostas pendentes como vistas (limpa o badge).
   useFocusEffect(
     useCallback(() => {
       for (const b of bookings ?? []) {
@@ -212,57 +213,12 @@ export default function RequestsScreen() {
     }
   };
 
-  // Quem é aceite fica com o quarto: sai da pesquisa e deixa de receber perfis.
-  const markRented = (booking: Booking) => {
-    updateRoomStatus.mutate(
-      { roomId: booking.roomId, status: 'rented' },
-      {
-        onSuccess: () =>
-          void dialog.success({
-            icon: CalendarCheck,
-            title: 'Perfil aceite',
-            message:
-              'O estudante foi avisado e o quarto ficou como arrendado. Se mudar de ideias, pode voltar a abri-lo no separador "Aceites".',
-          }),
-        onError: (error) =>
-          void dialog.fromError(error, {
-            title: 'Perfil aceite, mas o quarto continua disponível',
-            onRetry: () => markRented(booking),
-          }),
-      },
-    );
-  };
-
-  const accept = (booking: Booking) => {
-    decideBooking.mutate(
-      { booking, status: 'accepted' },
-      {
-        onSuccess: () => markRented(booking),
-        onError: (error) =>
-          void dialog.fromError(error, {
-            title: 'Não foi possível aceitar',
-            onRetry: () => accept(booking),
-          }),
-      },
-    );
-  };
-
-  const handleAccept = async (booking: Booking) => {
-    const r = await dialog.confirm({
-      icon: CalendarCheck,
-      title: 'Aceitar este estudante?',
-      message: `${booking.student.name} fica com ${booking.room.title} e o quarto passa a arrendado. O ideal é aceitar só depois da visita.`,
-      confirmLabel: 'Aceitar',
-    });
-    if (r.ok) accept(booking);
-  };
-
   const decline = (booking: Booking, note?: string) => {
-    decideBooking.mutate(
-      { booking, status: 'declined', note },
+    declineBooking.mutate(
+      { booking, note },
       {
         onSuccess: () =>
-          toast.success('Perfil recusado', 'O estudante foi notificado na conversa.'),
+          toast.success('Proposta recusada', 'O estudante foi notificado na conversa.'),
         onError: (error) =>
           void dialog.fromError(error, {
             title: 'Não foi possível recusar',
@@ -275,7 +231,7 @@ export default function RequestsScreen() {
   const handleDecline = async (booking: Booking) => {
     const r = await dialog.confirm({
       icon: CalendarX,
-      title: 'Recusar perfil?',
+      title: 'Recusar proposta?',
       message: 'Pode indicar o motivo ao estudante (opcional).',
       confirmLabel: 'Recusar',
       destructive: true,
@@ -312,7 +268,7 @@ export default function RequestsScreen() {
     <Box className="bg-background-0 flex-1">
       <VStack className="gap-4 px-6" style={{ paddingTop: insets.top + 12 }}>
         <Text size="2xl" bold className="text-typography-900">
-          Perfis recebidos
+          Propostas de reserva
         </Text>
         {tabsHeader}
       </VStack>
@@ -341,10 +297,10 @@ export default function RequestsScreen() {
             <Icon as={Inbox} size="xl" className="text-primary-600" />
           </Box>
           <Text bold size="lg" className="text-typography-900 text-center">
-            Ainda não recebeu perfis
+            Ainda não recebeu propostas
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Os perfis dos estudantes interessados nos seus quartos vão aparecer aqui.
+            As propostas dos estudantes interessados nos seus quartos vão aparecer aqui.
           </Text>
           <Button
             onPress={() => router.push('/(tabs)/my-rooms')}
@@ -361,10 +317,10 @@ export default function RequestsScreen() {
               <RequestCard
                 booking={item}
                 onOpen={() => handleOpen(item)}
-                onAccept={() => handleAccept(item)}
+                onSchedule={() => setVisitTarget(item)}
                 onDecline={() => handleDecline(item)}
                 onMessage={() => handleMessage(item)}
-                deciding={decideBooking.isPending || updateRoomStatus.isPending}
+                deciding={declineBooking.isPending}
               />
             </Box>
           )}
@@ -386,6 +342,7 @@ export default function RequestsScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
+      <VisitDialog target={visitTarget} onClose={() => setVisitTarget(null)} />
     </Box>
   );
 }

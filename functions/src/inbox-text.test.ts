@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { decisionFullBody, requestFullBody } from './inbox-text';
+import { decisionFullBody, requestFullBody, visitChangedFullBody } from './inbox-text';
 import { buildMessage, inboxEntry } from './push-message';
 
 const moveInDate = new Date(Date.UTC(2027, 0, 15, 12));
@@ -15,7 +15,7 @@ test('pedido novo inclui datas e a mensagem completa', () => {
     durationMonths: 6,
     message,
   });
-  assert.match(text, /^Ana enviou o perfil para Quarto no Areeiro\./);
+  assert.match(text, /^Ana enviou uma proposta para Quarto no Areeiro\./);
   assert.match(text, /por 6 meses\./);
   assert.ok(text.includes(message));
 });
@@ -43,6 +43,18 @@ test('recusa inclui o motivo; aceite não', () => {
     /Motivo: Já arrendado$/,
   );
   assert.ok(!decisionFullBody({ accepted: true, roomTitle: 'Q', moveInDate }).includes('Motivo'));
+});
+
+test('aceite mostra o dia e a hora da visita, em hora de Lisboa', () => {
+  const visitAt = new Date(Date.UTC(2027, 6, 3, 14, 30));
+  const text = decisionFullBody({ accepted: true, roomTitle: 'Q', moveInDate, visitAt });
+  assert.match(text, /Visita marcada para sábado, 3 de julho, às 15:30\./);
+  assert.match(visitChangedFullBody({ roomTitle: 'Q', visitAt }), /sábado, 3 de julho, às 15:30/);
+});
+
+test('aceite sem visita (app antiga) não fala da visita', () => {
+  const text = decisionFullBody({ accepted: true, roomTitle: 'Q', moveInDate });
+  assert.ok(!text.includes('Visita marcada'));
 });
 
 test('a push é cortada mas a notificação guardada fica completa', () => {

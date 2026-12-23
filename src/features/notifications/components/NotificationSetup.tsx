@@ -36,10 +36,10 @@ async function shouldAsk(uid: string): Promise<boolean> {
  * - Permissão negada → não faz nada.
  */
 export function NotificationSetup() {
-  const { user } = useAuthUser();
+  const { user, emailPending } = useAuthUser();
   const { data: profile } = useMyProfile();
   const uid = user?.uid;
-  const profileComplete = !!uid && profile?.onboardingCompleted === true;
+  const profileComplete = !!uid && !emailPending && profile?.onboardingCompleted === true;
 
   const promptedUidRef = useRef<string | null>(null);
 

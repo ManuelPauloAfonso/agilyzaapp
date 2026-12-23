@@ -1,8 +1,10 @@
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import {
   GoogleAuthProvider,
+  linkWithCredential,
   reauthenticateWithCredential,
   signInWithCredential,
+  type User,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
@@ -41,6 +43,38 @@ export async function signOutFromGoogle() {
     await GoogleSignin.signOut();
   } catch {
     // ignorar — pode não haver sessão Google ativa
+  }
+}
+
+/**
+ * Confirma o email da conta com a Google, sem depender de um email chegar: junta
+ * a conta Google (tem de ser do mesmo email) e volta a entrar com ela, para o
+ * token passar a contar como confirmado. A palavra-passe continua a servir.
+ * Devolve `false` se a pessoa cancelar.
+ */
+export async function confirmEmailWithGoogle(user: User): Promise<boolean> {
+  try {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    // Para deixar escolher a conta, em vez de usar a última.
+    await signOutFromGoogle();
+    const response = await GoogleSignin.signIn();
+    if (response.type !== 'success' || !response.data.idToken) return false;
+    if (response.data.user.email.toLowerCase() !== user.email?.toLowerCase()) {
+      throw new Error(`Escolha a conta Google do email ${user.email}`);
+    }
+    const credential = GoogleAuthProvider.credential(response.data.idToken);
+    if (!user.providerData.some((p) => p.providerId === 'google.com')) {
+      await linkWithCredential(user, credential);
+    }
+    await signInWithCredential(auth, credential);
+    return true;
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === statusCodes.SIGN_IN_CANCELLED || code === statusCodes.IN_PROGRESS) return false;
+    if (code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+      throw new Error('Serviços do Google Play indisponíveis neste dispositivo');
+    }
+    throw error;
   }
 }
 

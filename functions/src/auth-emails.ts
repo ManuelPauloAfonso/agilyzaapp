@@ -12,6 +12,16 @@ import { confirmNewEmail, passwordReset, verifyEmail } from './templates';
  * de pedidos), usa o envio do próprio Firebase (`src/features/auth/email-sender.ts`).
  */
 
+/**
+ * A app chama estas funções diretamente: o serviço no Cloud Run tem de aceitar
+ * `allUsers` (quem exige sessão verifica `request.auth`). O deploy só dá essa
+ * permissão ao criar a função; se faltar, tudo responde 403 e os emails saem
+ * pelo Firebase. Para a repor (nome do serviço em minúsculas):
+ *
+ *   gcloud run services add-iam-policy-binding sendverificationemail \
+ *     --region europe-west1 --project agyliza-app \
+ *     --member=allUsers --role=roles/run.invoker
+ */
 const OPTIONS = { secrets: [RESEND_API_KEY], timeoutSeconds: 30 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

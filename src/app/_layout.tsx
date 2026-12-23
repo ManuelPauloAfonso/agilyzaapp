@@ -86,13 +86,13 @@ export default function RootLayout() {
 }
 
 function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
-  const { user, loading: authLoading } = useAuthUser();
+  const { user, loading: authLoading, emailPending } = useAuthUser();
   const { data: profile, isPending: profileLoading } = useMyProfile();
 
-  // Perfil "completo" = existe o documento users/{uid} e onboardingCompleted.
-  const profileComplete = !!user && profile?.onboardingCompleted === true;
-  const waitingProfile = !!user && profileLoading;
-  const needsAccountType = useNeedsAccountType();
+  // Sessão completa = email confirmado, documento users/{uid} e onboardingCompleted.
+  const profileComplete = !!user && !emailPending && profile?.onboardingCompleted === true;
+  const waitingProfile = !!user && !emailPending && profileLoading;
+  const blockedBy = useSessionBlock();
 
   // O splash só termina quando já se sabe a sessão E o perfil (sem piscar).
   // Depois de pronto fica pronto: desmontar o Stack quando a sessão começa a
@@ -109,8 +109,9 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
       <AnimatedSplashOverlay ready={ready} />
       {ready && (
         <Stack screenOptions={{ headerShown: false }}>
-          {/* Visitante: acessível sem sessão. Perfil incompleto: forçar account-type. */}
-          <Stack.Protected guard={!needsAccountType} redirectTo="/(auth)/account-type">
+          {/* Visitante: acessível sem sessão. Com sessão por concluir (email por
+              confirmar ou sem perfil), só se vê o ecrã que falta. */}
+          <Stack.Protected guard={!blockedBy} redirectTo={blockedBy ?? undefined}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="room/[id]" />
             <Stack.Screen name="search" />
@@ -121,11 +122,8 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
               sempre acessível, com ou sem sessão. */}
           <Stack.Screen name="email-action" />
 
-          {/* Exige sessão e perfil completo. */}
-          <Stack.Protected
-            guard={profileComplete}
-            redirectTo={needsAccountType ? '/(auth)/account-type' : '/(auth)/login'}
-          >
+          {/* Exige sessão, email confirmado e perfil completo. */}
+          <Stack.Protected guard={profileComplete} redirectTo={blockedBy ?? '/(auth)/login'}>
             <Stack.Screen name="publish/index" />
             <Stack.Screen name="booking/[roomId]" />
             <Stack.Screen name="my-bookings" />
@@ -152,41 +150,52 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   );
 }
 
-/** Sessão iniciada mas sem `users/{uid}` (1.º login com Google/Apple). */
-function useNeedsAccountType(): boolean {
-  const { user } = useAuthUser();
+/**
+ * Ecrã obrigatório antes de usar a app com sessão, ou `null`: confirmar o email
+ * (conta com palavra-passe) e depois o account-type (sem `users/{uid}`, 1.º
+ * login com Google/Apple).
+ */
+function useSessionBlock(): '/(auth)/verify-email' | '/(auth)/account-type' | null {
+  const { user, emailPending } = useAuthUser();
   const { data: profile } = useMyProfile();
   const registering = useAuthStore((s) => s.registering);
-  if (!user || registering) return false;
-  return profile === null || profile?.onboardingCompleted === false;
+  if (!user || registering) return null;
+  if (emailPending) return '/(auth)/verify-email';
+  return profile === null || profile?.onboardingCompleted === false ? '/(auth)/account-type' : null;
 }
 
 /**
- * Retoma a ação pendente depois do login/registo e do account-type, e fecha o
- * ecrã de autenticação quando a sessão fica completa sem ação pendente. Sem
- * perfil, leva ao account-type.
+ * Retoma a ação pendente depois do login/registo, da confirmação do email e do
+ * account-type, e fecha o ecrã de autenticação quando a sessão fica completa sem
+ * ação pendente. Com a sessão por concluir, leva ao ecrã que falta.
  */
 function AuthFlowHandler() {
   const router = useRouter();
   const segments = useSegments();
-  const { user, loading: authLoading } = useAuthUser();
+  const { user, loading: authLoading, emailPending } = useAuthUser();
   const { data: profile, isPending: profileLoading } = useMyProfile();
   const pendingAction = useAuthStore((s) => s.pendingAction);
   const clearPendingAction = useAuthStore((s) => s.clearPendingAction);
 
-  const profileComplete = !!user && profile?.onboardingCompleted === true;
+  const profileComplete = !!user && !emailPending && profile?.onboardingCompleted === true;
   const inAuth = segments[0] === '(auth)';
-  const onAccountType = inAuth && segments.at(1) === 'account-type';
-  const needsAccountType = useNeedsAccountType();
+  // O link do email aplica-se e sai sozinho (`email-action.tsx`): não interromper.
+  const onEmailLink = segments[0] === 'email-action';
+  const blockedBy = useSessionBlock();
+  const onBlockScreen = inAuth && blockedBy === `/(auth)/${segments.at(1)}`;
   // Já saiu da autenticação, à espera de o ecrã mudar. Sem isto, limpar a ação
   // pendente voltava a correr o efeito e o "/" sobrepunha-se à ação retomada.
   const leaving = useRef(false);
+  // O bloqueio tira os separadores do histórico: ao retomar, repõe-nos por baixo.
+  const wasBlocked = useRef(false);
 
   useEffect(() => {
     if (!inAuth) leaving.current = false;
-    if (authLoading || (!!user && profileLoading)) return;
-    if (needsAccountType) {
-      if (!onAccountType) router.replace('/(auth)/account-type');
+    if (authLoading || (!!user && !emailPending && profileLoading)) return;
+    if (onEmailLink) return;
+    if (blockedBy) {
+      wasBlocked.current = true;
+      if (!onBlockScreen) router.replace(blockedBy);
       return;
     }
     if (!user || !profileComplete) return;
@@ -194,12 +203,19 @@ function AuthFlowHandler() {
     if (pendingAction) {
       leaving.current = inAuth;
       clearPendingAction();
+      if (wasBlocked.current) {
+        wasBlocked.current = false;
+        router.dismissTo('/');
+        router.push(pendingAction as Href);
+        return;
+      }
       // dismissTo: volta ao ecrã de onde veio, se ainda existir, sem o duplicar.
       router.dismissTo(pendingAction as Href);
       return;
     }
 
     // Sessão completa, sem ação pendente e ainda dentro da autenticação.
+    wasBlocked.current = false;
     if (inAuth && !leaving.current) {
       leaving.current = true;
       router.dismissTo('/');
@@ -208,11 +224,13 @@ function AuthFlowHandler() {
     authLoading,
     profileLoading,
     user,
+    emailPending,
     profileComplete,
     pendingAction,
     inAuth,
-    onAccountType,
-    needsAccountType,
+    onEmailLink,
+    blockedBy,
+    onBlockScreen,
     clearPendingAction,
     router,
   ]);

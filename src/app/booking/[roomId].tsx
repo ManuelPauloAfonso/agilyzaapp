@@ -34,7 +34,6 @@ import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { ensureEmailVerified } from '@/features/auth/email-verification';
 import { useAuthUser } from '@/features/auth/hooks';
 import { DateField } from '@/features/bookings/components/DateField';
 import { useCreateBooking, useMyActiveBooking } from '@/features/bookings/hooks';
@@ -89,7 +88,6 @@ export default function BookingScreen() {
 
   const [durationOpen, setDurationOpen] = useState(false);
   const durationAnchor = useRef<MenuAnchor>(null);
-  const [checkingEmail, setCheckingEmail] = useState(false);
 
   const {
     control,
@@ -118,12 +116,7 @@ export default function BookingScreen() {
   const suggestion = conflict ? suggestMoveInDate(moveInDate, durationMonths, reserved) : null;
 
   const onSubmit = async (data: BookingRequest) => {
-    if (!room || checkingEmail || conflict) return;
-
-    setCheckingEmail(true);
-    const verified = await ensureEmailVerified('pedir uma reserva');
-    setCheckingEmail(false);
-    if (!verified) return;
+    if (!room || conflict) return;
 
     createBooking.mutate(
       {
@@ -155,7 +148,7 @@ export default function BookingScreen() {
     );
   };
 
-  const sending = checkingEmail || createBooking.isPending;
+  const sending = createBooking.isPending;
 
   if (isPending || activePending) {
     return <BookingSkeleton />;

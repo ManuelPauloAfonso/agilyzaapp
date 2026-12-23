@@ -21,6 +21,8 @@ async function sendWithFunction(name: string, data?: object): Promise<boolean> {
     if ((error as { code?: string }).code === 'functions/resource-exhausted') {
       throw Object.assign(new Error('Demasiados pedidos'), { code: 'auth/too-many-requests' });
     }
+    // Sem isto a falha passa despercebida: o envio do Firebase cai muito no spam.
+    console.warn(`[email] ${name} falhou, a usar o envio do Firebase`, error);
     return false;
   }
 }

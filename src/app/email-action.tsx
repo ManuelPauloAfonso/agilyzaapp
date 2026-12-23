@@ -52,7 +52,7 @@ const SUCCESS: Record<
 > = {
   verifyEmail: {
     title: 'Email confirmado',
-    message: 'A sua conta está ativa. Já pode publicar quartos e pedir reservas.',
+    message: 'A sua conta está ativa. Já pode usar a Agilyza.',
   },
   verifyAndChangeEmail: {
     title: 'Email alterado',

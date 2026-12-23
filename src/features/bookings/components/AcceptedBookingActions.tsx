@@ -12,15 +12,23 @@ import { useMyRooms, useUpdateRoomStatus } from '@/features/rooms/hooks';
 
 import { useSetBookingReserved } from '../hooks';
 import type { Booking } from '../schemas';
+import { formatVisit } from '../visit';
 
 const DATE_FORMAT = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short' });
 
 /**
- * Perfil aceite, do lado do senhorio. Aceitar já marca o quarto como arrendado;
- * aqui volta-se a abri-lo se o estudante desistir. "Libertar datas" só aparece
+ * Proposta aceite, do lado do senhorio: a visita (que se pode mudar) e, depois
+ * dela, marcar o quarto como arrendado ou voltar a abri-lo. "Libertar datas" só aparece
  * em pedidos antigos, de quando se reservavam datas.
  */
-export function AcceptedBookingActions({ booking }: { booking: Booking }) {
+export function AcceptedBookingActions({
+  booking,
+  onSchedule,
+}: {
+  booking: Booking;
+  /** Abre o `VisitDialog` do ecrã. */
+  onSchedule: () => void;
+}) {
   const toast = useFeedbackToast();
   const setReserved = useSetBookingReserved();
   const updateRoomStatus = useUpdateRoomStatus();
@@ -32,7 +40,7 @@ export function AcceptedBookingActions({ booking }: { booking: Booking }) {
     const r = await dialog.confirm({
       icon: CalendarX,
       title: 'Libertar estas datas?',
-      message: 'Outros estudantes voltam a poder enviar o perfil para estas datas.',
+      message: 'Outros estudantes voltam a poder enviar propostas para estas datas.',
       confirmLabel: 'Libertar datas',
       destructive: true,
     });
@@ -56,8 +64,8 @@ export function AcceptedBookingActions({ booking }: { booking: Booking }) {
       icon: rented ? RotateCcw : CircleCheck,
       title: rented ? 'Marcar como disponível?' : 'Marcar como arrendado?',
       message: rented
-        ? 'O quarto volta a aparecer na pesquisa e a receber perfis.'
-        : 'O quarto deixa de aparecer na pesquisa e de receber perfis novos.',
+        ? 'O quarto volta a aparecer na pesquisa e a receber propostas.'
+        : 'O quarto deixa de aparecer na pesquisa e de receber propostas novas.',
       confirmLabel: rented ? 'Marcar como disponível' : 'Marcar como arrendado',
     });
     if (!r.ok) return;
@@ -81,7 +89,7 @@ export function AcceptedBookingActions({ booking }: { booking: Booking }) {
         <HStack className="flex-1 items-center gap-2">
           <Icon as={CalendarCheck} size="sm" className="text-typography-500" />
           <Text size="sm" className="text-typography-700 font-body-medium">
-            {`${DATE_FORMAT.format(booking.moveInDate)} · ${booking.durationMonths} ${booking.durationMonths === 1 ? 'mês' : 'meses'}`}
+            {`Entrada a ${DATE_FORMAT.format(booking.moveInDate)} · ${booking.durationMonths} ${booking.durationMonths === 1 ? 'mês' : 'meses'}`}
           </Text>
         </HStack>
         {booking.reserved ? (
@@ -100,13 +108,24 @@ export function AcceptedBookingActions({ booking }: { booking: Booking }) {
         ) : null}
       </HStack>
 
-      <HStack className="gap-3">
+      {booking.visitAt ? (
+        <Text size="sm" className="text-typography-600">
+          {`Visita: ${formatVisit(booking.visitAt)}`}
+        </Text>
+      ) : null}
+
+      <VStack className="gap-3">
+        {rented ? null : (
+          <Button onPress={onSchedule} variant="outline" className="h-12 rounded-2xl">
+            <ButtonText>{booking.visitAt ? 'Mudar visita' : 'Marcar visita'}</ButtonText>
+          </Button>
+        )}
         {booking.reserved ? (
           <Button
             onPress={() => void releaseDates()}
             variant="outline"
             disabled={setReserved.isPending}
-            className="h-12 flex-1 rounded-2xl"
+            className="h-12 rounded-2xl"
           >
             {setReserved.isPending && <ButtonSpinner />}
             <ButtonText>Libertar datas</ButtonText>
@@ -116,12 +135,12 @@ export function AcceptedBookingActions({ booking }: { booking: Booking }) {
           onPress={() => void toggleRented()}
           variant="outline"
           disabled={updateRoomStatus.isPending || !roomStatus}
-          className="h-12 flex-1 rounded-2xl"
+          className="h-12 rounded-2xl"
         >
           {updateRoomStatus.isPending && <ButtonSpinner />}
           <ButtonText>{rented ? 'Reabrir quarto' : 'Marcar arrendado'}</ButtonText>
         </Button>
-      </HStack>
+      </VStack>
     </VStack>
   );
 }

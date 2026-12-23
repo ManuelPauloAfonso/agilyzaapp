@@ -222,14 +222,14 @@ export function RoomActionsFab({ room }: { room: Room }) {
     );
 
   // Um pedido de cada vez por quarto: com um pendente ou aceite, só o pode ver
-  // (e cancelar em "Perfis enviados").
+  // (e cancelar em "Propostas de reserva").
   const { booking: activeBooking } = useMyActiveBooking(isOwnRoom ? undefined : room.id);
   const viewMyBooking = () => router.push('/my-bookings');
 
   const book = () =>
     requireAuth(
       { pathname: '/booking/[roomId]', params: { roomId: room.id } },
-      { reason: 'Para enviares o teu perfil, precisas de ter conta.' },
+      { reason: 'Para enviares uma proposta, precisas de ter conta.' },
     );
 
   const report = () =>
@@ -319,7 +319,7 @@ export function RoomActionsFab({ room }: { room: Room }) {
       ];
     }
     if (isLandlord) {
-      // Outro senhorio: não envia o perfil, não guarda nem contacta.
+      // Outro senhorio: não envia propostas, não guarda nem contacta.
       return [
         { key: 'share', label: 'Partilhar', icon: Share2, run: share },
         { key: 'block', label: 'Bloquear senhorio', icon: Ban, run: block },
@@ -330,12 +330,12 @@ export function RoomActionsFab({ room }: { room: Room }) {
       activeBooking
         ? {
             key: 'book',
-            label: 'Ver o perfil enviado',
+            label: 'Ver a proposta',
             icon: CalendarCheck,
             tone: 'primary',
             run: viewMyBooking,
           }
-        : { key: 'book', label: 'Enviar perfil', icon: Send, tone: 'primary', run: book },
+        : { key: 'book', label: 'Proposta de reserva', icon: Send, tone: 'primary', run: book },
       { key: 'contact', label: 'Contactar senhorio', icon: MessageCircle, run: contact },
       {
         key: 'save',
@@ -356,7 +356,7 @@ export function RoomActionsFab({ room }: { room: Room }) {
     <>
       {/* Menu aberto: camada por cima do ecrã (sem Modal). No iOS, abrir um
           ecrã logo a seguir a fechar um Modal fazia a app fechar ao tocar em
-          "Enviar perfil" ou "Contactar senhorio". */}
+          "Proposta de reserva" ou "Contactar senhorio". */}
       {open ? (
         <View style={styles.overlay}>
           <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>

@@ -1,9 +1,17 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ban, ChevronLeft, Flag, MoreHorizontal, Send } from 'lucide-react-native';
+import {
+  Ban,
+  Check,
+  CheckCheck,
+  ChevronLeft,
+  Flag,
+  MoreHorizontal,
+  Send,
+} from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
+import { AppState, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dialog } from '@/components/dialog';
@@ -31,6 +39,7 @@ import {
   useMessages,
   useSendMessage,
 } from '@/features/conversations/hooks';
+import { messageReceipts, type Receipt } from '@/features/conversations/receipts';
 import { type Message, otherParticipant } from '@/features/conversations/schemas';
 import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockedUserIds, useBlockUser } from '@/features/safety/hooks';
@@ -44,12 +53,15 @@ function MessageBubble({
   message,
   isMine,
   status,
+  receipt,
   onRetry,
 }: {
   message: Message;
   isMine: boolean;
   /** Só para mensagens minhas ainda não confirmadas pelo servidor. */
   status?: OutboxStatus;
+  /** Recibo por baixo da mensagem (só em mensagens minhas). */
+  receipt?: Receipt;
   onRetry?: () => void;
 }) {
   if (message.type === 'system') {
@@ -62,12 +74,9 @@ function MessageBubble({
     );
   }
   const failed = status === 'failed';
-  return (
-    <Pressable
-      onPress={failed ? onRetry : undefined}
-      disabled={!failed}
-      className={cn('gap-1 px-6 py-1', isMine ? 'items-end' : 'items-start')}
-    >
+  const className = cn('gap-1 px-6 py-1', isMine ? 'items-end' : 'items-start');
+  const content = (
+    <>
       <Box
         className={cn(
           'max-w-[80%] rounded-2xl px-4 py-2.5',
@@ -82,7 +91,28 @@ function MessageBubble({
           Falhou — tocar para reenviar
         </Text>
       ) : null}
+      {receipt ? (
+        <HStack className="items-center gap-1">
+          <Icon
+            as={receipt === 'read' ? CheckCheck : Check}
+            size="xs"
+            className={receipt === 'read' ? 'text-primary-600' : 'text-typography-400'}
+          />
+          <Text size="xs" className="text-typography-500">
+            {receipt === 'read' ? 'Lida' : 'Enviada'}
+          </Text>
+        </HStack>
+      ) : null}
+    </>
+  );
+  // Só as falhadas são tocáveis. Um Pressable desativado fica a 40 % de
+  // opacidade (estilo base) e deixava todas as mensagens sem cor.
+  return failed ? (
+    <Pressable onPress={onRetry} className={className}>
+      {content}
     </Pressable>
+  ) : (
+    <Box className={className}>{content}</Box>
   );
 }
 
@@ -144,10 +174,17 @@ export default function ConversationScreen() {
 
   // Marca como lida ao abrir a conversa e sempre que chega uma mensagem nova
   // com o ecrã aberto (o badge de "Mensagens" não volta a acender).
-  const messageCount = messages.length;
+  // Só com a app à frente: em segundo plano, a mensagem ainda não foi vista.
+  const latestMessageId = messages[0]?.id;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: latestMessageId repete a marcação a cada mensagem nova.
   useEffect(() => {
-    if (id && messageCount >= 0) markAsRead.mutate();
-  }, [id, messageCount, markAsRead.mutate]);
+    if (!id) return;
+    if (AppState.currentState !== 'background') markAsRead.mutate();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') markAsRead.mutate();
+    });
+    return () => subscription.remove();
+  }, [id, latestMessageId, markAsRead.mutate]);
 
   // Envia (ou reenvia) uma mensagem da caixa de saída. Usa a promessa do
   // `mutateAsync` (os callbacks do `mutate` só correm para a última chamada).
@@ -186,6 +223,11 @@ export default function ConversationScreen() {
     .reverse()
     .map((o) => ({ id: o.id, senderId: uid, text: o.text, type: 'text', createdAt: new Date() }));
   const listData = [...pendingOnly, ...messages];
+  const receipts = messageReceipts(
+    messages.filter((m) => !outboxById.has(m.id)),
+    uid,
+    other ? conversation?.lastReadAt[other.uid] : undefined,
+  );
 
   const handleReport = async () => {
     setMenuOpen(false);
@@ -260,6 +302,7 @@ export default function ConversationScreen() {
                   message={item}
                   isMine={item.senderId === uid}
                   status={pending?.status}
+                  receipt={receipts.get(item.id)}
                   onRetry={pending ? () => deliver(pending) : undefined}
                 />
               );

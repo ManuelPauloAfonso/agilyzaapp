@@ -19,7 +19,7 @@ const AgilyzaWidget = (props: WidgetSummary, environment: WidgetEnvironment) => 
   const background = '#FFFFFF';
   const medium = environment.widgetFamily === 'systemMedium';
 
-  const pendingLabel = props.role === 'landlord' ? 'Perfis pendentes' : 'Perfis enviados';
+  const pendingLabel = props.role === 'landlord' ? 'Propostas pendentes' : 'Propostas enviadas';
 
   const stat = (value: number, label: string, color: string) => (
     <VStack alignment="leading" spacing={0}>
@@ -43,7 +43,7 @@ const AgilyzaWidget = (props: WidgetSummary, environment: WidgetEnvironment) => 
       <Spacer />
       {props.role === 'guest' ? (
         <Text modifiers={[font({ size: 13, weight: 'medium' }), foregroundStyle(muted)]}>
-          Inicie sessão para ver os seus perfis e mensagens.
+          Inicie sessão para ver as suas propostas e mensagens.
         </Text>
       ) : medium ? (
         <HStack spacing={24}>

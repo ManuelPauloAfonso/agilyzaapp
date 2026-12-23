@@ -12,7 +12,7 @@ const startOfToday = () => {
 export const DURATION_OPTIONS = [6, 7, 8, 9, 10, 11, 12] as const;
 export type DurationMonths = (typeof DURATION_OPTIONS)[number];
 
-/** Formulário "Enviar perfil" (o que o estudante preenche). */
+/** Formulário "Proposta de reserva" (o que o estudante preenche). */
 export const bookingRequestSchema = z.object({
   roomId: z.string().min(1, 'Quarto inválido'),
   moveInDate: z.date().refine((d) => d.getTime() >= startOfToday().getTime(), {
@@ -41,7 +41,7 @@ const tsDate = z
   .catch(() => new Date());
 
 /**
- * Perfil enviado a um senhorio, em `bookings/{roomId}_{studentId}` (id fixo = um
+ * Proposta de reserva (com o perfil do estudante), em `bookings/{roomId}_{studentId}` (id fixo = um
  * envio ativo por quarto e estudante). `room` e `student` são instantâneos
  * desnormalizados: as regras de segurança não permitem ler o perfil do
  * estudante nem quartos não disponíveis através de outra coleção.
@@ -74,6 +74,12 @@ export const bookingSchema = z.object({
   seenByLandlord: z.boolean().catch(false),
   seenByStudent: z.boolean().catch(true),
   declineReason: z.string().optional(),
+  /** Visita marcada pelo senhorio ao aceitar (as propostas antigas não têm). */
+  visitAt: z
+    .instanceof(Timestamp)
+    .transform((t) => t.toDate())
+    .optional()
+    .catch(undefined),
   /** O senhorio reservou estas datas (pedido aceite). Bloqueia-as para outros pedidos. */
   reserved: z.boolean().catch(false),
 });

@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
+  CalendarCheck,
   CalendarClock,
   Check,
   ChevronLeft,
@@ -10,7 +11,7 @@ import {
   Phone,
   User,
 } from 'lucide-react-native';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
@@ -28,7 +29,10 @@ import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedB
 import { InfoRow, SectionCard } from '@/features/bookings/components/InfoCard';
 import { StudentDetails } from '@/features/bookings/components/StudentDetails';
 import { StudentLocation } from '@/features/bookings/components/StudentLocation';
+import { VisitDialog } from '@/features/bookings/components/VisitDialog';
 import { useBooking, useMarkBookingSeen, useStudentProfile } from '@/features/bookings/hooks';
+import type { Booking } from '@/features/bookings/schemas';
+import { formatVisit } from '@/features/bookings/visit';
 import { ensureConversation } from '@/features/conversations/api';
 import { formatPrice } from '@/features/rooms/format';
 import { useMyProfile } from '@/features/users/hooks';
@@ -42,6 +46,8 @@ export default function RequestDetailScreen() {
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
   const { data: studentProfile } = useStudentProfile(booking?.studentId);
+
+  const [visitTarget, setVisitTarget] = useState<Booking | null>(null);
 
   // Marca o pedido como visto quando o senhorio o abre.
   useEffect(() => {
@@ -93,7 +99,7 @@ export default function RequestDetailScreen() {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
         <Text bold size="lg" className="text-typography-900">
-          Perfil não encontrado
+          Proposta não encontrada
         </Text>
         <Pressable
           onPress={() => router.back()}
@@ -118,7 +124,7 @@ export default function RequestDetailScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">Perfil recebido</Text>
+        <Text className="text-typography-600 font-body-medium">Proposta de reserva</Text>
       </HStack>
 
       <ScrollView
@@ -193,7 +199,7 @@ export default function RequestDetailScreen() {
             <InfoRow icon={Phone} label="Telemóvel" value={booking.phone} />
             <InfoRow
               icon={CalendarClock}
-              label="Perfil enviado a"
+              label="Proposta enviada a"
               value={booking.createdAt.toLocaleDateString('pt-PT')}
             />
           </SectionCard>
@@ -216,21 +222,24 @@ export default function RequestDetailScreen() {
               </Text>
               <Text className="text-typography-700">
                 {{
-                  accepted: 'Aceite',
-                  declined: 'Recusado',
-                  cancelled: 'Cancelado pelo estudante',
+                  accepted: 'Proposta aceite',
+                  declined: 'Proposta recusada',
+                  cancelled: 'Proposta cancelada pelo estudante',
                 }[booking.status] ?? ''}{' '}
                 a {booking.updatedAt.toLocaleDateString('pt-PT')}
               </Text>
+              {booking.status === 'accepted' && booking.visitAt ? (
+                <InfoRow icon={CalendarCheck} label="Visita" value={formatVisit(booking.visitAt)} />
+              ) : null}
               {booking.declineReason ? (
                 <Text className="text-typography-500">{booking.declineReason}</Text>
               ) : null}
             </SectionCard>
           ) : null}
 
-          {/* Perfil aceite: voltar a abrir o quarto. */}
+          {/* Proposta aceite: mudar a visita e o estado do quarto. */}
           {booking.status === 'accepted' && booking.landlordId === user?.uid ? (
-            <AcceptedBookingActions booking={booking} />
+            <AcceptedBookingActions booking={booking} onSchedule={() => setVisitTarget(booking)} />
           ) : null}
         </VStack>
       </ScrollView>
@@ -240,22 +249,30 @@ export default function RequestDetailScreen() {
         className="border-outline-100 border-t px-6 pt-4"
         style={{ paddingBottom: insets.bottom + 16 }}
       >
-        <Button
-          onPress={handleMessage}
-          action={pending ? 'primary' : 'secondary'}
-          variant={pending ? 'solid' : 'outline'}
-          className="h-14 rounded-2xl"
-        >
-          <HStack className="items-center gap-2">
-            <Icon
-              as={MessageCircle}
-              size="sm"
-              className={pending ? 'text-typography-0' : 'text-typography-500'}
-            />
-            <ButtonText>{pending ? 'Combinar visita' : 'Conversar'}</ButtonText>
-          </HStack>
-        </Button>
+        <HStack className="gap-3">
+          <Button
+            onPress={handleMessage}
+            action="secondary"
+            variant="outline"
+            className="h-14 flex-1 rounded-2xl"
+          >
+            <HStack className="items-center gap-2">
+              <Icon as={MessageCircle} size="sm" className="text-typography-500" />
+              <ButtonText>Conversar</ButtonText>
+            </HStack>
+          </Button>
+          {pending && booking.landlordId === user?.uid ? (
+            <Button onPress={() => setVisitTarget(booking)} className="h-14 flex-1 rounded-2xl">
+              <HStack className="items-center gap-2">
+                <Icon as={CalendarCheck} size="sm" className="text-typography-0" />
+                <ButtonText>Aceitar</ButtonText>
+              </HStack>
+            </Button>
+          ) : null}
+        </HStack>
       </Box>
+
+      <VisitDialog target={visitTarget} onClose={() => setVisitTarget(null)} />
     </Box>
   );
 }

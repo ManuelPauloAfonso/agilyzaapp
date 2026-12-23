@@ -14,7 +14,7 @@ import {
 import { photoSource } from '@/features/rooms/format';
 import type { Room } from '@/features/rooms/schemas';
 import { db } from '@/lib/firebase';
-import { type Booking, type BookingStatus, bookingSchema } from './schemas';
+import { type Booking, bookingSchema } from './schemas';
 
 export const bookingId = (roomId: string, studentId: string) => `${roomId}_${studentId}`;
 
@@ -54,7 +54,7 @@ export async function createBooking(
   if (existing.exists()) {
     const status = existing.data().status;
     if (status === 'pending' || status === 'accepted') {
-      throw new Error('Já enviou o perfil para este quarto');
+      throw new Error('Já enviou uma proposta para este quarto');
     }
   }
 
@@ -122,18 +122,25 @@ export async function cancelBooking(bookingId: string): Promise<void> {
   });
 }
 
-/** Senhorio aceita ou recusa um pedido pendente. */
-export async function decideBooking(
-  bookingId: string,
-  status: Extract<BookingStatus, 'accepted' | 'declined'>,
-  declineReason?: string,
-): Promise<void> {
+/** Senhorio recusa uma proposta pendente. */
+export async function declineBooking(bookingId: string, declineReason?: string): Promise<void> {
   await updateDoc(doc(db, 'bookings', bookingId), {
-    status,
+    status: 'declined',
     updatedAt: serverTimestamp(),
     seenByLandlord: true,
     seenByStudent: false,
     ...(declineReason ? { declineReason } : {}),
+  });
+}
+
+/** Senhorio aceita uma proposta pendente, ou muda a visita de uma já aceite. */
+export async function scheduleVisit(bookingId: string, visitAt: Date): Promise<void> {
+  await updateDoc(doc(db, 'bookings', bookingId), {
+    status: 'accepted',
+    visitAt: Timestamp.fromDate(visitAt),
+    updatedAt: serverTimestamp(),
+    seenByLandlord: true,
+    seenByStudent: false,
   });
 }
 

@@ -48,6 +48,19 @@ export async function fetchConversations(uid: string): Promise<Conversation[]> {
   return snap.docs.map(toConversation);
 }
 
+/** Uma conversa em tempo real (a leitura do outro participante atualiza o recibo). */
+export function subscribeConversation(
+  id: string,
+  onNext: (conversation: Conversation | null) => void,
+  onError: (error: Error) => void,
+) {
+  return onSnapshot(
+    doc(db, 'conversations', id),
+    (snap) => onNext(snap.exists() ? toConversation(snap) : null),
+    onError,
+  );
+}
+
 export function subscribeConversations(
   uid: string,
   onNext: (conversations: Conversation[]) => void,

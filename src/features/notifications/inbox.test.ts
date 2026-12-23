@@ -6,7 +6,7 @@ import { inboxAction, toInboxNotification } from './inbox';
 test('pedido de reserva abre o pedido', () => {
   assert.deepEqual(inboxAction({ path: '/reserva/b1', type: 'booking_request' }), {
     href: '/reservation/b1',
-    label: 'Ver perfil',
+    label: 'Ver proposta',
   });
   assert.equal(
     inboxAction({ path: '/reserva/b1', type: 'booking_decision' })?.label,

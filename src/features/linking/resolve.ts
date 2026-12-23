@@ -55,6 +55,11 @@ function mapAppPath(segments: string[], query: URLSearchParams): AppLink | null 
       return single(true, (conversationId) => `/conversations/${conversationId}`);
     case 'mensagens':
       return id ? null : { href: '/messages', requiresAuth: true };
+    case 'match':
+      // Sem id: os matches do estudante; com o quarto: os estudantes compatíveis.
+      return id
+        ? single(true, (roomId) => `/match/${roomId}`)
+        : { href: '/match', requiresAuth: true };
     case 'reserva':
       return single(true, (bookingId) => `/reservation/${bookingId}`);
     case 'auth': {

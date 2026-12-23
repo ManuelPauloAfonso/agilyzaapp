@@ -43,6 +43,12 @@ describe('resolveAppLink', () => {
     assert.equal(resolveAppLink('https://agilyza.pt/app/mensagens/x')?.href, NOT_FOUND_HREF);
   });
 
+  test('match: estudantes de um quarto ou os meus matches', () => {
+    assert.deepEqual(resolveAppLink('/app/match/q1'), { href: '/match/q1', requiresAuth: true });
+    assert.deepEqual(resolveAppLink('/app/match'), { href: '/match', requiresAuth: true });
+    assert.equal(resolveAppLink('/app/match/q1/x')?.href, NOT_FOUND_HREF);
+  });
+
   test('só o caminho (data.url das notificações)', () => {
     assert.equal(resolveAppLink('/app/chat/abc')?.href, '/conversations/abc');
     assert.equal(resolveAppLink('/app/reserva/b1?x=1')?.href, '/reservation/b1');

@@ -265,6 +265,47 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
+    // Match: studentPreferences/{uid} e matches/{roomId}_{studentId}
+    // -------------------------------------------------------------------------
+
+    // O que o estudante procura. Só ele lê (o senhorio nunca vê o orçamento; a
+    // compatibilidade é calculada pelas Cloud Functions).
+    match /studentPreferences/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && hasVerifiedEmail()
+        && isStudent(uid)
+        && isValidPreferences();
+    }
+
+    function isValidPreferences() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['city', 'cityKey', 'maxBudget', 'moveInDate', 'durationMonths',
+          'roomTypes', 'privateBathroom', 'billsIncluded', 'furnished', 'discoverable', 'updatedAt'])
+        && d.city is string && d.city.size() >= 2 && d.city.size() <= 80
+        && d.cityKey is string && d.cityKey.size() <= 80
+        && d.maxBudget is number && d.maxBudget >= 50 && d.maxBudget <= 5000
+        && d.moveInDate is timestamp
+        && d.durationMonths is int && d.durationMonths >= 6 && d.durationMonths <= 12
+        && d.roomTypes is list
+        && d.roomTypes.hasOnly(['single', 'double', 'studio', 't1'])
+        && d.privateBathroom is bool
+        && d.billsIncluded is bool
+        && d.furnished is bool
+        && d.discoverable is bool
+        && d.updatedAt is timestamp;
+    }
+
+    // Interesse e convites: os dois participantes leem, só as Cloud Functions
+    // escrevem (`functions/src/match.ts`).
+    match /matches/{matchId} {
+      allow read: if isSignedIn()
+        && (resource.data.studentId == request.auth.uid
+          || resource.data.landlordId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // -------------------------------------------------------------------------
     // Conversas: conversations/{roomId}_{tenantId} + messages
     // -------------------------------------------------------------------------
 

@@ -46,6 +46,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - Ecrãs de referência:
   • Cartões de quarto e listas: Home (RoomCard, RecentRoomItem) e Guardados.
   • Listas com estado e filtro: "Propostas de reserva" (src/app/my-bookings.tsx) — barra de pesquisa + botão de filtro + etiquetas de estado.
+  • Match: compatibilidade em `src/features/match` (`score.ts` tem uma cópia em `functions/src/match-score.ts`; um teste garante que são iguais). Etiquetas `MatchBadge`/`MatchStatusBadge`. O orçamento do estudante nunca é mostrado ao senhorio.
   • Formulários: Criar conta (passos com "Passo X de Y", cartões selecionáveis) e Proposta de reserva (campos, data, duração, botão fixo em baixo).
   • Cabeçalhos: botão voltar + título como no Detalhe do quarto.
   • Ações e confirmações: RoomActionsFab, `dialog.*` (src/components/dialog) e `useFeedbackToast`.

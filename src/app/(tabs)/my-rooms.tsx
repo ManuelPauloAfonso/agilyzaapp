@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import {
   CircleCheck,
   Eye,
+  HeartHandshake,
   KeyRound,
   ListFilter,
   Pause,
@@ -26,13 +27,14 @@ import {
   ActionsheetDragIndicatorWrapper,
 } from '@/components/ui/actionsheet';
 import { Box } from '@/components/ui/box';
-import { Button, ButtonText } from '@/components/ui/button';
+import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
 import { FadeInView } from '@/components/ui/FadeInView';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { useMyMatches } from '@/features/match/hooks';
 import { RoomCard } from '@/features/rooms/components/RoomCard';
 import { useDeleteRoom, useMyRooms, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
@@ -84,6 +86,16 @@ export default function MyRoomsScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const filterAnchor = useRef<MenuAnchor>(null);
   const [selected, setSelected] = useState<Room | null>(null);
+
+  const { data: matches } = useMyMatches();
+  /** Destaca quem mostrou interesse e está à espera de resposta. */
+  const studentsLabel = (roomId: string) => {
+    const waiting = (matches ?? []).filter(
+      (m) => m.roomId === roomId && m.status === 'interested',
+    ).length;
+    if (waiting === 0) return 'Estudantes compatíveis';
+    return waiting === 1 ? '1 estudante interessado' : `${waiting} estudantes interessados`;
+  };
 
   const list = rooms ?? [];
   const filtered = list.filter((r) => filter === 'all' || r.status === filter);
@@ -252,8 +264,9 @@ export default function MyRoomsScreen() {
       ) : (
         <FlashList
           data={filtered}
+          extraData={matches}
           renderItem={({ item, index }) => (
-            <Box className="px-6 pb-6">
+            <Box className="gap-4 px-6 pb-6">
               <FadeInView index={Math.min(index, 5)}>
                 <RoomCard
                   room={item}
@@ -262,6 +275,16 @@ export default function MyRoomsScreen() {
                   onMore={() => setSelected(item)}
                 />
               </FadeInView>
+              {item.status === 'available' ? (
+                <Button
+                  variant="outline"
+                  onPress={() => router.push(`/match/${item.id}`)}
+                  className="h-12 rounded-2xl"
+                >
+                  <ButtonIcon as={HeartHandshake} />
+                  <ButtonText>{studentsLabel(item.id)}</ButtonText>
+                </Button>
+              ) : null}
             </Box>
           )}
           keyExtractor={(item) => item.id}

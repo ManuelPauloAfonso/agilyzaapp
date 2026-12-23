@@ -32,12 +32,16 @@ export function inboxAction(n: Pick<InboxNotification, 'path' | 'type'>) {
   const href = n.path ? notificationHref({ url: `/app${n.path}` }) : undefined;
   if (!href) return undefined;
   const label =
-    n.type === 'message'
+    n.type === 'message' || n.type === 'match'
       ? 'Abrir conversa'
       : n.type === 'booking_decision'
         ? 'Ver resposta'
-        : n.type.startsWith('booking')
-          ? 'Ver proposta'
-          : 'Abrir';
+        : n.type === 'match_interest'
+          ? 'Ver estudantes'
+          : n.type === 'match_invite'
+            ? 'Ver quarto'
+            : n.type.startsWith('booking')
+              ? 'Ver proposta'
+              : 'Abrir';
   return { href, label };
 }

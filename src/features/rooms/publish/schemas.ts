@@ -23,6 +23,8 @@ export const publishFormSchema = roomFormSchema.extend({
     .array(publishPhotoSchema)
     .min(3, 'Adicione pelo menos 3 fotos')
     .max(8, 'Pode adicionar no máximo 8 fotos'),
+  /** Regra que está a ser escrita e ainda não foi adicionada. Não vai para o quarto. */
+  ruleDraft: z.string().optional(),
 });
 export type PublishFormValues = z.infer<typeof publishFormSchema>;
 

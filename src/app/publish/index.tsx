@@ -17,7 +17,6 @@ import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { ensureEmailVerified } from '@/features/auth/email-verification';
 import { useAuthUser } from '@/features/auth/hooks';
 import { usePublishRoom, useRoom } from '@/features/rooms/hooks';
 import { isCityCenter } from '@/features/rooms/publish/cities';
@@ -36,6 +35,7 @@ import {
 } from '@/features/rooms/publish/schemas';
 import { usePublishDraftStore } from '@/features/rooms/publish/store';
 import { uploadRoomPhotos } from '@/features/rooms/publish/upload';
+import { addCustomRule } from '@/features/rooms/rules';
 import { useMyProfile } from '@/features/users/hooks';
 import { isCancelledError } from '@/lib/errors';
 
@@ -208,6 +208,14 @@ export default function PublishScreen() {
 
   const goNext = async () => {
     const fields = STEP_FIELDS[step];
+    // Regra escrita mas sem carregar em "+": junta-a para não se perder.
+    if (step === 4) {
+      form.setValue(
+        'rules',
+        addCustomRule(form.getValues('rules'), form.getValues('ruleDraft') ?? ''),
+      );
+      form.setValue('ruleDraft', '');
+    }
     if (fields) {
       const valid = await form.trigger(fields, { shouldFocus: true });
       if (!valid) return;
@@ -304,14 +312,6 @@ export default function PublishScreen() {
     if (!onlineManager.isOnline()) {
       void dialog.offline(() => void handlePublish());
       return;
-    }
-
-    // Antes de enviar fotos; o rascunho fica guardado. Editar não exige.
-    if (!roomId) {
-      setPublishing(true);
-      const verified = await ensureEmailVerified('publicar um quarto');
-      setPublishing(false);
-      if (!verified) return;
     }
 
     const values = form.getValues();

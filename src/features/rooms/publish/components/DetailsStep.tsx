@@ -10,17 +10,11 @@ import {
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { roomRuleLabels } from '@/features/rooms/format';
-import type { RoomRule } from '@/features/rooms/schemas';
 
 import type { PublishFormValues } from '../schemas';
-import { ChoiceChips, MultiChips } from './chips';
+import { ChoiceChips } from './chips';
+import { RulesField } from './RulesField';
 import { StepHeading } from './StepHeading';
-
-const RULE_OPTIONS = (Object.keys(roomRuleLabels) as RoomRule[]).map((key) => ({
-  key,
-  label: roomRuleLabels[key],
-}));
 
 export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
   const {
@@ -146,21 +140,7 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
         }}
       />
 
-      <Controller
-        control={control}
-        name="rules"
-        render={({ field: { onChange, value } }) => (
-          <VStack className="gap-3">
-            <Text size="sm" className="text-typography-400">
-              O que é permitido?
-            </Text>
-            <MultiChips options={RULE_OPTIONS} values={value ?? []} onChange={onChange} />
-            <Text size="sm" className="text-typography-400">
-              Selecione apenas o que é permitido no quarto.
-            </Text>
-          </VStack>
-        )}
-      />
+      <RulesField form={form} />
     </VStack>
   );
 }

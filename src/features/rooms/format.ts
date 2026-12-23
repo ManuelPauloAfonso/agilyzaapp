@@ -1,5 +1,5 @@
 import { imageUrl } from '@/lib/cloudinary';
-import type { RoomPhoto, RoomRule, RoomType } from './schemas';
+import type { RoomPhoto, RoomType } from './schemas';
 
 const currency = new Intl.NumberFormat('pt-PT', {
   style: 'currency',
@@ -22,12 +22,6 @@ export const roomTypeLabels: Record<RoomType, string> = {
   double: 'Quarto duplo',
   studio: 'Estúdio',
   t1: 'T1',
-};
-
-export const roomRuleLabels: Record<RoomRule, string> = {
-  smoking: 'Fumadores',
-  pets: 'Animais',
-  visits: 'Visitas',
 };
 
 export function bathroomLabel(privateBathroom: boolean): string {

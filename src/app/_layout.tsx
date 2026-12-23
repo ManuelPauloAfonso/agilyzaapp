@@ -127,6 +127,9 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             <Stack.Screen name="publish/index" />
             <Stack.Screen name="booking/[roomId]" />
             <Stack.Screen name="my-bookings" />
+            <Stack.Screen name="preferences" />
+            <Stack.Screen name="match/index" />
+            <Stack.Screen name="match/[roomId]" />
             <Stack.Screen name="profile/edit" />
             <Stack.Screen name="conversations/[id]" />
             <Stack.Screen name="requests/[id]" />

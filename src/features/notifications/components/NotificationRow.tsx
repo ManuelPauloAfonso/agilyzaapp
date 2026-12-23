@@ -5,6 +5,8 @@ import {
   CalendarPlus,
   CalendarX,
   ChevronRight,
+  Heart,
+  HeartHandshake,
   type LucideIcon,
   MessageCircle,
 } from 'lucide-react-native';
@@ -24,6 +26,9 @@ const ICONS: Record<string, LucideIcon> = {
   booking_decision: CalendarCheck,
   booking_cancelled: CalendarX,
   message: MessageCircle,
+  match: HeartHandshake,
+  match_interest: Heart,
+  match_invite: Heart,
 };
 
 /**

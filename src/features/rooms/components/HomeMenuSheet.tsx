@@ -3,6 +3,7 @@ import {
   Bookmark,
   Building2,
   FileText,
+  HeartHandshake,
   Inbox,
   LogIn,
   LogOut,
@@ -107,6 +108,7 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
     }
     if (accountType === 'student') {
       items.push(
+        { key: 'match', label: 'Match', icon: HeartHandshake, run: go('/match') },
         { key: 'bookings', label: 'Propostas de reserva', icon: FileText, run: go('/my-bookings') },
         { key: 'saved', label: 'Guardados', icon: Bookmark, run: go('/saved') },
       );

@@ -10,6 +10,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton, FavoriteHeart } from '@/features/favorites/components/FavoriteButton';
+import { MatchBadge } from '@/features/match/components/MatchBadge';
 import type { Room } from '@/features/rooms/schemas';
 
 import { bathroomLabel, formatPrice, photoSource, roomTypeLabels } from '../format';
@@ -62,8 +63,11 @@ export function RoomCard({
   saved,
   onToggleSave,
   fullWidth = false,
+  match,
 }: {
   room: Room;
+  /** Compatibilidade com o que o estudante procura (0 a 100). */
+  match?: number;
   /** Ocupa a largura toda (listas verticais); sem isto, largura do carrossel. */
   fullWidth?: boolean;
   /** Opcional só na variante `preview` (cartão não clicável). */
@@ -92,6 +96,11 @@ export function RoomCard({
               {formatPrice(room.pricePerMonth)}
             </Text>
           </Box>
+          {match != null ? (
+            <Box className="absolute bottom-4 left-4">
+              <MatchBadge score={match} />
+            </Box>
+          ) : null}
           {isOwner && onMore ? (
             <Pressable
               onPress={onMore}

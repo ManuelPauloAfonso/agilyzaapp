@@ -40,6 +40,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
+import { RoomMatchCard } from '@/features/match/components/RoomMatchCard';
 import { PhotoGallery } from '@/features/rooms/components/PhotoGallery';
 import { FAB_SIZE, RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
 import { RoomAreaMap } from '@/features/rooms/components/RoomAreaMap';
@@ -218,6 +219,8 @@ export default function RoomDetailScreen() {
               {room.area.includes(room.city) ? room.area : `${room.area}, ${room.city}`}
             </Text>
           </HStack>
+
+          <RoomMatchCard room={room} />
 
           {hasMapLocation(room) ? (
             <RoomAreaMap

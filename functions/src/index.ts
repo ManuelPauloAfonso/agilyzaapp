@@ -8,6 +8,13 @@ setGlobalOptions({ region: REGION, maxInstances: 10 });
 
 export { requestEmailChange, sendPasswordResetEmail, sendVerificationEmail } from './auth-emails';
 export { onBookingWritten } from './booking-emails';
+export {
+  findCompatibleStudents,
+  inviteStudent,
+  onRoomDeleted,
+  onUserDeleted,
+  setRoomInterest,
+} from './match';
 export { onMessageCreated } from './push';
 export { onAvatarChanged, onRoomPhotosChanged } from './storage-cleanup';
 export { sendUnreadDigest } from './unread-digest';

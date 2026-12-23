@@ -61,7 +61,10 @@ export function toDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function matchesTextQuery(room: Room, query: string): boolean {
+export function matchesTextQuery(
+  room: Pick<Room, 'title' | 'city' | 'area'>,
+  query: string,
+): boolean {
   const terms = normalizeText(query)
     .split(/\s+/)
     .filter((term) => term.length > 0);

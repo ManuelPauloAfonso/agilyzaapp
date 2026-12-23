@@ -69,8 +69,8 @@ export const onBookingWritten = onDocumentWritten(
 
       if (before?.status === 'accepted' && after.status === 'cancelled') {
         await sendPush(after.landlordId, 'bookings', {
-          title: 'Pedido cancelado',
-          body: `${after.student?.name?.trim() || 'O estudante'} cancelou o pedido para ${roomTitle}.`,
+          title: 'Estudante desistiu',
+          body: `${after.student?.name?.trim() || 'O estudante'} desistiu de ${roomTitle}. Se já não o arrendou, volte a abrir o quarto.`,
           path: `/reserva/${bookingId}`,
           data: { type: 'booking_cancelled', bookingId },
         });
@@ -87,8 +87,8 @@ export const onBookingWritten = onDocumentWritten(
         if (await hasBlocked(after.landlordId, after.studentId)) return;
         const studentName = after.student?.name?.trim() || 'Um estudante';
         await sendPush(after.landlordId, 'bookings', {
-          title: 'Novo pedido de reserva',
-          body: `${studentName} quer reservar ${roomTitle}`,
+          title: 'Novo perfil recebido',
+          body: `${studentName} enviou o perfil para ${roomTitle}`,
           fullBody: requestFullBody({
             studentName,
             roomTitle,
@@ -123,10 +123,10 @@ export const onBookingWritten = onDocumentWritten(
       ) {
         const accepted = after.status === 'accepted';
         await sendPush(after.studentId, 'bookings', {
-          title: accepted ? 'Pedido aceite' : 'Pedido recusado',
+          title: accepted ? 'Perfil aceite' : 'Perfil recusado',
           body: accepted
-            ? `O teu pedido para ${roomTitle} foi aceite.`
-            : `O teu pedido para ${roomTitle} não foi aceite.`,
+            ? `O teu perfil para ${roomTitle} foi aceite.`
+            : `O teu perfil para ${roomTitle} não foi aceite.`,
           fullBody: decisionFullBody({
             accepted,
             roomTitle,

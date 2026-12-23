@@ -6,11 +6,11 @@ import { inboxAction, toInboxNotification } from './inbox';
 test('pedido de reserva abre o pedido', () => {
   assert.deepEqual(inboxAction({ path: '/reserva/b1', type: 'booking_request' }), {
     href: '/reservation/b1',
-    label: 'Ver pedido',
+    label: 'Ver perfil',
   });
   assert.equal(
     inboxAction({ path: '/reserva/b1', type: 'booking_decision' })?.label,
-    'Ver reserva',
+    'Ver resposta',
   );
 });
 

@@ -34,6 +34,7 @@ import {
 } from '@/features/bookings/hooks';
 import type { Booking } from '@/features/bookings/schemas';
 import { ensureConversation } from '@/features/conversations/api';
+import { useUpdateRoomStatus } from '@/features/rooms/hooks';
 import { useMyProfile } from '@/features/users/hooks';
 import { SHADOW } from '@/lib/shadows';
 
@@ -46,9 +47,9 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 const EMPTY_LABELS: Record<Tab, { title: string; message: string }> = {
-  pending: { title: 'Sem pedidos pendentes', message: 'Os novos pedidos aparecem aqui.' },
-  accepted: { title: 'Sem pedidos aceites', message: 'Os pedidos que aceitar aparecem aqui.' },
-  declined: { title: 'Sem pedidos recusados', message: 'Os pedidos que recusar aparecem aqui.' },
+  pending: { title: 'Sem perfis pendentes', message: 'Os novos perfis aparecem aqui.' },
+  accepted: { title: 'Sem perfis aceites', message: 'Os perfis que aceitar aparecem aqui.' },
+  declined: { title: 'Sem perfis recusados', message: 'Os perfis que recusar aparecem aqui.' },
 };
 
 function RequestCard({
@@ -66,6 +67,7 @@ function RequestCard({
   onMessage: () => void;
   deciding: boolean;
 }) {
+  const pending = booking.status === 'pending';
   return (
     <VStack className="gap-3">
       <Pressable onPress={onOpen}>
@@ -92,7 +94,7 @@ function RequestCard({
             <HStack className="items-center gap-1">
               <Icon as={CalendarClock} size="sm" className="text-typography-400" />
               <Text size="sm" className="text-typography-500">
-                Entrada a {booking.moveInDate.toLocaleDateString('pt-PT')}
+                {`Entrada a ${booking.moveInDate.toLocaleDateString('pt-PT')} · ${booking.durationMonths} ${booking.durationMonths === 1 ? 'mês' : 'meses'}`}
               </Text>
             </HStack>
             {booking.message ? (
@@ -109,7 +111,23 @@ function RequestCard({
         </VStack>
       </Pressable>
 
-      {booking.status === 'pending' ? (
+      <Button
+        onPress={onMessage}
+        action={pending ? 'primary' : 'secondary'}
+        variant={pending ? 'solid' : 'outline'}
+        className="h-12 rounded-2xl"
+      >
+        <HStack className="items-center gap-2">
+          <Icon
+            as={MessageCircle}
+            size="sm"
+            className={pending ? 'text-typography-0' : 'text-typography-500'}
+          />
+          <ButtonText>{pending ? 'Combinar visita' : 'Conversar'}</ButtonText>
+        </HStack>
+      </Button>
+
+      {pending ? (
         <HStack className="gap-3">
           <Button
             onPress={onDecline}
@@ -120,20 +138,18 @@ function RequestCard({
           >
             <ButtonText>Recusar</ButtonText>
           </Button>
-          <Button onPress={onAccept} disabled={deciding} className="h-12 flex-1 rounded-2xl">
+          <Button
+            onPress={onAccept}
+            variant="outline"
+            disabled={deciding}
+            className="h-12 flex-1 rounded-2xl"
+          >
             <ButtonText>Aceitar</ButtonText>
           </Button>
         </HStack>
       ) : null}
 
       {booking.status === 'accepted' ? <AcceptedBookingActions booking={booking} /> : null}
-
-      <Button onPress={onMessage} action="secondary" variant="outline" className="h-12 rounded-2xl">
-        <HStack className="items-center gap-2">
-          <Icon as={MessageCircle} size="sm" className="text-typography-500" />
-          <ButtonText>Conversar</ButtonText>
-        </HStack>
-      </Button>
     </VStack>
   );
 }
@@ -144,6 +160,7 @@ export default function RequestsScreen() {
   const toast = useFeedbackToast();
   const { data: bookings, isPending, isError, refetch } = useReceivedRequests();
   const decideBooking = useDecideBooking();
+  const updateRoomStatus = useUpdateRoomStatus();
   const { mutate: markSeen } = useMarkBookingSeen();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
@@ -151,7 +168,7 @@ export default function RequestsScreen() {
   const [tab, setTab] = useState<Tab>('pending');
   const markedRef = useRef<Set<string>>(new Set());
 
-  // Ao abrir a aba, marca os pedidos pendentes como vistos (limpa o badge).
+  // Ao abrir a aba, marca os perfis pendentes como vistos (limpa o badge).
   useFocusEffect(
     useCallback(() => {
       for (const b of bookings ?? []) {
@@ -195,18 +212,32 @@ export default function RequestsScreen() {
     }
   };
 
+  // Quem é aceite fica com o quarto: sai da pesquisa e deixa de receber perfis.
+  const markRented = (booking: Booking) => {
+    updateRoomStatus.mutate(
+      { roomId: booking.roomId, status: 'rented' },
+      {
+        onSuccess: () =>
+          void dialog.success({
+            icon: CalendarCheck,
+            title: 'Perfil aceite',
+            message:
+              'O estudante foi avisado e o quarto ficou como arrendado. Se mudar de ideias, pode voltar a abri-lo no separador "Aceites".',
+          }),
+        onError: (error) =>
+          void dialog.fromError(error, {
+            title: 'Perfil aceite, mas o quarto continua disponível',
+            onRetry: () => markRented(booking),
+          }),
+      },
+    );
+  };
+
   const accept = (booking: Booking) => {
     decideBooking.mutate(
       { booking, status: 'accepted' },
       {
-        onSuccess: () => {
-          void dialog.success({
-            icon: CalendarCheck,
-            title: 'Pedido aceite',
-            message:
-              'O estudante foi avisado. Pode aceitar outros pedidos e, quando decidir, reservar as datas ou marcar o quarto como arrendado no separador "Aceites".',
-          });
-        },
+        onSuccess: () => markRented(booking),
         onError: (error) =>
           void dialog.fromError(error, {
             title: 'Não foi possível aceitar',
@@ -219,8 +250,8 @@ export default function RequestsScreen() {
   const handleAccept = async (booking: Booking) => {
     const r = await dialog.confirm({
       icon: CalendarCheck,
-      title: 'Aceitar pedido?',
-      message: `Aceitar o pedido de ${booking.student.name} para ${booking.room.title}?`,
+      title: 'Aceitar este estudante?',
+      message: `${booking.student.name} fica com ${booking.room.title} e o quarto passa a arrendado. O ideal é aceitar só depois da visita.`,
       confirmLabel: 'Aceitar',
     });
     if (r.ok) accept(booking);
@@ -231,7 +262,7 @@ export default function RequestsScreen() {
       { booking, status: 'declined', note },
       {
         onSuccess: () =>
-          toast.success('Pedido recusado', 'O estudante foi notificado na conversa.'),
+          toast.success('Perfil recusado', 'O estudante foi notificado na conversa.'),
         onError: (error) =>
           void dialog.fromError(error, {
             title: 'Não foi possível recusar',
@@ -244,7 +275,7 @@ export default function RequestsScreen() {
   const handleDecline = async (booking: Booking) => {
     const r = await dialog.confirm({
       icon: CalendarX,
-      title: 'Recusar pedido?',
+      title: 'Recusar perfil?',
       message: 'Pode indicar o motivo ao estudante (opcional).',
       confirmLabel: 'Recusar',
       destructive: true,
@@ -281,7 +312,7 @@ export default function RequestsScreen() {
     <Box className="bg-background-0 flex-1">
       <VStack className="gap-4 px-6" style={{ paddingTop: insets.top + 12 }}>
         <Text size="2xl" bold className="text-typography-900">
-          Pedidos recebidos
+          Perfis recebidos
         </Text>
         {tabsHeader}
       </VStack>
@@ -310,10 +341,10 @@ export default function RequestsScreen() {
             <Icon as={Inbox} size="xl" className="text-primary-600" />
           </Box>
           <Text bold size="lg" className="text-typography-900 text-center">
-            Ainda não recebeu pedidos
+            Ainda não recebeu perfis
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Os pedidos de reserva dos seus quartos vão aparecer aqui.
+            Os perfis dos estudantes interessados nos seus quartos vão aparecer aqui.
           </Text>
           <Button
             onPress={() => router.push('/(tabs)/my-rooms')}
@@ -333,7 +364,7 @@ export default function RequestsScreen() {
                 onAccept={() => handleAccept(item)}
                 onDecline={() => handleDecline(item)}
                 onMessage={() => handleMessage(item)}
-                deciding={decideBooking.isPending}
+                deciding={decideBooking.isPending || updateRoomStatus.isPending}
               />
             </Box>
           )}

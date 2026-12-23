@@ -73,9 +73,9 @@ export function NotificationSetup() {
         if (!(await shouldAsk(uid))) return;
         const accepted = await dialog.info({
           icon: BellRing,
-          title: 'Receba avisos de mensagens e pedidos',
+          title: 'Receba avisos de mensagens e perfis',
           message:
-            'Ative as notificações para saber quando recebe mensagens novas ou quando há novidades nos seus pedidos e reservas.',
+            'Ative as notificações para saber quando recebe mensagens novas ou quando há novidades nos perfis enviados e recebidos.',
           primaryLabel: 'Ativar notificações',
           secondaryLabel: 'Agora não',
         });

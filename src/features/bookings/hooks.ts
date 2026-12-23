@@ -166,10 +166,10 @@ export function useDecideBooking() {
 
       const text =
         status === 'accepted'
-          ? `✅ Pedido aceite para ${formatMoveIn(booking.moveInDate)} (${booking.durationMonths} meses)`
+          ? `✅ Perfil aceite: entrada a ${formatMoveIn(booking.moveInDate)} (${booking.durationMonths} meses)`
           : note
-            ? `Pedido recusado: ${note}`
-            : 'Pedido recusado';
+            ? `Perfil recusado: ${note}`
+            : 'Perfil recusado';
 
       await writeSystemMessage(
         {
@@ -231,18 +231,23 @@ export function useSetBookingReserved() {
   });
 }
 
+/** Perfil atual do estudante, para o senhorio (universidade, curso, sobre mim). */
+export function useStudentProfile(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['users', 'profile', studentId],
+    queryFn: () => fetchUserProfile(studentId ?? ''),
+    enabled: !!studentId,
+    staleTime: 10 * 60_000,
+  });
+}
+
 /**
  * Onde o estudante está ("Lisboa, Portugal"), para o senhorio. Usa o
  * instantâneo do pedido; pedidos antigos (sem cidade) leem o perfil.
  */
 export function useStudentLocation(booking: Booking): string {
   const { student, studentId } = booking;
-  const { data: profile } = useQuery({
-    queryKey: ['users', 'profile', studentId],
-    queryFn: () => fetchUserProfile(studentId),
-    enabled: !student.city,
-    staleTime: 10 * 60_000,
-  });
+  const { data: profile } = useStudentProfile(student.city ? undefined : studentId);
   const city = student.city ?? profile?.city?.trim();
   const country =
     student.country ?? (profile?.accountType === 'student' ? profile.country : undefined);

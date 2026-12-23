@@ -35,9 +35,9 @@ export function inboxAction(n: Pick<InboxNotification, 'path' | 'type'>) {
     n.type === 'message'
       ? 'Abrir conversa'
       : n.type === 'booking_decision'
-        ? 'Ver reserva'
+        ? 'Ver resposta'
         : n.type.startsWith('booking')
-          ? 'Ver pedido'
+          ? 'Ver perfil'
           : 'Abrir';
   return { href, label };
 }

@@ -243,7 +243,7 @@ export default function MyRoomsScreen() {
             Ainda não publicou quartos
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Publique o seu primeiro quarto para começar a receber pedidos.
+            Publique o seu primeiro quarto para começar a receber perfis de estudantes.
           </Text>
           <Button onPress={() => router.push('/publish')} className="mt-2 h-12 rounded-2xl px-6">
             <ButtonText>Publicar o primeiro quarto</ButtonText>

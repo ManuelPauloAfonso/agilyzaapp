@@ -90,6 +90,10 @@ service cloud.firestore {
       allow read: if resource.data.status == 'available'
         || (isSignedIn() && resource.data.ownerId == request.auth.uid);
 
+      // O estudante aceite continua a poder abrir o quarto, já arrendado.
+      allow get: if isSignedIn()
+        && get(/databases/$(database)/documents/bookings/$(roomId + '_' + request.auth.uid)).data.status == 'accepted';
+
       // Criar: apenas o dono, que tem de ser senhorio e ter o email confirmado.
       allow create: if isSignedIn()
         && request.resource.data.ownerId == request.auth.uid
@@ -163,6 +167,10 @@ service cloud.firestore {
         && d.seenByLandlord == false
         && d.seenByStudent == true
         && d.moveInDate is timestamp
+        // Estadias de 6 a 12 meses.
+        && d.durationMonths is int
+        && d.durationMonths >= 6
+        && d.durationMonths <= 12
         && (!('message' in d) || (d.message is string && d.message.size() <= 500))
         && !('declineReason' in d)
         && !('reserved' in d)

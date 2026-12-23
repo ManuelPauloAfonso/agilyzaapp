@@ -113,9 +113,9 @@ export default function DevDialogsScreen() {
               label="success"
               onPress={async () => {
                 const ok = await dialog.success({
-                  title: 'Pedido enviado',
-                  message: 'O seu pedido foi enviado ao senhorio.',
-                  primaryLabel: 'Ver as minhas reservas',
+                  title: 'Perfil enviado',
+                  message: 'O senhorio já pode ver o seu perfil.',
+                  primaryLabel: 'Ver perfis enviados',
                   secondaryLabel: 'Voltar ao início',
                 });
                 setResult(`success: ${ok}`);
@@ -141,7 +141,7 @@ export default function DevDialogsScreen() {
               label="info"
               onPress={async () =>
                 setResult(
-                  `info: ${await dialog.info({ title: 'Inicia sessão para continuar', message: 'Para pedires reserva, precisas de ter conta.', primaryLabel: 'Entrar', secondaryLabel: 'Agora não' })}`,
+                  `info: ${await dialog.info({ title: 'Inicia sessão para continuar', message: 'Para enviares o teu perfil, precisas de ter conta.', primaryLabel: 'Entrar', secondaryLabel: 'Agora não' })}`,
                 )
               }
             />
@@ -149,8 +149,8 @@ export default function DevDialogsScreen() {
               label="confirm"
               onPress={async () => {
                 const r = await dialog.confirm({
-                  title: 'Aceitar pedido?',
-                  message: 'Aceitar o pedido de Ana para Quarto em Arroios?',
+                  title: 'Aceitar este estudante?',
+                  message: 'Aceitar o perfil de Ana para Quarto em Arroios?',
                   confirmLabel: 'Aceitar',
                 });
                 setResult(`confirm: ${r.ok}`);
@@ -172,7 +172,7 @@ export default function DevDialogsScreen() {
               label="confirm com campo"
               onPress={async () => {
                 const r = await dialog.confirm({
-                  title: 'Recusar pedido?',
+                  title: 'Recusar perfil?',
                   confirmLabel: 'Recusar',
                   destructive: true,
                   input: { placeholder: 'Motivo da recusa (opcional)' },
@@ -239,12 +239,12 @@ export default function DevDialogsScreen() {
               }
             />
             <DemoButton
-              label="Notificação: pedido"
+              label="Notificação: perfil"
               onPress={() =>
                 showNotification({
                   id: String(Date.now()),
-                  title: 'Pedido aceite',
-                  body: 'O seu pedido para Quarto duplo no centro foi aceite',
+                  title: 'Perfil aceite',
+                  body: 'O seu perfil para Quarto duplo no centro foi aceite',
                   url: '/my-bookings',
                 })
               }

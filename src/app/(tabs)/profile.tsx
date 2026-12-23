@@ -160,7 +160,7 @@ export default function ProfileScreen() {
     const ok = await dialog.confirm({
       icon: LogOut,
       title: 'Terminar sessão?',
-      message: 'Para ver mensagens e reservas, terá de voltar a entrar.',
+      message: 'Para ver mensagens e perfis enviados, terá de voltar a entrar.',
       confirmLabel: 'Terminar sessão',
       destructive: true,
     });
@@ -255,7 +255,7 @@ export default function ProfileScreen() {
 
           <MenuRow
             icon={FileText}
-            label="As minhas reservas"
+            label="Perfis enviados"
             onPress={() => router.push('/my-bookings')}
           />
 
@@ -268,8 +268,8 @@ export default function ProfileScreen() {
               disabled={prefsPending}
             />
             <ToggleRow
-              label="Pedidos e reservas"
-              description="Avisos de novos pedidos e decisões"
+              label="Perfis"
+              description="Avisos de novos perfis e decisões"
               value={prefs.bookings}
               onChange={(v) => setPrefs({ ...prefs, bookings: v })}
               disabled={prefsPending}

@@ -13,7 +13,7 @@ export function requestFullBody(input: {
   message?: string;
 }): string {
   const lines = [
-    `${input.studentName} quer reservar ${input.roomTitle}.`,
+    `${input.studentName} enviou o perfil para ${input.roomTitle}.`,
     `Entrada a ${formatDate(input.moveInDate)}, por ${months(input.durationMonths)}.`,
   ];
   const message = input.message?.trim();
@@ -28,9 +28,9 @@ export function decisionFullBody(input: {
   declineReason?: string;
 }): string {
   if (input.accepted) {
-    return `O teu pedido para ${input.roomTitle}, com entrada a ${formatDate(input.moveInDate)}, foi aceite. Combina os próximos passos com o senhorio na conversa.`;
+    return `O teu perfil para ${input.roomTitle}, com entrada a ${formatDate(input.moveInDate)}, foi aceite. Combina os próximos passos com o senhorio na conversa.`;
   }
-  const lines = [`O teu pedido para ${input.roomTitle} não foi aceite.`];
+  const lines = [`O teu perfil para ${input.roomTitle} não foi aceite.`];
   const reason = input.declineReason?.trim();
   if (reason) lines.push(`Motivo: ${reason}`);
   return lines.join('\n\n');

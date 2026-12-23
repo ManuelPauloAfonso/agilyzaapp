@@ -8,10 +8,11 @@ const startOfToday = () => {
   return now;
 };
 
-export const DURATION_OPTIONS = [1, 3, 6, 9, 12] as const;
+/** Estadias de 6 a 12 meses (`firestore.rules` impõe o mesmo). */
+export const DURATION_OPTIONS = [6, 7, 8, 9, 10, 11, 12] as const;
 export type DurationMonths = (typeof DURATION_OPTIONS)[number];
 
-/** Formulário "Pedir reserva" (o que o estudante preenche). */
+/** Formulário "Enviar perfil" (o que o estudante preenche). */
 export const bookingRequestSchema = z.object({
   roomId: z.string().min(1, 'Quarto inválido'),
   moveInDate: z.date().refine((d) => d.getTime() >= startOfToday().getTime(), {
@@ -40,8 +41,8 @@ const tsDate = z
   .catch(() => new Date());
 
 /**
- * Pedido de reserva em `bookings/{roomId}_{studentId}` (id fixo = um pedido
- * ativo por quarto e estudante). `room` e `student` são instantâneos
+ * Perfil enviado a um senhorio, em `bookings/{roomId}_{studentId}` (id fixo = um
+ * envio ativo por quarto e estudante). `room` e `student` são instantâneos
  * desnormalizados: as regras de segurança não permitem ler o perfil do
  * estudante nem quartos não disponíveis através de outra coleção.
  */

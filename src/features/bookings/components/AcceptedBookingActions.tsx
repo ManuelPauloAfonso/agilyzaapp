@@ -16,10 +16,9 @@ import type { Booking } from '../schemas';
 const DATE_FORMAT = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short' });
 
 /**
- * Pedido aceite, do lado do senhorio: as duas decisões ficam sempre à vista.
- * - Reservar estas datas (ou libertá-las): bloqueia o período para outros pedidos.
- * - Marcar o quarto como arrendado (ou disponível): tira-o da pesquisa.
- * Aceitar vários pedidos continua possível; quem fica com o quarto decide-se aqui.
+ * Perfil aceite, do lado do senhorio. Aceitar já marca o quarto como arrendado;
+ * aqui volta-se a abri-lo se o estudante desistir. "Libertar datas" só aparece
+ * em pedidos antigos, de quando se reservavam datas.
  */
 export function AcceptedBookingActions({ booking }: { booking: Booking }) {
   const toast = useFeedbackToast();
@@ -29,26 +28,23 @@ export function AcceptedBookingActions({ booking }: { booking: Booking }) {
   const roomStatus = rooms?.find((r) => r.id === booking.roomId)?.status;
   const rented = roomStatus === 'rented';
 
-  const toggleReserved = async () => {
-    const reserve = !booking.reserved;
+  const releaseDates = async () => {
     const r = await dialog.confirm({
-      icon: reserve ? CalendarCheck : CalendarX,
-      title: reserve ? 'Reservar estas datas?' : 'Libertar estas datas?',
-      message: reserve
-        ? `As datas de ${booking.student.name} ficam bloqueadas: os pedidos pendentes que chocam com elas são recusados e os novos estudantes veem-nas como reservadas.`
-        : 'Outros estudantes voltam a poder pedir o quarto para estas datas.',
-      confirmLabel: reserve ? 'Reservar' : 'Libertar datas',
-      destructive: !reserve,
+      icon: CalendarX,
+      title: 'Libertar estas datas?',
+      message: 'Outros estudantes voltam a poder enviar o perfil para estas datas.',
+      confirmLabel: 'Libertar datas',
+      destructive: true,
     });
     if (!r.ok) return;
     setReserved.mutate(
-      { bookingId: booking.id, reserved: reserve },
+      { bookingId: booking.id, reserved: false },
       {
-        onSuccess: () => toast.success(reserve ? 'Datas reservadas' : 'Datas libertadas'),
+        onSuccess: () => toast.success('Datas libertadas'),
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível atualizar a reserva',
-            onRetry: () => void toggleReserved(),
+            title: 'Não foi possível libertar as datas',
+            onRetry: () => void releaseDates(),
           }),
       },
     );
@@ -60,8 +56,8 @@ export function AcceptedBookingActions({ booking }: { booking: Booking }) {
       icon: rented ? RotateCcw : CircleCheck,
       title: rented ? 'Marcar como disponível?' : 'Marcar como arrendado?',
       message: rented
-        ? 'O quarto volta a aparecer na pesquisa e a receber pedidos.'
-        : 'O quarto deixa de aparecer na pesquisa e de receber pedidos novos.',
+        ? 'O quarto volta a aparecer na pesquisa e a receber perfis.'
+        : 'O quarto deixa de aparecer na pesquisa e de receber perfis novos.',
       confirmLabel: rented ? 'Marcar como disponível' : 'Marcar como arrendado',
     });
     if (!r.ok) return;
@@ -105,17 +101,17 @@ export function AcceptedBookingActions({ booking }: { booking: Booking }) {
       </HStack>
 
       <HStack className="gap-3">
-        <Button
-          onPress={() => void toggleReserved()}
-          variant={booking.reserved ? 'outline' : 'solid'}
-          disabled={setReserved.isPending}
-          className="h-12 flex-1 rounded-2xl"
-        >
-          {setReserved.isPending && (
-            <ButtonSpinner color={booking.reserved ? undefined : 'white'} />
-          )}
-          <ButtonText>{booking.reserved ? 'Libertar datas' : 'Reservar datas'}</ButtonText>
-        </Button>
+        {booking.reserved ? (
+          <Button
+            onPress={() => void releaseDates()}
+            variant="outline"
+            disabled={setReserved.isPending}
+            className="h-12 flex-1 rounded-2xl"
+          >
+            {setReserved.isPending && <ButtonSpinner />}
+            <ButtonText>Libertar datas</ButtonText>
+          </Button>
+        ) : null}
         <Button
           onPress={() => void toggleRented()}
           variant="outline"

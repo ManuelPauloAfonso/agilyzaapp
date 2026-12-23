@@ -9,6 +9,7 @@ import {
   CircleCheck,
   MapPin,
   Send,
+  User,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -36,6 +37,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { DateField } from '@/features/bookings/components/DateField';
+import { SectionCard } from '@/features/bookings/components/InfoCard';
+import { StudentDetails } from '@/features/bookings/components/StudentDetails';
 import { useCreateBooking, useMyActiveBooking } from '@/features/bookings/hooks';
 import {
   bookingPeriod,
@@ -131,17 +134,17 @@ export default function BookingScreen() {
         onSuccess: async () => {
           const toBookings = await dialog.success({
             icon: Send,
-            title: 'Pedido enviado',
+            title: 'Perfil enviado',
             message:
-              'O seu pedido foi enviado ao senhorio. Vai receber uma resposta em breve por mensagem.',
-            primaryLabel: 'Ver as minhas reservas',
+              'O senhorio já pode ver o seu perfil. Se tiver interesse, contacta-o por mensagem para combinarem uma visita ao quarto.',
+            primaryLabel: 'Ver perfis enviados',
             secondaryLabel: 'Voltar ao início',
           });
           router.replace(toBookings ? '/my-bookings' : '/');
         },
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível enviar o pedido',
+            title: 'Não foi possível enviar o perfil',
             onRetry: () => void onSubmit(data),
           }),
       },
@@ -149,6 +152,10 @@ export default function BookingScreen() {
   };
 
   const sending = createBooking.isPending;
+
+  const student = profile?.accountType === 'student' ? profile : undefined;
+  const location = [student?.city?.trim(), student?.country?.trim()].filter(Boolean).join(', ');
+  const incomplete = !student?.university || !student.course || !student.aboutMe;
 
   if (isPending || activePending) {
     return <BookingSkeleton />;
@@ -172,7 +179,7 @@ export default function BookingScreen() {
     );
   }
 
-  // Só estudantes pedem reserva; um senhorio nunca pede o próprio quarto
+  // Só estudantes enviam o perfil; um senhorio nunca o envia para o próprio quarto
   // (as regras do Firestore recusam os dois casos).
   const isOwnRoom = room.ownerId === user?.uid;
   const isLandlord = profile?.accountType === 'landlord';
@@ -180,12 +187,12 @@ export default function BookingScreen() {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
         <Text bold size="lg" className="text-typography-900 text-center">
-          {isOwnRoom ? 'Não pode pedir o seu próprio quarto' : 'Só estudantes podem pedir reserva'}
+          {isOwnRoom ? 'Este quarto é seu' : 'Só estudantes podem enviar o perfil'}
         </Text>
         <Text size="sm" className="text-typography-500 text-center">
           {isOwnRoom
-            ? 'Este quarto é seu, por isso não pode enviar um pedido de reserva.'
-            : 'Esta conta é de senhorio. Para pedir um quarto precisa de uma conta de estudante.'}
+            ? 'Não pode enviar o perfil para o seu próprio quarto.'
+            : 'Esta conta é de senhorio. Para enviar o perfil precisa de uma conta de estudante.'}
         </Text>
         <Pressable
           onPress={() => router.back()}
@@ -199,7 +206,7 @@ export default function BookingScreen() {
     );
   }
 
-  // Um pedido de cada vez por quarto: para pedir outra data, cancela o atual.
+  // Um envio de cada vez por quarto: para outra data, cancela o atual.
   if (activeBooking) {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
@@ -207,16 +214,16 @@ export default function BookingScreen() {
           <Icon as={CalendarCheck} size="xl" className="text-primary-600" />
         </Box>
         <Text bold size="lg" className="text-typography-900 text-center">
-          Já tem um pedido para este quarto
+          Já enviou o perfil para este quarto
         </Text>
         <Text size="sm" className="text-typography-500 text-center">
-          {`Pediu a entrada a ${formatDay(activeBooking.moveInDate)}. Para escolher outra data, cancele este pedido em "As minhas reservas" e faça um novo.`}
+          {`Indicou a entrada a ${formatDay(activeBooking.moveInDate)}. Para escolher outra data, cancele este envio em "Perfis enviados" e envie de novo.`}
         </Text>
         <Button
           onPress={() => router.replace('/my-bookings')}
           className="mt-2 h-12 rounded-2xl px-6"
         >
-          <ButtonText>Ver as minhas reservas</ButtonText>
+          <ButtonText>Ver perfis enviados</ButtonText>
         </Button>
       </Box>
     );
@@ -228,7 +235,7 @@ export default function BookingScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">Confirmar reserva</Text>
+        <Text className="text-typography-600 font-body-medium">Enviar perfil</Text>
       </HStack>
 
       <KeyboardAvoidingView
@@ -267,6 +274,50 @@ export default function BookingScreen() {
                 {room.description}
               </Text>
             </VStack>
+
+            {/* O que o senhorio vai ver */}
+            <SectionCard>
+              <HStack className="items-center justify-between gap-2">
+                <Text size="sm" className="text-typography-400">
+                  O perfil que o senhorio vai ver
+                </Text>
+                <Pressable
+                  onPress={() => router.push('/profile/edit')}
+                  accessibilityRole="button"
+                  className="py-1"
+                >
+                  <Text size="sm" className="text-primary-600 font-body-medium">
+                    Editar
+                  </Text>
+                </Pressable>
+              </HStack>
+              <HStack className="items-center gap-3">
+                <Box className="bg-primary-100 h-12 w-12 items-center justify-center overflow-hidden rounded-full">
+                  {profile?.photoURL ? (
+                    <AppImage source={profile.photoURL} />
+                  ) : (
+                    <Icon as={User} size="lg" className="text-primary-600" />
+                  )}
+                </Box>
+                <VStack className="flex-1 gap-0.5">
+                  <Text bold className="text-typography-900">
+                    {profile?.name ?? user?.displayName ?? ''}
+                  </Text>
+                  {location ? (
+                    <Text size="sm" className="text-typography-500" numberOfLines={1}>
+                      {location}
+                    </Text>
+                  ) : null}
+                </VStack>
+              </HStack>
+              <StudentDetails profile={profile} />
+              {incomplete ? (
+                <Text size="sm" className="text-typography-400">
+                  Com a universidade, o curso e uma apresentação, o senhorio fica a conhecê-lo
+                  melhor.
+                </Text>
+              ) : null}
+            </SectionCard>
 
             {/* Formulário */}
             <VStack className="gap-5">
@@ -312,7 +363,7 @@ export default function BookingScreen() {
                         anchorRef={durationAnchor}
                         options={DURATION_OPTIONS.map((m) => ({
                           key: m,
-                          label: `${m} ${m === 1 ? 'mês' : 'meses'}`,
+                          label: `${m} meses`,
                         }))}
                         selected={field.value}
                         onSelect={field.onChange}
@@ -440,7 +491,7 @@ export default function BookingScreen() {
             className="h-14 rounded-2xl"
           >
             {sending && <ButtonSpinner color="white" />}
-            <ButtonText>Enviar pedido</ButtonText>
+            <ButtonText>Enviar perfil</ButtonText>
           </Button>
         </Box>
       </KeyboardAvoidingView>

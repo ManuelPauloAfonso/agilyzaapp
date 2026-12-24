@@ -32,3 +32,28 @@ export function combineDayAndTime(day: Date, hours: Date): Date {
 /** A visita tem de ser no futuro (`firestore.rules` impõe o mesmo). */
 export const isValidVisitDate = (date: Date, now = new Date()): boolean =>
   date.getTime() > now.getTime();
+
+type VisitBooking = { id: string; status: string; visitAt?: Date };
+
+const minuteOf = (date: Date) => Math.floor(date.getTime() / 60_000);
+
+/** Outra visita já marcada para o mesmo dia e hora (o servidor confirma o mesmo). */
+export const visitAtSameTime = <T extends VisitBooking>(
+  bookings: T[],
+  bookingId: string | undefined,
+  date: Date,
+): T | undefined =>
+  bookings.find(
+    (b) =>
+      b.id !== bookingId &&
+      b.status === 'accepted' &&
+      !!b.visitAt &&
+      minuteOf(b.visitAt) === minuteOf(date),
+  );
+
+/** Sugestão inicial livre: amanhã às 15:00 ou, se já houver visita, a hora seguinte. */
+export function freeVisitDate(bookings: VisitBooking[], now = new Date()): Date {
+  const date = defaultVisitDate(now);
+  while (visitAtSameTime(bookings, undefined, date)) date.setHours(date.getHours() + 1);
+  return date;
+}

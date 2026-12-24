@@ -5,6 +5,7 @@ import {
   getDoc,
   getDocsFromServer,
   limit,
+  onSnapshot,
   orderBy,
   type QueryConstraint,
   type QueryDocumentSnapshot,
@@ -18,7 +19,9 @@ import {
 } from 'firebase/firestore';
 import { t } from '@/i18n';
 import { db } from '@/lib/firebase';
+import { isUnknownEmpty, isUnknownMissing } from '@/lib/firestore-read';
 import type { RoomFilters } from './queries';
+import { encodeResidents } from './residents';
 import { type Room, type RoomForm, type RoomPhoto, roomSchema } from './schemas';
 
 const PAGE = 20;
@@ -32,7 +35,7 @@ export type RoomPhotoInput = RoomPhoto;
 const toRoom = (d: { id: string; data: () => unknown }): Room =>
   roomSchema.parse({ id: d.id, ...(d.data() as object) });
 
-export async function searchRooms(f: RoomFilters, cursor: RoomCursor) {
+function searchQuery(f: RoomFilters, cursor: RoomCursor) {
   const constraints: QueryConstraint[] = [where('status', '==', 'available')];
 
   if (f.city) constraints.push(where('city', '==', f.city));
@@ -48,7 +51,11 @@ export async function searchRooms(f: RoomFilters, cursor: RoomCursor) {
 
   constraints.push(...(cursor ? [startAfter(cursor)] : []), limit(PAGE));
 
-  const snap = await getDocsFromServer(query(collection(db, 'rooms'), ...constraints));
+  return query(collection(db, 'rooms'), ...constraints);
+}
+
+export async function searchRooms(f: RoomFilters, cursor: RoomCursor) {
+  const snap = await getDocsFromServer(searchQuery(f, cursor));
   const rooms = snap.docs.map(toRoom);
   const last = snap.docs.at(-1);
 
@@ -64,6 +71,48 @@ export async function fetchRoom(id: string): Promise<Room> {
     throw Object.assign(new Error(t('Quarto não encontrado')), { code: 'not-found' });
   }
   return toRoom(snap);
+}
+
+/**
+ * Avisa quando a primeira página da pesquisa muda (quarto novo, editado, apagado
+ * ou em pausa). O primeiro resultado vai marcado com `first`: só interessa se for
+ * diferente do que já está guardado.
+ */
+export function subscribeSearchChanges(
+  f: RoomFilters,
+  onChange: (ids: string[], first: boolean) => void,
+) {
+  let first = true;
+  return onSnapshot(
+    searchQuery(f, null),
+    (snap) => {
+      if (isUnknownEmpty(snap)) return;
+      onChange(
+        snap.docs.map((d) => d.id),
+        first,
+      );
+      first = false;
+    },
+    (error) => {
+      if (__DEV__) console.warn('[rooms] onSnapshot', error);
+    },
+  );
+}
+
+/**
+ * Um quarto em tempo real. `null` quando deixou de existir ou de se poder ver
+ * (apagado, em pausa ou arrendado).
+ */
+export function subscribeRoom(id: string, onNext: (room: Room | null) => void) {
+  return onSnapshot(
+    doc(db, 'rooms', id),
+    (snap) => {
+      if (!isUnknownMissing(snap)) onNext(snap.exists() ? toRoom(snap) : null);
+    },
+    (error) => {
+      if (error.code === 'permission-denied') onNext(null);
+    },
+  );
 }
 
 export async function fetchMyRooms(ownerId: string): Promise<Room[]> {
@@ -89,6 +138,7 @@ function roomContent(form: RoomForm) {
     floor: form.floor,
     availableFrom: Timestamp.fromDate(form.availableFrom),
     rules: form.rules,
+    residents: encodeResidents(form.residents),
   };
 }
 

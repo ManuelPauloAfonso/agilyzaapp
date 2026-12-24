@@ -34,6 +34,7 @@ import {
 } from '@/features/bookings/hooks';
 import type { Booking } from '@/features/bookings/schemas';
 import { formatVisit } from '@/features/bookings/visit';
+import { declineReasonText } from '@/features/conversations/system-messages';
 import { formatPrice } from '@/features/rooms/format';
 import { locale, t } from '@/i18n';
 
@@ -118,6 +119,13 @@ function BookingCard({
                   {t('Visita: {{visitAt}}', { visitAt: formatVisit(booking.visitAt) })}
                 </Text>
               </HStack>
+            ) : null}
+            {booking.status === 'declined' && booking.declineReason ? (
+              <Text size="sm" className="text-typography-500">
+                {t('Motivo: {{declineReason}}', {
+                  declineReason: declineReasonText(booking.declineReason),
+                })}
+              </Text>
             ) : null}
           </VStack>
         </VStack>

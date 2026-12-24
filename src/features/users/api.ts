@@ -10,6 +10,8 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
+import { z } from 'zod';
+import { callFunction } from '@/lib/callable';
 import { db } from '@/lib/firebase';
 import { avatarUrl } from './avatar-url';
 import { type UserProfile, type UserProfileInput, userProfileSchema } from './schemas';
@@ -51,6 +53,16 @@ export async function saveUserProfile(uid: string, input: UserProfileInput) {
   await setDoc(ref, data, { merge: true });
   return input;
 }
+
+const companySchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('found'), name: z.string() }),
+  z.object({ status: z.literal('not_found') }),
+  z.object({ status: z.literal('unknown') }),
+]);
+
+/** Nome oficial da empresa de um NIF (registo europeu do IVA). */
+export const fetchCompany = async (nif: string) =>
+  companySchema.parse(await callFunction('lookupCompany', { nif }));
 
 /** Nome + URL de foto (avatar) que identifica o utilizador nas coleções desnormalizadas. */
 export function profileIdentity(input: UserProfileInput): {

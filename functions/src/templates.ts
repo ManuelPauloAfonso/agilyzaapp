@@ -311,6 +311,37 @@ export function newBookingRequest(input: NewBookingInput, lang: Lang = 'pt'): Em
   };
 }
 
+/** Para o estudante: o senhorio apagou o quarto de uma proposta ativa. */
+export function roomRemoved(
+  input: { studentName: string; title: string; body: string; link: string },
+  lang: Lang = 'pt',
+): Email {
+  const footnote = bookingsFootnote(lang);
+  const next = say(
+    lang,
+    'Há mais quartos à tua espera na Agilyza',
+    'There are more rooms waiting for you on Agilyza',
+  );
+  return {
+    subject: input.title,
+    html: renderLayout({
+      lang,
+      icon: '&#128269;',
+      title: input.title,
+      paragraphs: [greeting(input.studentName, lang), escapeHtml(input.body), `${next}.`],
+      button: say(lang, 'Procurar quartos', 'Find rooms'),
+      link: input.link,
+      footnote,
+    }),
+    text: plain([
+      greetingText(input.studentName, lang),
+      input.body,
+      `${next}:\n${input.link}`,
+      footnote,
+    ]),
+  };
+}
+
 export type BookingDecisionInput = {
   studentName: string;
   landlordName: string;

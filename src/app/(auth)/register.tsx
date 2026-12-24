@@ -40,6 +40,7 @@ import {
   type RegisterInput,
   registerSchema,
 } from '@/features/auth/schemas';
+import { CompanyHint } from '@/features/users/components/CompanyHint';
 import { t } from '@/i18n';
 import { openLegal } from '@/lib/legal';
 
@@ -72,6 +73,7 @@ export default function RegisterScreen() {
   const accountType = useWatch({ control, name: 'accountType' });
   const studentType = useWatch({ control, name: 'studentType' });
   const landlordType = useWatch({ control, name: 'landlordType' });
+  const companyName = useWatch({ control, name: 'companyName' });
 
   const accountLabel = accountType === 'student' ? t('Estudante') : t('Senhorio');
   const subtypeLabel =
@@ -467,6 +469,13 @@ export default function RegisterScreen() {
                           <FormControlError>
                             <FormControlErrorText>{errors.nif?.message}</FormControlErrorText>
                           </FormControlError>
+                          <CompanyHint
+                            nif={value}
+                            companyName={companyName}
+                            onUseName={(name) =>
+                              form.setValue('companyName', name, { shouldValidate: true })
+                            }
+                          />
                         </FormControl>
                       )}
                     />

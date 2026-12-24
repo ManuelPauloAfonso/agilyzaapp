@@ -12,7 +12,6 @@ import {
   Pencil,
   ScrollText,
   ShieldCheck,
-  SlidersHorizontal,
   Trash2,
   User,
   UserRoundCheck,
@@ -41,6 +40,7 @@ import { useBlockedUsers, useUnblockUser } from '@/features/safety/hooks';
 import type { BlockedUser } from '@/features/safety/schemas';
 import { avatarUrl } from '@/features/users/avatar-url';
 import { useMyProfile } from '@/features/users/hooks';
+import { accountTypeLabel } from '@/features/users/labels';
 import { t } from '@/i18n';
 import { CONTACT_EMAIL, openLegal } from '@/lib/legal';
 
@@ -100,19 +100,7 @@ export default function ProfileScreen() {
   const photoURL = avatarUrl(profile?.photo, profile?.photoURL ?? user?.photoURL) ?? '';
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
-  const accountLabel =
-    profile?.accountType === 'landlord'
-      ? t('Senhorio · {{unit}}', {
-          unit:
-            profile.landlordType === 'property_manager'
-              ? t('Gestor de imóveis')
-              : t('Em nome individual'),
-        })
-      : profile?.accountType === 'student'
-        ? t('Estudante · {{unit}}', {
-            unit: profile.studentType === 'international' ? t('Internacional') : t('Nacional'),
-          })
-        : '';
+  const accountLabel = profile ? accountTypeLabel(profile) : '';
 
   const handleSignOut = async () => {
     const ok = await dialog.confirm({
@@ -220,14 +208,7 @@ export default function ProfileScreen() {
           />
 
           {profile?.accountType === 'student' ? (
-            <>
-              <MenuRow icon={HeartHandshake} label="Match" onPress={() => router.push('/match')} />
-              <MenuRow
-                icon={SlidersHorizontal}
-                label={t('O que procuro')}
-                onPress={() => router.push('/preferences')}
-              />
-            </>
+            <MenuRow icon={HeartHandshake} label="Match" onPress={() => router.push('/match')} />
           ) : null}
 
           <Section title={t('Notificações')}>

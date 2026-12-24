@@ -24,6 +24,8 @@ import { useAuthUser, useSignOut } from '@/features/auth/hooks';
 import { useAuthStore } from '@/features/auth/store';
 import { t } from '@/i18n';
 
+const CHECK_EVERY_MS = 5_000;
+
 /**
  * Obrigatório para quem cria conta com palavra-passe: sem confirmar o email não
  * se usa a app. Quando a conta fica confirmada, o `AuthFlowHandler` (`_layout`)
@@ -42,12 +44,19 @@ export default function VerifyEmailScreen() {
     mutationFn: async () => (user ? sendConfirmationEmail(user) : false),
   });
 
-  // Ao voltar do email para a app: verifica sozinho, sem avisos se ainda não.
+  // Ao voltar do email para a app, e de vez em quando (o link pode ser aberto no
+  // computador): verifica sozinho, sem avisos se ainda não.
   useEffect(() => {
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void checkEmailConfirmed().catch(() => {});
+    }, CHECK_EVERY_MS);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void checkEmailConfirmed().catch(() => {});
     });
-    return () => subscription.remove();
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
   }, []);
 
   if (!loading && !user) return <Redirect href="/(auth)/login" />;

@@ -1,13 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { Redirect, useRouter } from 'expo-router';
-import {
-  ChevronLeft,
-  HeartHandshake,
-  ListFilter,
-  MapPin,
-  Search,
-  SlidersHorizontal,
-} from 'lucide-react-native';
+import { ChevronLeft, HeartHandshake, ListFilter, MapPin, Search } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,9 +16,9 @@ import { Input, InputField, InputIcon } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { MatchBadge, MatchReasons, MatchStatusBadge } from '@/features/match/components/MatchBadge';
-import { useCompatibleRooms, useMyMatches, usePreferences } from '@/features/match/hooks';
-import { type MatchItem, matchItems } from '@/features/match/items';
+import { MatchStatusBadge } from '@/features/match/components/MatchStatusBadge';
+import { useMyMatches } from '@/features/match/hooks';
+import type { Match, MatchStatus } from '@/features/match/schemas';
 import { formatPrice } from '@/features/rooms/format';
 import { matchesTextQuery } from '@/features/rooms/search/schemas';
 import { useMyProfile } from '@/features/users/hooks';
@@ -40,46 +33,44 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'interested', label: t('Com interesse') },
 ];
 
-function MatchCard({ item, onPress }: { item: MatchItem; onPress: () => void }) {
+/** Convites por responder primeiro; os recusados e retirados não aparecem. */
+const ORDER: Partial<Record<MatchStatus, number>> = { invited: 0, matched: 1, interested: 2 };
+const rank = (item: Match) => ORDER[item.status] ?? 3;
+
+function MatchCard({ item, onPress }: { item: Match; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button">
       <VStack className="gap-4">
         <Box className="bg-background-100 relative h-52 w-full overflow-hidden rounded-2xl">
-          <AppImage source={item.photo} />
+          <AppImage source={item.room.photo || null} />
           <Box className="border-outline-200 bg-background-0/80 absolute top-4 left-4 rounded-xl border px-4 py-3">
             <Text size="sm" bold className="text-primary-600">
-              {formatPrice(item.pricePerMonth)}
+              {formatPrice(item.room.pricePerMonth)}
             </Text>
           </Box>
         </Box>
         <VStack className="gap-2">
           <Text bold size="xl" className="text-typography-700" numberOfLines={1}>
-            {item.title}
+            {item.room.title}
           </Text>
           <HStack className="items-center gap-2">
             <Icon as={MapPin} size="md" className="text-typography-500" />
             <Text size="sm" className="text-typography-500 flex-1" numberOfLines={1}>
-              {item.area}
+              {item.room.area}
             </Text>
           </HStack>
-          <HStack className="flex-wrap items-center gap-2">
-            {item.score != null ? <MatchBadge score={item.score} /> : null}
-            {item.status ? <MatchStatusBadge status={item.status} side="student" /> : null}
-          </HStack>
-          <MatchReasons reasons={item.reasons} />
+          <MatchStatusBadge status={item.status} side="student" />
         </VStack>
       </VStack>
     </Pressable>
   );
 }
 
-/** Estudante: quartos compatíveis, convites recebidos e matches. */
+/** Estudante: quartos com interesse, convites recebidos e matches. */
 export default function MatchScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data: profile } = useMyProfile();
-  const prefs = usePreferences();
-  const rooms = useCompatibleRooms();
   const mine = useMyMatches();
 
   const [search, setSearch] = useState('');
@@ -88,19 +79,18 @@ export default function MatchScreen() {
   const filterAnchor = useRef<MenuAnchor>(null);
 
   const list = useMemo(
-    () => matchItems(rooms.matches, mine.data ?? []),
-    [rooms.matches, mine.data],
+    () => (mine.data ?? []).filter((m) => m.status in ORDER).sort((a, b) => rank(a) - rank(b)),
+    [mine.data],
   );
   const filtered = list.filter(
     (item) =>
       (filter === 'all' || item.status === filter) &&
-      matchesTextQuery({ title: item.title, area: item.area, city: '' }, search),
+      matchesTextQuery({ title: item.room.title, area: item.room.area, city: '' }, search),
   );
 
   if (profile?.accountType === 'landlord') return <Redirect href="/my-rooms" />;
 
-  const hasPrefs = !!prefs.data;
-  const loading = prefs.data === undefined || !mine.data || (hasPrefs && !rooms.data);
+  const loading = !mine.data;
   const header = (
     <HStack className="items-center gap-4 px-6 pt-2 pb-6">
       <Input size="md" className="bg-background-200 h-14 flex-1 rounded-2xl px-4">
@@ -144,24 +134,11 @@ export default function MatchScreen() {
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
         <Text className="text-typography-600 font-body-medium flex-1">Match</Text>
-        {hasPrefs ? (
-          <Pressable
-            onPress={() => router.push('/preferences')}
-            accessibilityLabel={t('Alterar o que procuro')}
-            accessibilityRole="button"
-            className="p-2"
-          >
-            <Icon as={SlidersHorizontal} size="md" className="text-typography-700" />
-          </Pressable>
-        ) : null}
       </HStack>
 
       {loading ? (
         <VStack className="gap-6 px-6 pt-6">
-          <LoadFailedNotice
-            queries={hasPrefs ? [prefs, mine, rooms] : [prefs, mine]}
-            className=""
-          />
+          <LoadFailedNotice queries={[mine]} className="" />
           {[0, 1, 2].map((i) => (
             <BookingCardSkeleton key={i} />
           ))}
@@ -172,26 +149,15 @@ export default function MatchScreen() {
             <Icon as={HeartHandshake} size="xl" className="text-primary-600" />
           </Box>
           <Text bold size="lg" className="text-typography-900 text-center">
-            {hasPrefs
-              ? t('Ainda não há quartos compatíveis')
-              : t('Encontre o quarto certo para si')}
+            {t('Ainda não tem matches')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            {hasPrefs
-              ? t(
-                  'Experimente aumentar o orçamento ou mudar a data. Os quartos novos aparecem aqui.',
-                )
-              : t(
-                  'Diga o que procura e veja que quartos combinam consigo. Se o senhorio também tiver interesse, é um match.',
-                )}
+            {t(
+              'Abra um quarto, veja quem vive na casa e toque em "Tenho interesse". Se o senhorio também tiver, é um match.',
+            )}
           </Text>
-          <Button
-            onPress={() => router.push('/preferences')}
-            className="mt-2 h-12 rounded-2xl px-6"
-          >
-            <ButtonText>
-              {hasPrefs ? t('Alterar o que procuro') : t('Dizer o que procuro')}
-            </ButtonText>
+          <Button onPress={() => router.navigate('/')} className="mt-2 h-12 rounded-2xl px-6">
+            <ButtonText>{t('Ver quartos')}</ButtonText>
           </Button>
         </VStack>
       ) : (

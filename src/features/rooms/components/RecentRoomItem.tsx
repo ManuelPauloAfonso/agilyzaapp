@@ -7,7 +7,6 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FavoriteHeart } from '@/features/favorites/components/FavoriteButton';
-import { MatchBadge } from '@/features/match/components/MatchBadge';
 import type { Room } from '@/features/rooms/schemas';
 import { t } from '@/i18n';
 
@@ -84,11 +83,8 @@ export function RecentRoomItem({
   onPress,
   onToggleSave,
   compact = false,
-  match,
 }: {
   room: Room;
-  /** Compatibilidade com o que o estudante procura (0 a 100). */
-  match?: number;
   saved: boolean;
   onPress: (roomId: string) => void;
   onToggleSave: (roomId: string, saved: boolean) => void;
@@ -110,11 +106,6 @@ export function RecentRoomItem({
               {formatPrice(room.pricePerMonth)}
             </Text>
           </Box>
-          {match != null ? (
-            <Box className="absolute bottom-4 left-4">
-              <MatchBadge score={match} />
-            </Box>
-          ) : null}
         </Box>
 
         <VStack className="gap-4">

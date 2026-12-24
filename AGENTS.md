@@ -46,7 +46,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - Ecrãs de referência:
   • Cartões de quarto e listas: Home (RoomCard, RecentRoomItem) e Guardados.
   • Listas com estado e filtro: "Propostas de reserva" (src/app/my-bookings.tsx) — barra de pesquisa + botão de filtro + etiquetas de estado.
-  • Match: compatibilidade em `src/features/match` (`score.ts` tem uma cópia em `functions/src/match-score.ts`; um teste garante que são iguais). Etiquetas `MatchBadge`/`MatchStatusBadge`. O orçamento do estudante nunca é mostrado ao senhorio.
+  • Match: interesse dos dois lados (`src/features/match`, etiqueta `MatchStatusBadge`). Sem percentagens. A compatibilidade é com quem vive na casa: `ResidentsButton`/`ResidentsSheet` e `src/features/rooms/residents.ts` (perfis anónimos, só com autorização, nunca nome/foto/contacto/uid; género e idade não contam). Hobbies em `src/features/hobbies`.
   • Formulários: Criar conta (passos com "Passo X de Y", cartões selecionáveis) e Proposta de reserva (campos, data, duração, botão fixo em baixo).
   • Cabeçalhos: botão voltar + título como no Detalhe do quarto.
   • Ações e confirmações: RoomActionsFab, `dialog.*` (src/components/dialog) e `useFeedbackToast`.
@@ -64,7 +64,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - A app está em português e inglês e segue a língua do telemóvel (ou a escolhida em Definições › Agyliza): telemóvel em português → português; qualquer outra → inglês. É lida uma vez, em `src/i18n/setup.ts`.
 - Todo o texto visível passa por `t()` de `@/i18n`, escrito em português: `t('Olá, {{name}}', { name })`. A tradução vai em `src/i18n/en.ts`; `npm test` falha se faltar.
 - Datas e números: `Intl` com `locale()`, nunca `'pt-PT'` fixo.
-- O que se guarda no Firestore fica em português ou por chave e traduz-se ao mostrar: mensagens de sistema com `systemMessageText`, motivo automático com `declineReasonText`, razões do match com `t(reason.label)`. Nunca passar por `t()` o que as pessoas escrevem.
+- O que se guarda no Firestore fica em português ou por chave e traduz-se ao mostrar: mensagens de sistema com `systemMessageText`, motivo automático com `declineReasonText`, hobbies com `hobbyLabel` e ocupação com `occupationLabel`. Nunca passar por `t()` o que as pessoas escrevem.
 - Servidor: as push e os emails vão na língua de quem recebe (`users/{uid}.lang`), com `say(lang, pt, en)` de `functions/src/lang.ts`. O widget tem os textos no próprio ficheiro.
 - Textos de permissões do iPhone: `languages/pt.json` e `languages/en.json`.
 - Os textos em inglês têm outro comprimento: nada de larguras fixas, e confirma cada ecrã novo nas duas línguas.

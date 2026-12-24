@@ -13,6 +13,7 @@ import { t } from '@/i18n';
 
 import type { PublishFormValues } from '../schemas';
 import { ChoiceChips } from './chips';
+import { ResidentsField } from './ResidentsField';
 import { RulesField } from './RulesField';
 import { StepHeading } from './StepHeading';
 
@@ -141,6 +142,8 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
       />
 
       <RulesField form={form} />
+
+      <ResidentsField form={form} />
     </VStack>
   );
 }

@@ -10,9 +10,9 @@ import type { Room } from '@/features/rooms/schemas';
 import { useMyProfile } from '@/features/users/hooks';
 import { t } from '@/i18n';
 
-import { useMyMatches, usePreferences, useRoomScore } from '../hooks';
+import { useMyMatches } from '../hooks';
 import { useRoomInterest } from '../useRoomInterest';
-import { MatchBadge, MatchReasons, MatchStatusBadge } from './MatchBadge';
+import { MatchStatusBadge } from './MatchStatusBadge';
 
 function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -25,31 +25,27 @@ function LinkButton({ label, onPress }: { label: string; onPress: () => void }) 
 }
 
 /**
- * Compatibilidade no detalhe do quarto, só para estudantes: percentagem, porquê
- * e "Tenho interesse" (ou a resposta ao convite do senhorio).
+ * Match no detalhe do quarto, só para estudantes: "Tenho interesse" (ou a resposta ao convite do senhorio).
  */
 export function RoomMatchCard({ room }: { room: Room }) {
   const router = useRouter();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
   const isStudent = !!user && profile?.accountType === 'student';
-  const { data: prefs } = usePreferences();
   const { data: matches } = useMyMatches();
   const { booking, isPending: bookingPending } = useMyActiveBooking(
     isStudent ? room.id : undefined,
   );
-  const scoreOf = useRoomScore();
   const interest = useRoomInterest(room.id, user?.uid);
 
-  if (!isStudent || prefs === undefined || !matches || bookingPending) return null;
+  if (!isStudent || !matches || bookingPending) return null;
 
-  const score = scoreOf(room);
   const match = matches.find((m) => m.roomId === room.id);
   const status = match?.status;
   const invited = status === 'invited';
   const canShow = room.status === 'available' && !booking;
-  // Nada a mostrar: com proposta enviada e sem compatibilidade calculada.
-  if (!canShow && !score && status !== 'matched') return null;
+  // Com proposta enviada, só interessa o match.
+  if (!canShow && status !== 'matched') return null;
 
   return (
     <SectionCard>
@@ -57,21 +53,8 @@ export function RoomMatchCard({ room }: { room: Room }) {
         <Text bold className="text-typography-900">
           {invited ? t('O senhorio convidou-o') : 'Match'}
         </Text>
-        <HStack className="flex-wrap items-center gap-2">
-          {status ? <MatchStatusBadge status={status} side="student" /> : null}
-          {score ? <MatchBadge score={score.score} /> : null}
-        </HStack>
+        {status ? <MatchStatusBadge status={status} side="student" /> : null}
       </HStack>
-
-      {score ? (
-        <MatchReasons reasons={score.reasons} />
-      ) : (
-        <Text size="sm" className="text-typography-500">
-          {prefs
-            ? t('Este quarto fica fora de {{city}}, a cidade que procura.', { city: prefs.city })
-            : t('Diga o que procura e veja quanto cada quarto combina consigo.')}
-        </Text>
-      )}
 
       {status === 'matched' && match ? (
         <Button
@@ -94,6 +77,9 @@ export function RoomMatchCard({ room }: { room: Room }) {
         </>
       ) : (
         <>
+          <Text size="sm" className="text-typography-500">
+            {t('Se o senhorio também tiver interesse, é um match e a conversa abre logo.')}
+          </Text>
           <Button
             variant={invited ? 'solid' : 'outline'}
             onPress={() => (invited ? interest.accept() : void interest.show())}
@@ -108,10 +94,6 @@ export function RoomMatchCard({ room }: { room: Room }) {
           ) : null}
         </>
       )}
-
-      {!prefs ? (
-        <LinkButton label={t('Dizer o que procuro')} onPress={() => router.push('/preferences')} />
-      ) : null}
     </SectionCard>
   );
 }

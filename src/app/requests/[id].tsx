@@ -31,13 +31,13 @@ import { InfoRow, SectionCard } from '@/features/bookings/components/InfoCard';
 import { StudentDetails } from '@/features/bookings/components/StudentDetails';
 import { StudentLocation } from '@/features/bookings/components/StudentLocation';
 import { VisitDialog } from '@/features/bookings/components/VisitDialog';
-import { useBooking, useMarkBookingSeen, useStudentProfile } from '@/features/bookings/hooks';
+import { useBooking, useMarkBookingSeen } from '@/features/bookings/hooks';
 import type { Booking } from '@/features/bookings/schemas';
 import { formatVisit } from '@/features/bookings/visit';
 import { ensureConversation } from '@/features/conversations/api';
 import { declineReasonText } from '@/features/conversations/system-messages';
 import { formatPrice } from '@/features/rooms/format';
-import { useMyProfile } from '@/features/users/hooks';
+import { useMyProfile, useUserProfile } from '@/features/users/hooks';
 import { locale, t } from '@/i18n';
 import { isFinalError } from '@/lib/errors';
 
@@ -50,7 +50,7 @@ export default function RequestDetailScreen() {
   const { mutate: markSeen } = useMarkBookingSeen();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
-  const { data: studentProfile } = useStudentProfile(booking?.studentId);
+  const { data: studentProfile } = useUserProfile(booking?.studentId);
 
   const [visitTarget, setVisitTarget] = useState<Booking | null>(null);
 

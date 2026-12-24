@@ -88,12 +88,7 @@ export const en: Record<string, string> = {
   'Usar outro email ou sair': 'Use another email or log out',
   // app/(tabs)/index.tsx
   'Os seus matches': 'Your matches',
-  'Encontre o seu match': 'Find your match',
-  'Quartos compatíveis, convites e matches.': 'Compatible rooms, invites and matches.',
-  'Diga o que procura e veja quanto cada quarto combina consigo.':
-    "Tell us what you're looking for and see how well each room suits you.",
   'Ver todos': 'See all',
-  'Dizer o que procuro': 'Set my preferences',
   'Veja os quartos mais perto de si': 'See the rooms closest to you',
   'Permita o acesso à localização ou indique a sua cidade no perfil.':
     'Allow access to your location or add your city to your profile.',
@@ -123,7 +118,6 @@ export const en: Record<string, string> = {
   Disponíveis: 'Available',
   Pausados: 'Paused',
   Arrendados: 'Rented',
-  'Estudantes compatíveis': 'Compatible students',
   '1 estudante interessado': '1 interested student',
   '{{waiting}} estudantes interessados': '{{waiting}} interested students',
   'Quarto pausado': 'Room paused',
@@ -168,7 +162,6 @@ export const en: Record<string, string> = {
   Perfil: 'Profile',
   'Editar perfil': 'Edit profile',
   'Propostas de reserva': 'Booking requests',
-  'O que procuro': "What I'm looking for",
   Notificações: 'Notifications',
   'Avisos de novas mensagens': 'Alerts for new messages',
   'Propostas e matches': 'Requests and matches',
@@ -254,6 +247,8 @@ export const en: Record<string, string> = {
   'Escreva aqui...': 'Write here...',
   'Enviar proposta': 'Send request',
   // app/conversations/[id].tsx
+  'Ver perfil': 'View profile',
+  'Ver perfil de {{name}}': "View {{name}}'s profile",
   'Falhou — tocar para reenviar': 'Failed — tap to resend',
   Lida: 'Read',
   Enviada: 'Sent',
@@ -305,22 +300,13 @@ export const en: Record<string, string> = {
   'Se o estudante também tiver interesse, é um match e recebe uma notificação.':
     "If the student is interested too, it's a match and you'll get a notification.",
   'Também tenho interesse': "I'm interested too",
-  Convidar: 'Invite',
   'Não foi possível carregar': "Couldn't load",
-  'Ainda não há estudantes compatíveis': 'No compatible students yet',
   'Quando um estudante mostrar interesse, recebe uma notificação.':
     "When a student shows interest, you'll get a notification.",
   'Para "{{title}}"': 'For "{{title}}"',
   // app/match/index.tsx
   Convites: 'Invites',
   'Com interesse': 'Interested',
-  'Alterar o que procuro': "Change what I'm looking for",
-  'Ainda não há quartos compatíveis': 'No compatible rooms yet',
-  'Encontre o quarto certo para si': 'Find the right room for you',
-  'Experimente aumentar o orçamento ou mudar a data. Os quartos novos aparecem aqui.':
-    'Try raising your budget or changing the date. New rooms appear here.',
-  'Diga o que procura e veja que quartos combinam consigo. Se o senhorio também tiver interesse, é um match.':
-    "Tell us what you're looking for and see which rooms suit you. If the landlord is interested too, it's a match.",
   'Não há quartos que correspondam à pesquisa.': 'No rooms match your search.',
   // app/my-bookings.tsx
   Todas: 'All',
@@ -353,23 +339,15 @@ export const en: Record<string, string> = {
   'WC privativo': 'Private bathroom',
   'Despesas incluídas': 'Bills included',
   Mobilado: 'Furnished',
-  'Só para estudantes': 'For students only',
-  'Veja os estudantes compatíveis em "Os meus quartos".': 'See compatible students in "My rooms".',
-  'Preferências guardadas': 'Preferences saved',
-  'Com estas respostas, cada quarto mostra quanto combina consigo.':
-    'With these answers, each room shows how well it suits you.',
   Cidade: 'City',
   'ex: Lisboa': 'e.g. Lisboa',
-  'Orçamento máximo por mês (€)': 'Maximum budget per month (€)',
-  'ex: 400': 'e.g. 400',
-  'Os senhorios nunca veem este valor.': 'Landlords never see this amount.',
-  '{{value}} meses': '{{value}} months',
-  'Tipo de quarto (opcional)': 'Type of room (optional)',
-  'Gostava de ter (opcional)': 'Nice to have (optional)',
-  'Aparecer aos senhorios': 'Be visible to landlords',
-  'Senhorios de quartos compatíveis veem o seu primeiro nome, a universidade e a compatibilidade, e podem convidá-lo. Nunca veem o orçamento nem o contacto.':
-    'Landlords with compatible rooms see your first name, university and compatibility, and can invite you. They never see your budget or contact details.',
   Guardar: 'Save',
+  // app/profile/[uid].tsx
+  'Esta conta já não existe.': 'This account no longer exists.',
+  Empresa: 'Company',
+  'Esta pessoa ainda não preencheu mais dados do perfil.':
+    "This person hasn't added more details to their profile yet.",
+
   // app/profile/edit.tsx
   'Perfil não encontrado': 'Profile not found',
   'Complete o seu registo antes de editar o perfil.':
@@ -579,6 +557,8 @@ export const en: Record<string, string> = {
   'Reabrir quarto': 'Reopen room',
   'Marcar arrendado': 'Mark rented',
   // features/bookings/components/VisitDialog.tsx
+  'Já tem uma visita a esta hora com {{name}}, em {{title}}. Escolha outra hora.':
+    'You already have a viewing at this time with {{name}}, at {{title}}. Choose another time.',
   'Visita marcada': 'Viewing booked',
   '{{name}} vai receber a data: {{visitAt}}. Se depois da visita ficar com o quarto, marque-o como arrendado em "Aceites".':
     '{{name}} will receive the date: {{visitAt}}. If they take the room after the viewing, mark it as rented in "Accepted".',
@@ -597,6 +577,15 @@ export const en: Record<string, string> = {
   'Número inválido para o país escolhido': 'Invalid number for the chosen country',
   'A mensagem não pode ter mais de 500 caracteres':
     "The message can't have more than 500 characters",
+  // functions/src/visits.ts
+  'Esta proposta já não existe.': 'This request no longer exists.',
+  'Esta proposta já não está ativa.': 'This request is no longer active.',
+  'Já tem outra visita marcada para esse dia e hora.':
+    'You already have another viewing booked for that day and time.',
+  'O estudante já tem outra visita nesse dia e hora. Escolha outra hora.':
+    'The student already has another viewing at that day and time. Choose another time.',
+  'O senhorio retirou este quarto.': 'The landlord removed this room.',
+
   // features/conversations/api.ts
   'Não foi possível identificar o destinatário': "Couldn't identify the recipient",
   // features/favorites/components/FavoriteButton.tsx
@@ -608,15 +597,12 @@ export const en: Record<string, string> = {
   // features/match/api.ts
   'Ocorreu um erro. Tente de novo.': 'Something went wrong. Try again.',
   // features/match/components/MatchBadge.tsx
-  '{{score}}% compatível': '{{score}}% match',
   'Convite recebido': 'Invite received',
   'Convite enviado': 'Invite sent',
   'Interesse enviado': 'Interest sent',
   'Tem interesse': 'Interested',
   // features/match/components/RoomMatchCard.tsx
   'O senhorio convidou-o': 'The landlord invited you',
-  'Este quarto fica fora de {{city}}, a cidade que procura.':
-    "This room is outside {{city}}, the city you're looking in.",
   'O senhorio já sabe do seu interesse. Se também tiver, é um match e recebe uma notificação.':
     "The landlord knows you're interested. If they are too, it's a match and you'll get a notification.",
   'Retirar interesse': 'Withdraw interest',
@@ -624,8 +610,6 @@ export const en: Record<string, string> = {
   'Recusar convite': 'Decline invite',
   // features/match/schemas.ts
   'Indique a cidade': 'Enter the city',
-  'Máximo 80 caracteres': 'Maximum 80 characters',
-  'Indique o valor em euros': 'Enter the amount in euros',
   'Mínimo 50 €': 'Minimum €50',
   'Máximo 5000 €': 'Maximum €5000',
   // features/match/useRoomInterest.ts
@@ -891,6 +875,12 @@ export const en: Record<string, string> = {
   Outro: 'Other',
   // features/users/hooks.ts
   'Não autenticado': 'Not logged in',
+  // features/users/components/CompanyHint.tsx
+  'A procurar a empresa…': 'Looking up the company…',
+  'Não encontrámos esta empresa no registo do IVA. Confirme o número; pode continuar.':
+    "We couldn't find this company in the VAT register. Check the number; you can continue.",
+  'Usar este nome': 'Use this name',
+
   // features/users/schemas.ts
   'O texto não pode ter mais de 300 caracteres': "The text can't have more than 300 characters",
   'Indique a universidade': 'Enter your university',
@@ -917,14 +907,6 @@ export const en: Record<string, string> = {
     'The image took too long to upload. Check your connection and try again.',
 
   // Textos guardados ou vindos do servidor, traduzidos ao mostrar
-  'Dentro do orçamento': 'Within budget',
-  'Acima do orçamento': 'Over budget',
-  'Livre na data de entrada': 'Free on your move-in date',
-  'Reservado nessas datas': 'Booked on those dates',
-  'Só fica livre mais tarde': 'Only free later',
-  'Tipo de quarto preferido': 'Preferred type of room',
-  'Outro tipo de quarto': 'Different type of room',
-  'Sem WC privativo': 'No private bathroom',
   'Confirme primeiro o seu email.': 'Confirm your email first.',
   'Este estudante não tem interesse neste quarto.': "This student isn't interested in this room.",
   'Já é um match. Fale com o senhorio na conversa.':
@@ -940,4 +922,94 @@ export const en: Record<string, string> = {
     "🎉 It's a match! You're both interested. Agree on the details here; send the booking request from the room's page.",
   'Pedido inválido.': 'Invalid request.',
   'Inicie sessão para continuar.': 'Log in to continue.',
+  // app/profile/edit.tsx (hobbies)
+  'Servem para ver o que tem em comum com quem vive nas casas.':
+    'They show what you have in common with the people living in each home.',
+  // app/publish/index.tsx (moradores)
+  'Morador por guardar': 'Unsaved housemate',
+  'Guarde ou cancele o morador que está a escrever antes de continuar.':
+    "Save or cancel the housemate you're adding before you continue.",
+  // match
+  'Ainda não tem matches': 'No matches yet',
+  'Abra um quarto, veja quem vive na casa e toque em "Tenho interesse". Se o senhorio também tiver, é um match.':
+    'Open a room, see who lives there and tap "I\'m interested". If the landlord is interested too, it\'s a match.',
+  'Estudantes interessados': 'Interested students',
+  'Ainda não há estudantes interessados': 'No interested students yet',
+  'Encontre a casa certa para si': 'Find the right home for you',
+  'Quartos em que mostrou interesse e matches.': "Rooms you're interested in and matches.",
+  'Escolha os seus hobbies e veja o que tem em comum com quem já vive em cada casa.':
+    'Choose your hobbies and see what you have in common with the people already living in each home.',
+  'Escolher hobbies': 'Choose hobbies',
+  'Se o senhorio também tiver interesse, é um match e a conversa abre logo.':
+    "If the landlord is interested too, it's a match and the conversation opens straight away.",
+  // features/hobbies
+  Música: 'Music',
+  Desporto: 'Sports',
+  Futebol: 'Football',
+  Ginásio: 'Gym',
+  Corrida: 'Running',
+  Caminhadas: 'Hiking',
+  Cozinhar: 'Cooking',
+  Leitura: 'Reading',
+  'Filmes e séries': 'Films and series',
+  Videojogos: 'Video games',
+  'Jogos de tabuleiro': 'Board games',
+  Viagens: 'Travel',
+  Fotografia: 'Photography',
+  Arte: 'Art',
+  Dança: 'Dancing',
+  Animais: 'Animals',
+  Hobbies: 'Hobbies',
+  'Escreva outro hobby': 'Write another hobby',
+  'Adicionar hobby': 'Add hobby',
+  'Já escolheu {{MAX_HOBBIES}} hobbies. Toque num para o tirar.':
+    "You've chosen {{MAX_HOBBIES}} hobbies. Tap one to remove it.",
+  'Pode escolher até {{MAX_HOBBIES}}.': 'You can choose up to {{MAX_HOBBIES}}.',
+  // features/rooms: quem vive na casa
+  'Não escreva contactos': "Don't include contact details",
+  'Novo morador': 'New housemate',
+  'Editar morador': 'Edit housemate',
+  'O perfil é anónimo: não escreva nomes nem contactos. Preencha só o que souber.':
+    "The profile is anonymous: don't include names or contact details. Fill in only what you know.",
+  Género: 'Gender',
+  Idade: 'Age',
+  'ex: 22': 'e.g. 22',
+  Ocupação: 'Occupation',
+  'Ou escreva, ex: Enfermeira': 'Or write it, e.g. Nurse',
+  'Outra ocupação': 'Other occupation',
+  'Esta pessoa autorizou mostrar estes dados': 'This person agreed to share these details',
+  'Ficam visíveis no anúncio para qualquer pessoa.': 'Anyone can see them on the listing.',
+  'Guardar morador': 'Save housemate',
+  'Remover morador?': 'Remove housemate?',
+  'Deixa de aparecer no anúncio quando guardar as alterações.':
+    "They'll disappear from the listing when you save your changes.",
+  'Quem já vive na casa (opcional)': 'Who already lives there (optional)',
+  'Adicionar morador': 'Add housemate',
+  'Os estudantes veem o que têm em comum com quem já lá vive.':
+    'Students see what they have in common with the people living there.',
+  Mulher: 'Woman',
+  Homem: 'Man',
+  'Outro género': 'Other gender',
+  'Trabalhador-estudante': 'Working student',
+  Trabalha: 'Working',
+  Reformado: 'Retired',
+  '{{age}} anos': '{{age}} years old',
+  Morador: 'Housemate',
+  '1 pessoa vive aqui': '1 person lives here',
+  '{{count}} pessoas vivem aqui': '{{count}} people live here',
+  'Só maiores de 18 anos': 'Only people aged 18 or over',
+  'Preencha pelo menos um campo': 'Fill in at least one field',
+  'Confirme que a pessoa autorizou': 'Confirm that this person agreed',
+  'Também vivem estudantes nesta casa': 'Students live here too',
+  'Tens 1 hobby em comum com esta casa, e também há estudantes':
+    'You have 1 hobby in common with this home, and students live here too',
+  'Tens 1 hobby em comum com esta casa': 'You have 1 hobby in common with this home',
+  'Tens {{count}} hobbies em comum com esta casa, e também há estudantes':
+    'You have {{count}} hobbies in common with this home, and students live here too',
+  'Tens {{count}} hobbies em comum com esta casa':
+    'You have {{count}} hobbies in common with this home',
+  'Completa o teu perfil para veres o que têm em comum':
+    'Complete your profile to see what you have in common',
+  'Quem vive nesta casa': 'Who lives here',
+  'Perfis anónimos · sem nome nem foto': 'Anonymous profiles · no name or photo',
 };

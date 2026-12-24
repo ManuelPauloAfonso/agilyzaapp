@@ -52,6 +52,29 @@ service cloud.firestore {
         && (photos.size() < 8 || isPhoto(photos[7]));
     }
 
+    // Quem vive na casa: perfis anónimos, até 10. Uma lista por campo (ver
+    // `src/features/rooms/residents.ts`) para tudo se validar de uma vez; um mapa
+    // por morador passava o limite de expressões por pedido. Só estes campos,
+    // maiores de idade e com autorização: nome, foto, contacto ou uid são
+    // recusados. Opcional (os anúncios antigos não têm).
+    function hasValidResidents(d) {
+      return !('residents' in d) || areResidents(d.residents, d.residents.genders.size());
+    }
+
+    function areResidents(r, n) {
+      return r.keys().hasOnly(['genders', 'ages', 'occupations', 'hobbies', 'consent'])
+        && r.consent == true
+        && n <= 10
+        && r.ages.size() == n
+        && r.occupations.size() == n
+        && r.hobbies.size() == n
+        && r.genders.hasOnly(['', 'female', 'male', 'other'])
+        // Idade 0 = não indicada.
+        && r.ages.join(',').matches('((0|1[89]|[2-9][0-9])(,(0|1[89]|[2-9][0-9]))*)?')
+        && r.occupations.join(',').size() <= 450
+        && r.hobbies.join(',').size() <= 3500;
+    }
+
     // roomSchema / roomFormSchema
     function isValidRoom() {
       let d = request.resource.data;
@@ -80,6 +103,7 @@ service cloud.firestore {
         && d.floor is int
         && d.availableFrom is timestamp
         && hasValidPhotos(d.photos)
+        && hasValidResidents(d)
         && d.status in ['available', 'rented', 'paused']
         && d.createdAt is timestamp;
     }

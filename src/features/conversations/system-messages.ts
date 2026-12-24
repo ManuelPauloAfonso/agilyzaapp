@@ -44,9 +44,11 @@ export const MATCH_MESSAGE =
 export const DATES_TAKEN_REASON =
   'Estas datas já estão reservadas. Pode enviar uma proposta para outra data.';
 
-/** Motivo da recusa: traduz o automático; o que o senhorio escreveu fica igual. */
+export const ROOM_REMOVED_REASON = 'O senhorio retirou este quarto.';
+
+/** Motivo da recusa: traduz os automáticos; o que o senhorio escreveu fica igual. */
 export const declineReasonText = (reason: string): string =>
-  reason === DATES_TAKEN_REASON ? t(reason) : reason;
+  reason === DATES_TAKEN_REASON || reason === ROOM_REMOVED_REASON ? t(reason) : reason;
 
 const PATTERNS: [RegExp, (value: string) => string][] = [
   [

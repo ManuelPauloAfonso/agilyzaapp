@@ -14,6 +14,7 @@ import {
 import { photoSource } from '@/features/rooms/format';
 import type { Room } from '@/features/rooms/schemas';
 import { t } from '@/i18n';
+import { callFunction } from '@/lib/callable';
 import { db } from '@/lib/firebase';
 import { type Booking, bookingSchema } from './schemas';
 
@@ -134,15 +135,12 @@ export async function declineBooking(bookingId: string, declineReason?: string):
   });
 }
 
-/** Senhorio aceita uma proposta pendente, ou muda a visita de uma já aceite. */
+/**
+ * Senhorio aceita uma proposta pendente, ou muda a visita de uma já aceite. É no
+ * servidor porque só ele vê todas as visitas do estudante e do senhorio.
+ */
 export async function scheduleVisit(bookingId: string, visitAt: Date): Promise<void> {
-  await updateDoc(doc(db, 'bookings', bookingId), {
-    status: 'accepted',
-    visitAt: Timestamp.fromDate(visitAt),
-    updatedAt: serverTimestamp(),
-    seenByLandlord: true,
-    seenByStudent: false,
-  });
+  await callFunction('scheduleVisit', { bookingId, visitAt: visitAt.getTime() });
 }
 
 /**

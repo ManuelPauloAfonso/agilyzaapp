@@ -1,5 +1,6 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { FlashList } from '@shopify/flash-list';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Ban,
@@ -9,6 +10,7 @@ import {
   Flag,
   MoreHorizontal,
   Send,
+  User,
 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform } from 'react-native';
@@ -226,6 +228,16 @@ export default function ConversationScreen() {
     other ? conversation?.lastReadAt[other.uid] : undefined,
   );
 
+  const openProfile = () => {
+    if (other) router.push({ pathname: '/profile/[uid]', params: { uid: other.uid } });
+  };
+
+  const handleProfile = async () => {
+    setMenuOpen(false);
+    await waitForModalClose();
+    openProfile();
+  };
+
   const handleReport = async () => {
     setMenuOpen(false);
     // A folha é um Modal: esperar que desapareça antes de abrir outro (iOS).
@@ -263,16 +275,35 @@ export default function ConversationScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <VStack className="flex-1 gap-0.5">
-          <Text bold className="text-typography-700">
-            {other?.name ?? t('Conversa')}
-          </Text>
-          {conversation && (
-            <Text size="xs" className="text-typography-400" numberOfLines={1}>
-              {conversation.room.title}
-            </Text>
+        {/* Tocar no nome abre o perfil. Sem `disabled`: ficaria a 40 % de opacidade. */}
+        <Pressable
+          onPress={openProfile}
+          accessibilityRole="button"
+          accessibilityLabel={other ? t('Ver perfil de {{name}}', { name: other.name }) : undefined}
+          className="flex-1 flex-row items-center gap-3"
+        >
+          {other?.photoURL ? (
+            <Image
+              source={{ uri: other.photoURL }}
+              className="bg-primary-100 h-10 w-10 rounded-full"
+              contentFit="cover"
+            />
+          ) : (
+            <Box className="bg-primary-100 h-10 w-10 items-center justify-center rounded-full">
+              <Icon as={User} size="md" className="text-primary-600" />
+            </Box>
           )}
-        </VStack>
+          <VStack className="flex-1 gap-0.5">
+            <Text bold className="text-typography-700" numberOfLines={1}>
+              {other?.name ?? t('Conversa')}
+            </Text>
+            {conversation && (
+              <Text size="xs" className="text-typography-400" numberOfLines={1}>
+                {conversation.room.title}
+              </Text>
+            )}
+          </VStack>
+        </Pressable>
         {other ? (
           <Pressable onPress={() => setMenuOpen(true)} className="-mr-2 p-2">
             <Icon as={MoreHorizontal} size="md" className="text-typography-700" />
@@ -366,6 +397,7 @@ export default function ConversationScreen() {
             <ActionsheetDragIndicator />
           </ActionsheetDragIndicatorWrapper>
           <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
+            <MenuRow icon={User} label={t('Ver perfil')} onPress={handleProfile} />
             <MenuRow icon={Flag} label={t('Denunciar utilizador')} onPress={handleReport} />
             <MenuRow
               icon={Ban}

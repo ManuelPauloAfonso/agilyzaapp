@@ -7,6 +7,7 @@ import ts from 'typescript';
 import {
   DATES_TAKEN_REASON,
   MATCH_MESSAGE,
+  ROOM_REMOVED_REASON,
   systemMessageText,
 } from '../features/conversations/system-messages';
 import { en } from './en';
@@ -57,13 +58,14 @@ test('as traduções têm os mesmos dados', () => {
 });
 
 test('os textos do servidor mostrados na app têm tradução', () => {
-  const match = read('functions/src/match.ts');
-  const errors = [...match.matchAll(/(?:fail|HttpsError)\('[a-z-]+',\s*'([^']+)'/g)];
-  const labels = [...read('src/features/match/score.ts').matchAll(/[?:] '([A-ZÀ-Ú][^']+)'/g)];
-  assert.ok(errors.length >= 10 && labels.length >= 12);
-  for (const [, text] of [...errors, ...labels]) assert.ok(en[text], text);
+  const server = ['match', 'visits', 'callable'].map((f) => read(`functions/src/${f}.ts`)).join();
+  const errors = [...server.matchAll(/(?:fail|HttpsError)\(\s*'[a-z-]+',\s*'([^']+)'/g)];
+  assert.ok(errors.length >= 14);
+  for (const [, text] of errors) assert.ok(en[text], text);
   assert.ok(read('functions/src/match-text.ts').includes(MATCH_MESSAGE));
   assert.ok(read('functions/src/inbox-text.ts').includes(DATES_TAKEN_REASON));
+  assert.ok(read('functions/src/inbox-text.ts').includes(ROOM_REMOVED_REASON));
+  assert.ok(en[ROOM_REMOVED_REASON]);
 });
 
 test('só os telemóveis em português veem português', () => {

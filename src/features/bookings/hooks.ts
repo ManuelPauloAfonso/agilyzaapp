@@ -5,8 +5,7 @@ import { useAuthUser } from '@/features/auth/hooks';
 import { type ConversationSeed, writeSystemMessage } from '@/features/conversations/api';
 import { roomKeys } from '@/features/rooms/queries';
 import type { Room } from '@/features/rooms/schemas';
-import { fetchUserProfile } from '@/features/users/api';
-import { useMyProfile } from '@/features/users/hooks';
+import { useMyProfile, useUserProfile } from '@/features/users/hooks';
 import { t } from '@/i18n';
 import { db } from '@/lib/firebase';
 import { isUnknownEmpty } from '@/lib/firestore-read';
@@ -243,23 +242,13 @@ export function useSetBookingReserved() {
   });
 }
 
-/** Perfil atual do estudante, para o senhorio (universidade, curso, sobre mim). */
-export function useStudentProfile(studentId: string | undefined) {
-  return useQuery({
-    queryKey: ['users', 'profile', studentId],
-    queryFn: () => fetchUserProfile(studentId ?? ''),
-    enabled: !!studentId,
-    staleTime: 10 * 60_000,
-  });
-}
-
 /**
  * Onde o estudante está ("Lisboa, Portugal"), para o senhorio. Usa o
  * instantâneo do pedido; pedidos antigos (sem cidade) leem o perfil.
  */
 export function useStudentLocation(booking: Booking): string {
   const { student, studentId } = booking;
-  const { data: profile } = useStudentProfile(student.city ? undefined : studentId);
+  const { data: profile } = useUserProfile(student.city ? undefined : studentId);
   const city = student.city ?? profile?.city?.trim();
   const country =
     student.country ?? (profile?.accountType === 'student' ? profile.country : undefined);

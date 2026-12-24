@@ -7,7 +7,9 @@ import { db } from './firebase';
 import {
   decisionFullBody,
   declineReasonText,
+  ROOM_REMOVED_REASON,
   requestFullBody,
+  roomRemovedText,
   visitChangedFullBody,
 } from './inbox-text';
 import { type Lang, say } from './lang';
@@ -27,6 +29,7 @@ import {
   firstName,
   formatVisit,
   newBookingRequest,
+  roomRemoved,
   visitChanged,
 } from './templates';
 
@@ -57,7 +60,8 @@ const holdsDates = (b: BookingDoc | undefined) => b?.status === 'accepted' && b.
  * - `reserved` muda (ou um pedido reservado é cancelado) → atualiza
  *   `rooms/{id}.reservedPeriods` e recusa os pendentes que chocam;
  * - aceite e `visitAt` muda → push e email ao estudante com a nova data;
- * - aceite → `cancelled` → push ao senhorio.
+ * - aceite → `cancelled` → push ao senhorio;
+ * - quarto apagado (`ROOM_REMOVED_REASON`) → push e email ao estudante.
  * Respeita `notificationPrefs.bookings` e os bloqueios. Os links levam a
  * `/app/reserva/<id>`, que a app abre no pedido (senhorio) ou nas reservas
  * (estudante).
@@ -176,6 +180,31 @@ export const onBookingWritten = onDocumentWritten(
             to.lang,
           ),
           { idempotencyKey, tag: 'booking-request' },
+        );
+        return;
+      }
+
+      if (
+        (before?.status === 'pending' || before?.status === 'accepted') &&
+        after.status === 'declined' &&
+        after.declineReason === ROOM_REMOVED_REASON
+      ) {
+        const text = (lang: Lang) =>
+          roomRemovedText(roomTitle, before.status === 'accepted' && !!visitAt, lang);
+        await sendPush(after.studentId, 'bookings', (lang) => ({
+          ...text(lang),
+          path: `/reserva/${bookingId}`,
+          data: { type: 'booking_decision', bookingId },
+        }));
+        const to = await notificationRecipient(after.studentId, 'bookings');
+        if (!to) return;
+        await sendEmail(
+          to.email,
+          roomRemoved(
+            { studentName: to.name, ...text(to.lang), link: appLink(`/reserva/${bookingId}`) },
+            to.lang,
+          ),
+          { idempotencyKey, tag: 'booking-room-removed' },
         );
         return;
       }

@@ -11,9 +11,9 @@ import {
 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
 import { AppImage } from '@/components/feedback/AppImage';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { BookingCardSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { TAB_BAR_HEIGHT } from '@/components/navigation/TabBar';
@@ -35,23 +35,28 @@ import {
 } from '@/features/bookings/hooks';
 import type { Booking } from '@/features/bookings/schemas';
 import { ensureConversation } from '@/features/conversations/api';
+import { declineReasonText } from '@/features/conversations/system-messages';
 import { useMyProfile } from '@/features/users/hooks';
+import { locale, t } from '@/i18n';
 import { SHADOW } from '@/lib/shadows';
 
 type Tab = 'pending' | 'accepted' | 'declined';
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: 'pending', label: 'Pendentes' },
-  { key: 'accepted', label: 'Aceites' },
-  { key: 'declined', label: 'Recusadas' },
+  { key: 'pending', label: t('Pendentes') },
+  { key: 'accepted', label: t('Aceites') },
+  { key: 'declined', label: t('Recusadas') },
 ];
 
 const EMPTY_LABELS: Record<Tab, { title: string; message: string }> = {
-  pending: { title: 'Sem propostas pendentes', message: 'As novas propostas aparecem aqui.' },
-  accepted: { title: 'Sem propostas aceites', message: 'As propostas que aceitar aparecem aqui.' },
+  pending: { title: t('Sem propostas pendentes'), message: t('As novas propostas aparecem aqui.') },
+  accepted: {
+    title: t('Sem propostas aceites'),
+    message: t('As propostas que aceitar aparecem aqui.'),
+  },
   declined: {
-    title: 'Sem propostas recusadas',
-    message: 'As propostas que recusar aparecem aqui.',
+    title: t('Sem propostas recusadas'),
+    message: t('As propostas que recusar aparecem aqui.'),
   },
 };
 
@@ -97,7 +102,11 @@ function RequestCard({
             <HStack className="items-center gap-1">
               <Icon as={CalendarClock} size="sm" className="text-typography-400" />
               <Text size="sm" className="text-typography-500">
-                {`Entrada a ${booking.moveInDate.toLocaleDateString('pt-PT')} · ${booking.durationMonths} ${booking.durationMonths === 1 ? 'mês' : 'meses'}`}
+                {t('Entrada a {{moveInDate}} · {{durationMonths}} {{unit}}', {
+                  moveInDate: booking.moveInDate.toLocaleDateString(locale()),
+                  durationMonths: booking.durationMonths,
+                  unit: booking.durationMonths === 1 ? t('mês') : t('meses'),
+                })}
               </Text>
             </HStack>
             {booking.message ? (
@@ -107,7 +116,9 @@ function RequestCard({
             ) : null}
             {booking.status === 'declined' && booking.declineReason ? (
               <Text size="sm" className="text-typography-500" numberOfLines={2}>
-                Motivo: {booking.declineReason}
+                {t('Motivo: {{declineReason}}', {
+                  declineReason: declineReasonText(booking.declineReason),
+                })}
               </Text>
             ) : null}
           </VStack>
@@ -118,7 +129,7 @@ function RequestCard({
         <Button onPress={onSchedule} disabled={deciding} className="h-12 rounded-2xl">
           <HStack className="items-center gap-2">
             <Icon as={CalendarCheck} size="sm" className="text-typography-0" />
-            <ButtonText>Aceitar e marcar visita</ButtonText>
+            <ButtonText>{t('Aceitar e marcar visita')}</ButtonText>
           </HStack>
         </Button>
       ) : null}
@@ -132,7 +143,7 @@ function RequestCard({
             disabled={deciding}
             className="h-12 flex-1 rounded-2xl"
           >
-            <ButtonText>Recusar</ButtonText>
+            <ButtonText>{t('Recusar')}</ButtonText>
           </Button>
         ) : null}
         <Button
@@ -143,7 +154,7 @@ function RequestCard({
         >
           <HStack className="items-center gap-2">
             <Icon as={MessageCircle} size="sm" className="text-typography-500" />
-            <ButtonText>Conversar</ButtonText>
+            <ButtonText>{t('Conversar')}</ButtonText>
           </HStack>
         </Button>
       </HStack>
@@ -159,7 +170,8 @@ export default function RequestsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useFeedbackToast();
-  const { data: bookings, isPending, isError, refetch } = useReceivedRequests();
+  const requestsQuery = useReceivedRequests();
+  const { data: bookings } = requestsQuery;
   const declineBooking = useDeclineBooking();
   const { mutate: markSeen } = useMarkBookingSeen();
   const { user } = useAuthUser();
@@ -207,7 +219,7 @@ export default function RequestsScreen() {
       router.push(`/conversations/${conversationId}`);
     } catch (error) {
       void dialog.fromError(error, {
-        title: 'Não foi possível abrir a conversa',
+        title: t('Não foi possível abrir a conversa'),
         onRetry: () => void handleMessage(booking),
       });
     }
@@ -218,10 +230,10 @@ export default function RequestsScreen() {
       { booking, note },
       {
         onSuccess: () =>
-          toast.success('Proposta recusada', 'O estudante foi notificado na conversa.'),
+          toast.success(t('Proposta recusada'), t('O estudante foi notificado na conversa.')),
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível recusar',
+            title: t('Não foi possível recusar'),
             onRetry: () => decline(booking, note),
           }),
       },
@@ -231,24 +243,24 @@ export default function RequestsScreen() {
   const handleDecline = async (booking: Booking) => {
     const r = await dialog.confirm({
       icon: CalendarX,
-      title: 'Recusar proposta?',
-      message: 'Pode indicar o motivo ao estudante (opcional).',
-      confirmLabel: 'Recusar',
+      title: t('Recusar proposta?'),
+      message: t('Pode indicar o motivo ao estudante (opcional).'),
+      confirmLabel: t('Recusar'),
       destructive: true,
-      input: { placeholder: 'Motivo da recusa (opcional)' },
+      input: { placeholder: t('Motivo da recusa (opcional)') },
     });
     if (r.ok) decline(booking, r.text || undefined);
   };
 
   const tabsHeader = (
     <HStack className="bg-background-100 gap-1 rounded-2xl p-1">
-      {TABS.map((t) => {
-        const active = tab === t.key;
-        const count = (bookings ?? []).filter((b) => b.status === t.key).length;
+      {TABS.map(({ key, label }) => {
+        const active = tab === key;
+        const count = (bookings ?? []).filter((b) => b.status === key).length;
         return (
           <Pressable
-            key={t.key}
-            onPress={() => setTab(t.key)}
+            key={key}
+            onPress={() => setTab(key)}
             style={active ? SHADOW.soft1 : undefined}
             className={cn('flex-1 items-center rounded-xl py-2.5', active && 'bg-background-0')}
           >
@@ -256,7 +268,7 @@ export default function RequestsScreen() {
               size="sm"
               className={cn('text-typography-500', active && 'font-body-bold text-typography-900')}
             >
-              {t.label} {count > 0 ? `(${count})` : ''}
+              {label} {count > 0 ? `(${count})` : ''}
             </Text>
           </Pressable>
         );
@@ -268,28 +280,17 @@ export default function RequestsScreen() {
     <Box className="bg-background-0 flex-1">
       <VStack className="gap-4 px-6" style={{ paddingTop: insets.top + 12 }}>
         <Text size="2xl" bold className="text-typography-900">
-          Propostas de reserva
+          {t('Propostas de reserva')}
         </Text>
         {tabsHeader}
       </VStack>
 
-      {isPending ? (
+      {!bookings ? (
         <VStack className="gap-6 px-6 pt-6">
+          <LoadFailedNotice queries={[requestsQuery]} className="" />
           {[0, 1, 2].map((i) => (
             <BookingCardSkeleton key={i} />
           ))}
-        </VStack>
-      ) : isError && !bookings ? (
-        <VStack className="flex-1 items-center justify-center gap-3 px-8">
-          <Text bold size="lg" className="text-typography-900 text-center">
-            Não foi possível carregar
-          </Text>
-          <Text size="sm" className="text-typography-500 text-center">
-            Verifique a sua ligação e tente de novo.
-          </Text>
-          <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
-            <ButtonText>Tentar de novo</ButtonText>
-          </Button>
         </VStack>
       ) : (bookings ?? []).length === 0 ? (
         <VStack className="flex-1 items-center justify-center gap-3 px-8">
@@ -297,16 +298,16 @@ export default function RequestsScreen() {
             <Icon as={Inbox} size="xl" className="text-primary-600" />
           </Box>
           <Text bold size="lg" className="text-typography-900 text-center">
-            Ainda não recebeu propostas
+            {t('Ainda não recebeu propostas')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            As propostas dos estudantes interessados nos seus quartos vão aparecer aqui.
+            {t('As propostas dos estudantes interessados nos seus quartos vão aparecer aqui.')}
           </Text>
           <Button
             onPress={() => router.push('/(tabs)/my-rooms')}
             className="mt-2 h-12 rounded-2xl px-6"
           >
-            <ButtonText>Ver os meus quartos</ButtonText>
+            <ButtonText>{t('Ver os meus quartos')}</ButtonText>
           </Button>
         </VStack>
       ) : (

@@ -15,6 +15,7 @@ import { useEffect } from 'react';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useBlockedUserIds } from '@/features/safety/hooks';
 import { db } from '@/lib/firebase';
+import { isUnknownEmpty } from '@/lib/firestore-read';
 import { createRoom, type RoomPhotoInput, updateRoom } from './api';
 import { type RoomFilters, roomKeys, roomQueries } from './queries';
 import { type Room, type RoomForm, roomSchema } from './schemas';
@@ -64,6 +65,7 @@ export function useMyRooms() {
       orderBy('createdAt', 'desc'),
     );
     const unsub = onSnapshot(q, (snap) => {
+      if (isUnknownEmpty(snap)) return;
       queryClient.setQueryData(
         options.queryKey,
         snap.docs.map((d) => toRoom(d.id, d.data())),

@@ -1,7 +1,6 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { Check, Flag, ShieldCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-
 import { AppDialog, dialog } from '@/components/dialog';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
@@ -10,6 +9,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useReport } from '@/features/safety/hooks';
 import { REPORT_REASONS, type ReportReason, type ReportType } from '@/features/safety/schemas';
+import { t } from '@/i18n';
 import { afterModalClose } from '@/lib/modal';
 
 export type ReportTarget = {
@@ -60,14 +60,14 @@ export function ReportDialog({
           afterModalClose(() => {
             void dialog.success({
               icon: ShieldCheck,
-              title: 'Denúncia enviada',
-              message: 'Obrigado. A nossa equipa vai analisar e tomar as medidas necessárias.',
+              title: t('Denúncia enviada'),
+              message: t('Obrigado. A nossa equipa vai analisar e tomar as medidas necessárias.'),
             });
           });
         },
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível enviar a denúncia',
+            title: t('Não foi possível enviar a denúncia'),
             onRetry: submit,
           }),
       },
@@ -80,15 +80,15 @@ export function ReportDialog({
       onRequestClose={onClose}
       tone="danger"
       icon={Flag}
-      title="Denunciar"
+      title={t('Denunciar')}
       message={target?.title}
       primary={{
-        label: 'Enviar denúncia',
+        label: t('Enviar denúncia'),
         onPress: submit,
         disabled: !reason,
         loading: report.isPending,
       }}
-      secondary={{ label: 'Cancelar', onPress: onClose, disabled: report.isPending }}
+      secondary={{ label: t('Cancelar'), onPress: onClose, disabled: report.isPending }}
     >
       <VStack className="gap-0.5">
         {REPORT_REASONS.map((r) => {
@@ -124,7 +124,7 @@ export function ReportDialog({
           <InputField
             value={details}
             onChangeText={setDetails}
-            placeholder="Descreva o problema (opcional)"
+            placeholder={t('Descreva o problema (opcional)')}
             multiline
             maxLength={MAX_DETAILS}
             textAlignVertical="top"

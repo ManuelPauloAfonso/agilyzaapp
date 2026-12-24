@@ -54,16 +54,28 @@ Docs: https://docs.expo.dev/eas/index.md
   • Navegação: TabBar personalizada (cápsula vermelha no ativo).
 - Reutiliza os componentes de components/ui (gluestack) e os de src/features/*/components. Se um componente existente "quase" serve, adiciona-lhe uma prop/variante em vez de criar outro parecido.
 - Só tokens do tema (primary #E30A14 e escala, neutros, success/warning/error). Nada de cores, tamanhos, raios ou sombras novos. Mesmos paddings, gaps, raios de canto, sombras e tipografia (Outfit) dos ecrãs de referência.
-- Estados sempre presentes e iguais aos existentes: skeleton a carregar, vazio (ilustração/ícone + texto + botão), erro (com "Tentar de novo"), sem resultados.
+- Estados sempre presentes e iguais aos existentes: skeleton a carregar, vazio (ilustração/ícone + texto + botão), falha (skeleton + `LoadFailedNotice`), sem resultados.
 - Etiquetas de estado com as mesmas cores e forma das de "Propostas de reserva".
-- Textos em pt-PT, só modo claro, área segura, KeyboardAvoidingView nos formulários.
+- Textos escritos em pt-PT dentro de `t()` (ver "Línguas"), só modo claro, área segura, KeyboardAvoidingView nos formulários.
 - No fim de cada ecrã novo: põe lado a lado com o ecrã de referência e lista o que ficou diferente.
+
+## Línguas
+
+- A app está em português e inglês e segue a língua do telemóvel (ou a escolhida em Definições › Agyliza): telemóvel em português → português; qualquer outra → inglês. É lida uma vez, em `src/i18n/setup.ts`.
+- Todo o texto visível passa por `t()` de `@/i18n`, escrito em português: `t('Olá, {{name}}', { name })`. A tradução vai em `src/i18n/en.ts`; `npm test` falha se faltar.
+- Datas e números: `Intl` com `locale()`, nunca `'pt-PT'` fixo.
+- O que se guarda no Firestore fica em português ou por chave e traduz-se ao mostrar: mensagens de sistema com `systemMessageText`, motivo automático com `declineReasonText`, razões do match com `t(reason.label)`. Nunca passar por `t()` o que as pessoas escrevem.
+- Servidor: as push e os emails vão na língua de quem recebe (`users/{uid}.lang`), com `say(lang, pt, en)` de `functions/src/lang.ts`. O widget tem os textos no próprio ficheiro.
+- Textos de permissões do iPhone: `languages/pt.json` e `languages/en.json`.
+- Os textos em inglês têm outro comprimento: nada de larguras fixas, e confirma cada ecrã novo nas duas línguas.
 
 ## Feedback ao utilizador
 
 Componentes em `src/components/dialog` e `src/components/feedback`. Catálogo com todas as variantes em `/dev/dialogs` (só `__DEV__`, link no fim do Perfil).
 
 **Notificação com a app aberta**: `NotificationBanner` (`src/features/notifications`), só para push recebidas. O aviso do ecrã bloqueado é do sistema e não se estiliza.
+
+**Avisos para todos**: criar um documento em `announcements` na consola do Firestore com `title` e `body` (`titleEn` e `bodyEn` para quem tem a app em inglês; `onlyEmail` para testar só com uma conta). `onAnnouncementCreated` guarda-o no ecrã Notificações de cada utilizador e envia a push. As campanhas do Cloud Messaging não ficam guardadas na app.
 
 **Diálogo (`dialog.*`)**: tudo o que o utilizador tem de ler ou decidir. Ícone, título, texto e até 2 botões (principal + link secundário).
 
@@ -85,4 +97,6 @@ Componentes em `src/components/dialog` e `src/components/feedback`. Catálogo co
 
 **Imagens**: `AppImage` (fundo neutro, transição 200 ms, ícone se falhar), nunca `Image` do expo-image para fotos de quartos.
 
-**Rede**: `NetworkBanner` (sem ligação / ligação restabelecida / ligação lenta > 4 s) está no `_layout`. As mutações falham logo offline (`assertOnline` no `MutationCache`); trata sempre `onError` com `dialog.fromError`. Usa `mutateAsync` quando o ecrã pode desmontar ou quando há várias chamadas seguidas (ex.: chat).
+**Falha a carregar**: sem dados, o ecrã fica com os skeletons e `LoadFailedNotice` por cima ("Não foi possível carregar · Tentar de novo"); nos detalhes, `DetailLoading` (com botão voltar). A app volta a tentar sozinha (15 s e quando a rede volta). "Não encontrado" só com `isFinalError`. Condição de carregamento: `data === undefined`, nunca `isPending`. Leituras de listas com `getDocsFromServer` e `onSnapshot` com `isUnknownEmpty` (sem rede o Firestore devolve vazio sem erro).
+
+**Rede**: `NetworkBanner` (sem ligação / ligação restabelecida) está no `_layout`. As mutações falham logo offline (`assertOnline` no `MutationCache`); trata sempre `onError` com `dialog.fromError`. Usa `mutateAsync` quando o ecrã pode desmontar ou quando há várias chamadas seguidas (ex.: chat).

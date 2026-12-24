@@ -57,8 +57,8 @@ export const sendUnreadDigest = onSchedule(
         list.push({
           senderId,
           conversation: {
-            name: c.participants?.[senderId]?.name ?? 'Alguém',
-            roomTitle: c.room?.title ?? 'Quarto',
+            name: c.participants?.[senderId]?.name ?? '',
+            roomTitle: c.room?.title ?? '',
             count: Math.max(c.unread?.[uid] ?? 1, 1),
           },
         });
@@ -82,7 +82,7 @@ export const sendUnreadDigest = onSchedule(
         if (!to) continue;
         await sendEmail(
           to.email,
-          unreadDigest({ name: to.name, conversations, link: appLink('/mensagens') }),
+          unreadDigest({ name: to.name, conversations, link: appLink('/mensagens') }, to.lang),
           { idempotencyKey: `digest/${uid}/${day}`, tag: 'unread-digest' },
         );
         sent += 1;

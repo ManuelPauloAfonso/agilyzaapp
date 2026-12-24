@@ -1,8 +1,9 @@
 import { onlineManager } from '@tanstack/react-query';
+import { t } from '@/i18n';
 
-export const OFFLINE_MESSAGE = 'Sem ligação à internet. Tente de novo quando estiver online.';
+export const OFFLINE_MESSAGE = t('Sem ligação à internet. Tente de novo quando estiver online.');
 /** Texto do diálogo "Sem ligação" (escritas offline). */
-export const OFFLINE_DIALOG_MESSAGE = 'Verifique a sua internet e tente de novo.';
+export const OFFLINE_DIALOG_MESSAGE = t('Verifique a sua internet e tente de novo.');
 
 /** Erro lançado antes de qualquer escrita quando o dispositivo está offline. */
 export class OfflineError extends Error {
@@ -15,7 +16,7 @@ export class OfflineError extends Error {
 /** O utilizador cancelou a operação (ex.: envio de fotos). Não mostra erro. */
 export class CancelledError extends Error {
   constructor() {
-    super('Operação cancelada.');
+    super(t('Operação cancelada.'));
     this.name = 'CancelledError';
   }
 }
@@ -39,6 +40,17 @@ export function isOfflineError(error: unknown): boolean {
   return !onlineManager.isOnline();
 }
 
+const FINAL_CODES = new Set(['permission-denied', 'not-found']);
+
+/**
+ * Erro que não muda com nova tentativa: sem permissão, inexistente, ou recusado
+ * pelo servidor (`final`). Só estes tiram os skeletons do ecrã.
+ */
+export function isFinalError(error: unknown): boolean {
+  const e = error as { code?: string; final?: boolean } | null;
+  return e?.final === true || FINAL_CODES.has(e?.code ?? '');
+}
+
 export function isCancelledError(error: unknown): boolean {
   return error instanceof CancelledError;
 }
@@ -46,7 +58,7 @@ export function isCancelledError(error: unknown): boolean {
 /** Traduz erros do Firebase/rede para pt-PT; mantém as nossas mensagens. */
 export function friendlyError(
   error: unknown,
-  fallback = 'Ocorreu um erro. Tente de novo.',
+  fallback = t('Ocorreu um erro. Tente de novo.'),
 ): string {
   if (error instanceof OfflineError) return error.message;
   const e = error as { code?: string; message?: string } | null;
@@ -56,14 +68,14 @@ export function friendlyError(
 
   switch (code) {
     case 'permission-denied':
-      return 'Não tem permissão para fazer esta ação.';
+      return t('Não tem permissão para fazer esta ação.');
     case 'not-found':
-      return 'Este conteúdo já não existe.';
+      return t('Este conteúdo já não existe.');
     case 'failed-precondition':
     case 'aborted':
-      return 'Não foi possível concluir. Tente de novo.';
+      return t('Não foi possível concluir. Tente de novo.');
     case 'resource-exhausted':
-      return 'Demasiados pedidos. Tente de novo mais tarde.';
+      return t('Demasiados pedidos. Tente de novo mais tarde.');
     default:
       break;
   }

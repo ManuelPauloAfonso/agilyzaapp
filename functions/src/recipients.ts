@@ -1,9 +1,10 @@
 import { auth, db } from './firebase';
+import { type Lang, toLang } from './lang';
 import { firstName } from './templates';
 
 export type NotificationKind = 'messages' | 'bookings';
 
-export type Recipient = { email: string; name: string };
+export type Recipient = { email: string; name: string; lang: Lang };
 
 /**
  * Destinatário de uma notificação por email, ou `null` se não deve receber:
@@ -24,7 +25,11 @@ export async function notificationRecipient(
     | Partial<Record<NotificationKind, boolean>>
     | undefined;
   if (prefs?.[kind] === false) return null;
-  return { email: user.email, name: firstName(profile.get('name')) };
+  return {
+    email: user.email,
+    name: firstName(profile.get('name')),
+    lang: toLang(profile.get('lang')),
+  };
 }
 
 /** `uid` bloqueou `otherUid` (users/{uid}/blocked/{otherUid})? */

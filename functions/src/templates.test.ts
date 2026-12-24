@@ -5,12 +5,14 @@ import { test } from 'node:test';
 
 import {
   bookingDecision,
+  confirmNewEmail,
   newBookingRequest,
   passwordReset,
   renderLayout,
   strong,
   unreadDigest,
   verifyEmail,
+  visitChanged,
 } from './templates';
 
 const emailIcon = (name: string) =>
@@ -97,4 +99,30 @@ test('recusa mostra o motivo; resumo soma as mensagens', () => {
   });
   assert.equal(digest.subject, 'Tens 4 mensagens por ler');
   assert.ok(digest.text.includes('em 2 conversas'));
+});
+
+test('emails em inglês não têm português', () => {
+  const link = 'https://agilyza.pt/app/x';
+  const moveInDate = new Date('2027-02-01T12:00:00Z');
+  const visitAt = new Date('2027-01-09T15:00:00Z');
+  const people = { studentName: 'Ana', landlordName: 'Rui', roomTitle: 'Arroios', link };
+  const emails = [
+    verifyEmail('a@x.pt', link, 'en'),
+    passwordReset('a@x.pt', link, 'en'),
+    confirmNewEmail('a@x.pt', link, 'en'),
+    newBookingRequest({ ...people, moveInDate, durationMonths: 9 }, 'en'),
+    bookingDecision({ ...people, moveInDate, visitAt, status: 'accepted' }, 'en'),
+    bookingDecision({ ...people, moveInDate, status: 'declined' }, 'en'),
+    visitChanged({ ...people, visitAt }, 'en'),
+    unreadDigest(
+      { name: 'Ana', conversations: [{ name: '', roomTitle: '', count: 2 }], link },
+      'en',
+    ),
+  ];
+  for (const { subject, html, text } of emails) {
+    const visible = html.replace(/<style>[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '');
+    assert.doesNotMatch(subject + visible + text, /[ãçõáéíóúâêà]|Olá|quarto|proposta|pt-PT/i);
+    assert.ok(html.includes('<html lang="en">'));
+  }
+  assert.equal(emails[4].subject, 'Request accepted: viewing on Saturday 9 January at 15:00');
 });

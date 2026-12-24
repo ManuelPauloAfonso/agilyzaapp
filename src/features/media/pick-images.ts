@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { CameraOff, ImageOff } from 'lucide-react-native';
-
 import { dialog } from '@/components/dialog';
+import { t } from '@/i18n';
 
 export type PhotoSource = 'camera' | 'library';
 
@@ -23,8 +23,8 @@ export async function pickImages(
     if (!permission.granted) {
       void dialog.permission({
         icon: CameraOff,
-        title: 'Sem acesso à câmara',
-        message: 'Ative o acesso à câmara para a Agyliza nas Definições e tente de novo.',
+        title: t('Sem acesso à câmara'),
+        message: t('Ative o acesso à câmara para a Agyliza nas Definições e tente de novo.'),
       });
       return null;
     }
@@ -42,8 +42,8 @@ export async function pickImages(
   if (!permission.granted) {
     void dialog.permission({
       icon: ImageOff,
-      title: 'Sem acesso às fotos',
-      message: 'Ative o acesso às fotos para a Agyliza nas Definições e tente de novo.',
+      title: t('Sem acesso às fotos'),
+      message: t('Ative o acesso às fotos para a Agyliza nas Definições e tente de novo.'),
     });
     return null;
   }

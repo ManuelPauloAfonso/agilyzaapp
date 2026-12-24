@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDocs,
+  getDocsFromServer,
   limit,
   orderBy,
   query,
@@ -25,7 +26,7 @@ export const inboxQuery = (uid: string) =>
 export const unreadQuery = (uid: string) => query(inboxRef(uid), where('read', '==', false));
 
 export async function fetchInbox(uid: string): Promise<InboxNotification[]> {
-  const snap = await getDocs(inboxQuery(uid));
+  const snap = await getDocsFromServer(inboxQuery(uid));
   return snap.docs.map((d) => toInboxNotification(d.id, d.data()));
 }
 

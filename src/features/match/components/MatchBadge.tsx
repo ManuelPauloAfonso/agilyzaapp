@@ -1,10 +1,10 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { Check, X } from 'lucide-react-native';
-
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { t } from '@/i18n';
 
 import type { MatchStatus } from '../schemas';
 import type { MatchReason } from '../score';
@@ -22,9 +22,17 @@ function Badge({ label, bg, text }: { label: string; bg: string; text: string })
 /** "92% compatível": verde quando combina bem, âmbar quando falha alguma coisa. */
 export function MatchBadge({ score }: { score: number }) {
   return score >= 80 ? (
-    <Badge label={`${score}% compatível`} bg="bg-success-100" text="text-success-700" />
+    <Badge
+      label={t('{{score}}% compatível', { score })}
+      bg="bg-success-100"
+      text="text-success-700"
+    />
   ) : (
-    <Badge label={`${score}% compatível`} bg="bg-warning-100" text="text-warning-700" />
+    <Badge
+      label={t('{{score}}% compatível', { score })}
+      bg="bg-warning-100"
+      text="text-warning-700"
+    />
   );
 }
 
@@ -38,14 +46,14 @@ const STATUS: Partial<
     text: 'text-success-700',
   },
   invited: {
-    student: 'Convite recebido',
-    landlord: 'Convite enviado',
+    student: t('Convite recebido'),
+    landlord: t('Convite enviado'),
     bg: 'bg-primary-50',
     text: 'text-primary-700',
   },
   interested: {
-    student: 'Interesse enviado',
-    landlord: 'Tem interesse',
+    student: t('Interesse enviado'),
+    landlord: t('Tem interesse'),
     bg: 'bg-warning-100',
     text: 'text-warning-700',
   },
@@ -76,7 +84,7 @@ export function MatchReasons({ reasons }: { reasons: MatchReason[] }) {
             className={reason.ok ? 'text-success-700' : 'text-typography-400'}
           />
           <Text size="sm" className={reason.ok ? 'text-typography-700' : 'text-typography-400'}>
-            {reason.label}
+            {t(reason.label)}
           </Text>
         </HStack>
       ))}

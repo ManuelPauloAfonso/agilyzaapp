@@ -11,8 +11,8 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { AppImage } from '@/components/feedback/AppImage';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { BookingCardSkeleton } from '@/components/feedback/skeletons';
 import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
 import { Box } from '@/components/ui/box';
@@ -29,14 +29,15 @@ import { type MatchItem, matchItems } from '@/features/match/items';
 import { formatPrice } from '@/features/rooms/format';
 import { matchesTextQuery } from '@/features/rooms/search/schemas';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 
 type Filter = 'all' | 'matched' | 'invited' | 'interested';
 
 const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'Todos' },
+  { key: 'all', label: t('Todos') },
   { key: 'matched', label: 'Matches' },
-  { key: 'invited', label: 'Convites' },
-  { key: 'interested', label: 'Com interesse' },
+  { key: 'invited', label: t('Convites') },
+  { key: 'interested', label: t('Com interesse') },
 ];
 
 function MatchCard({ item, onPress }: { item: MatchItem; onPress: () => void }) {
@@ -99,15 +100,7 @@ export default function MatchScreen() {
   if (profile?.accountType === 'landlord') return <Redirect href="/my-rooms" />;
 
   const hasPrefs = !!prefs.data;
-  const loading = prefs.isPending || mine.isPending || (hasPrefs && rooms.isPending);
-  const failed = prefs.isError || (mine.isError && !mine.data) || (rooms.isError && !rooms.data);
-
-  const retry = () => {
-    void prefs.refetch();
-    void mine.refetch();
-    if (hasPrefs) void rooms.refetch();
-  };
-
+  const loading = prefs.data === undefined || !mine.data || (hasPrefs && !rooms.data);
   const header = (
     <HStack className="items-center gap-4 px-6 pt-2 pb-6">
       <Input size="md" className="bg-background-200 h-14 flex-1 rounded-2xl px-4">
@@ -115,14 +108,14 @@ export default function MatchScreen() {
         <InputField
           value={search}
           onChangeText={setSearch}
-          placeholder="Pesquisar"
+          placeholder={t('Pesquisar')}
           className="placeholder:text-typography-500"
         />
       </Input>
       <View ref={filterAnchor} collapsable={false}>
         <Pressable
           onPress={() => setFilterOpen((v) => !v)}
-          accessibilityLabel="Filtrar por estado"
+          accessibilityLabel={t('Filtrar por estado')}
           className="bg-primary-500 items-center justify-center rounded-2xl p-5"
         >
           <Icon as={ListFilter} size={20} className="text-typography-0" />
@@ -144,7 +137,7 @@ export default function MatchScreen() {
       <HStack className="items-center gap-2 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
         <Pressable
           onPress={() => router.back()}
-          accessibilityLabel="Voltar"
+          accessibilityLabel={t('Voltar')}
           accessibilityRole="button"
           className="-ml-2 p-2"
         >
@@ -154,7 +147,7 @@ export default function MatchScreen() {
         {hasPrefs ? (
           <Pressable
             onPress={() => router.push('/preferences')}
-            accessibilityLabel="Alterar o que procuro"
+            accessibilityLabel={t('Alterar o que procuro')}
             accessibilityRole="button"
             className="p-2"
           >
@@ -163,20 +156,12 @@ export default function MatchScreen() {
         ) : null}
       </HStack>
 
-      {failed ? (
-        <VStack className="flex-1 items-center justify-center gap-3 px-8">
-          <Text bold size="lg" className="text-typography-900 text-center">
-            Não foi possível carregar
-          </Text>
-          <Text size="sm" className="text-typography-500 text-center">
-            Verifique a sua ligação e tente de novo.
-          </Text>
-          <Button onPress={retry} className="mt-2 h-12 rounded-2xl px-6">
-            <ButtonText>Tentar de novo</ButtonText>
-          </Button>
-        </VStack>
-      ) : loading ? (
+      {loading ? (
         <VStack className="gap-6 px-6 pt-6">
+          <LoadFailedNotice
+            queries={hasPrefs ? [prefs, mine, rooms] : [prefs, mine]}
+            className=""
+          />
           {[0, 1, 2].map((i) => (
             <BookingCardSkeleton key={i} />
           ))}
@@ -187,18 +172,26 @@ export default function MatchScreen() {
             <Icon as={HeartHandshake} size="xl" className="text-primary-600" />
           </Box>
           <Text bold size="lg" className="text-typography-900 text-center">
-            {hasPrefs ? 'Ainda não há quartos compatíveis' : 'Encontre o quarto certo para si'}
+            {hasPrefs
+              ? t('Ainda não há quartos compatíveis')
+              : t('Encontre o quarto certo para si')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
             {hasPrefs
-              ? 'Experimente aumentar o orçamento ou mudar a data. Os quartos novos aparecem aqui.'
-              : 'Diga o que procura e veja que quartos combinam consigo. Se o senhorio também tiver interesse, é um match.'}
+              ? t(
+                  'Experimente aumentar o orçamento ou mudar a data. Os quartos novos aparecem aqui.',
+                )
+              : t(
+                  'Diga o que procura e veja que quartos combinam consigo. Se o senhorio também tiver interesse, é um match.',
+                )}
           </Text>
           <Button
             onPress={() => router.push('/preferences')}
             className="mt-2 h-12 rounded-2xl px-6"
           >
-            <ButtonText>{hasPrefs ? 'Alterar o que procuro' : 'Dizer o que procuro'}</ButtonText>
+            <ButtonText>
+              {hasPrefs ? t('Alterar o que procuro') : t('Dizer o que procuro')}
+            </ButtonText>
           </Button>
         </VStack>
       ) : (
@@ -214,10 +207,10 @@ export default function MatchScreen() {
           ListEmptyComponent={
             <VStack className="items-center gap-2 px-8 pt-12">
               <Text bold className="text-typography-900 text-center">
-                Sem resultados
+                {t('Sem resultados')}
               </Text>
               <Text size="sm" className="text-typography-500 text-center">
-                Não há quartos que correspondam à pesquisa.
+                {t('Não há quartos que correspondam à pesquisa.')}
               </Text>
             </VStack>
           }

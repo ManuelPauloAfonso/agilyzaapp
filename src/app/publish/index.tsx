@@ -6,15 +6,15 @@ import { useEffect, useRef, useState } from 'react';
 import { type Resolver, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
+import { DetailLoading } from '@/components/feedback/LoadFailedNotice';
+import { Skeleton } from '@/components/feedback/Skeleton';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
-import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
@@ -37,7 +37,8 @@ import { usePublishDraftStore } from '@/features/rooms/publish/store';
 import { uploadRoomPhotos } from '@/features/rooms/publish/upload';
 import { addCustomRule } from '@/features/rooms/rules';
 import { useMyProfile } from '@/features/users/hooks';
-import { isCancelledError } from '@/lib/errors';
+import { t } from '@/i18n';
+import { isCancelledError, isFinalError } from '@/lib/errors';
 
 const TOTAL_STEPS = 5;
 
@@ -47,14 +48,6 @@ const STEP_FIELDS: Record<number, (keyof PublishFormValues)[]> = {
   3: ['city', 'area', 'approxLocation'],
   4: ['furnished', 'privateBathroom', 'floor', 'description', 'rules'],
 };
-
-function LoadingState() {
-  return (
-    <Box className="bg-background-0 flex-1 items-center justify-center">
-      <Spinner color="#E30A14" size="large" />
-    </Box>
-  );
-}
 
 export default function PublishScreen() {
   const { roomId } = useLocalSearchParams<{ roomId?: string }>();
@@ -66,8 +59,9 @@ export default function PublishScreen() {
   const roomQuery = useRoom(roomId);
   const publish = usePublishRoom();
 
-  const roomLoading = !!roomId && roomQuery.isPending;
   const room = roomQuery.data;
+  // Uma falha de rede não é "não encontrado": continua a carregar.
+  const roomLoading = !!roomId && !room && !isFinalError(roomQuery.error);
   const notOwner = !!room && !!user && room.ownerId !== user.uid;
 
   const draftKey = roomId ?? 'new';
@@ -115,10 +109,11 @@ export default function PublishScreen() {
     void dialog
       .error({
         icon: ShieldAlert,
-        title: 'Só contas de senhorio podem publicar quartos',
-        message:
+        title: t('Só contas de senhorio podem publicar quartos'),
+        message: t(
           'A sua conta não é de senhorio. Se quiser publicar um quarto, crie uma conta de senhorio.',
-        primaryLabel: 'Voltar',
+        ),
+        primaryLabel: t('Voltar'),
       })
       .then(() => router.back());
   }, [accessDenied, router]);
@@ -231,22 +226,24 @@ export default function PublishScreen() {
         if (result.reason === 'services-off') {
           void dialog.warning({
             icon: MapPinOff,
-            title: 'Localização desligada no iPhone',
-            message:
+            title: t('Localização desligada no iPhone'),
+            message: t(
               'Ative em Definições › Privacidade e segurança › Serviços de localização e tente de novo. Também pode escrever a cidade e a zona à mão.',
+            ),
           });
         } else if (result.reason === 'denied') {
           void dialog.permission({
             icon: MapPinOff,
-            title: 'Sem acesso à localização',
-            message:
+            title: t('Sem acesso à localização'),
+            message: t(
               'Ative a localização para a Agyliza nas Definições, ou escolha a cidade e a zona à mão.',
+            ),
           });
         } else {
           void dialog.error({
             icon: MapPinOff,
-            title: 'Não foi possível obter a localização',
-            message: 'Tente de novo junto a uma janela ou escolha a cidade e a zona à mão.',
+            title: t('Não foi possível obter a localização'),
+            message: t('Tente de novo junto a uma janela ou escolha a cidade e a zona à mão.'),
           });
         }
         return;
@@ -273,9 +270,9 @@ export default function PublishScreen() {
   const handleDiscard = async () => {
     const result = await dialog.confirm({
       icon: FilePen,
-      title: 'Descartar rascunho?',
-      message: 'Vai perder as alterações que ainda não publicou.',
-      confirmLabel: 'Descartar',
+      title: t('Descartar rascunho?'),
+      message: t('Vai perder as alterações que ainda não publicou.'),
+      confirmLabel: t('Descartar'),
       destructive: true,
     });
     if (!result.ok) return;
@@ -317,10 +314,10 @@ export default function PublishScreen() {
     const values = form.getValues();
     const controller = new AbortController();
     const loading = dialog.loading({
-      title: roomId ? 'A guardar alterações…' : 'A publicar quarto…',
-      message: 'A enviar fotos…',
+      title: roomId ? t('A guardar alterações…') : t('A publicar quarto…'),
+      message: t('A enviar fotos…'),
       progress: 0,
-      cancelLabel: 'Cancelar envio',
+      cancelLabel: t('Cancelar envio'),
       onCancel: () => controller.abort(),
     });
     setPublishing(true);
@@ -350,7 +347,7 @@ export default function PublishScreen() {
       });
       if (controller.signal.aborted) throw new Error('cancelled');
 
-      loading.update({ message: 'A guardar o anúncio…', progress: 1 });
+      loading.update({ message: t('A guardar o anúncio…'), progress: 1 });
       const saved = await publish.mutateAsync({
         roomId: roomId || undefined,
         ownerId: user.uid,
@@ -370,12 +367,12 @@ export default function PublishScreen() {
 
       const viewRoom = await dialog.success({
         icon: House,
-        title: roomId ? 'Quarto atualizado' : 'Quarto publicado',
+        title: roomId ? t('Quarto atualizado') : t('Quarto publicado'),
         message: roomId
-          ? 'As alterações ao seu anúncio já estão visíveis.'
-          : 'O seu anúncio já está visível na pesquisa.',
-        primaryLabel: 'Ver anúncio',
-        secondaryLabel: 'Os meus quartos',
+          ? t('As alterações ao seu anúncio já estão visíveis.')
+          : t('O seu anúncio já está visível na pesquisa.'),
+        primaryLabel: t('Ver anúncio'),
+        secondaryLabel: t('Os meus quartos'),
       });
       if (viewRoom) {
         router.replace({ pathname: '/room/[id]', params: { id: saved.id } });
@@ -385,11 +382,11 @@ export default function PublishScreen() {
     } catch (error) {
       loading.close();
       if (isCancelledError(error) || controller.signal.aborted) {
-        toast.info('Envio cancelado', 'As fotos já enviadas ficam guardadas no rascunho.');
+        toast.info(t('Envio cancelado'), t('As fotos já enviadas ficam guardadas no rascunho.'));
         return;
       }
       void dialog.fromError(error, {
-        title: 'Não foi possível publicar',
+        title: t('Não foi possível publicar'),
         onRetry: () => void handlePublish(),
       });
     } finally {
@@ -398,20 +395,29 @@ export default function PublishScreen() {
   };
 
   if (!ready || profileLoading) {
-    return <LoadingState />;
+    return (
+      <DetailLoading queries={roomId ? [roomQuery] : []}>
+        <VStack className="gap-6 px-6" style={{ paddingTop: insets.top + 80 }}>
+          <Skeleton className="h-7 w-3/4" />
+          <Skeleton className="h-48 w-full rounded-2xl" />
+          <Skeleton className="h-14 w-full rounded-lg" />
+          <Skeleton className="h-14 w-full rounded-lg" />
+        </VStack>
+      </DetailLoading>
+    );
   }
 
   if (roomId && !roomLoading && (!room || notOwner)) {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
         <Text bold size="lg" className="text-typography-900 text-center">
-          Quarto não encontrado
+          {t('Quarto não encontrado')}
         </Text>
         <Text size="sm" className="text-typography-500 text-center">
-          Este quarto pode já não existir ou não lhe pertence.
+          {t('Este quarto pode já não existir ou não lhe pertence.')}
         </Text>
         <Button onPress={() => router.back()} className="mt-2 h-12 rounded-2xl px-6">
-          <ButtonText>Voltar</ButtonText>
+          <ButtonText>{t('Voltar')}</ButtonText>
         </Button>
       </Box>
     );
@@ -428,12 +434,12 @@ export default function PublishScreen() {
             <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
           </Pressable>
           <Text className="text-typography-500 text-sm">
-            Passo {step} de {TOTAL_STEPS}
+            {t('Passo {{step}} de {{TOTAL_STEPS}}', { step, TOTAL_STEPS })}
           </Text>
         </HStack>
         <Pressable onPress={handleDiscard} disabled={publishing} className="p-2">
           <Text size="sm" className="text-typography-500">
-            Descartar rascunho
+            {t('Descartar rascunho')}
           </Text>
         </Pressable>
       </HStack>
@@ -489,11 +495,11 @@ export default function PublishScreen() {
               className="h-14 rounded-2xl"
             >
               {publishing ? <ButtonSpinner color="white" /> : null}
-              <ButtonText>{roomId ? 'Guardar alterações' : 'Publicar'}</ButtonText>
+              <ButtonText>{roomId ? t('Guardar alterações') : t('Publicar')}</ButtonText>
             </Button>
           ) : (
             <Button onPress={goNext} disabled={accessDenied} className="h-14 rounded-2xl">
-              <ButtonText>Continuar</ButtonText>
+              <ButtonText>{t('Continuar')}</ButtonText>
             </Button>
           )}
         </Box>

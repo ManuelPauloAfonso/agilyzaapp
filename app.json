@@ -59,8 +59,21 @@
       "output": "server",
       "favicon": "./assets/images/favicon.png"
     },
+    "locales": {
+      "pt": "./languages/pt.json",
+      "en": "./languages/en.json"
+    },
     "plugins": [
       "expo-router",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["pt", "en"],
+            "android": ["pt", "en"]
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {

@@ -1,5 +1,7 @@
 import { defineSecret } from 'firebase-functions/params';
 
+import { type Lang, say } from './lang';
+
 export const REGION = 'europe-west1';
 
 /** Chave da Resend: `firebase functions:secrets:set RESEND_API_KEY`. */
@@ -33,13 +35,13 @@ export const appPath = (path: string): string => new URL(appLink(path)).pathname
  * `apiKey` e `lang`. Assim os nossos emails abrem a app mesmo antes de o URL de
  * ação ser mudado na consola do Firebase.
  */
-export function authActionLink(firebaseLink: string): string {
+export function authActionLink(firebaseLink: string, lang: Lang = 'pt'): string {
   const source = new URL(firebaseLink);
   const target = new URL(appLink('/auth/acao'));
   for (const key of ['mode', 'oobCode', 'apiKey', 'lang']) {
     const value = source.searchParams.get(key);
     if (value) target.searchParams.set(key, value);
   }
-  target.searchParams.set('lang', 'pt-PT');
+  target.searchParams.set('lang', say(lang, 'pt-PT', 'en'));
   return target.toString();
 }

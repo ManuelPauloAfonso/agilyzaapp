@@ -7,7 +7,10 @@ import {
   parsePhoneNumberFromString,
 } from 'libphonenumber-js/max';
 
+import { getLanguage } from '@/i18n';
+
 import { COUNTRY_NAMES } from './country-names';
+import { COUNTRY_NAMES_EN } from './country-names.en';
 
 /**
  * Telemóveis nacionais e internacionais com o libphonenumber-js (metadados
@@ -26,12 +29,12 @@ export function flagEmoji(code: string): string {
 
 const toCountry = (code: CountryCode): Country => ({
   code,
-  name: COUNTRY_NAMES[code] ?? code,
+  name: (getLanguage() === 'en' ? COUNTRY_NAMES_EN : COUNTRY_NAMES)[code] ?? code,
   dialCode: `+${getCountryCallingCode(code)}`,
   flag: flagEmoji(code),
 });
 
-/** Portugal primeiro, depois por ordem alfabética (pt-PT). */
+/** Portugal primeiro, depois por ordem alfabética. */
 export const COUNTRIES: Country[] = getCountries()
   .map(toCountry)
   .sort((a, b) =>
@@ -39,7 +42,7 @@ export const COUNTRIES: Country[] = getCountries()
       ? -1
       : b.code === DEFAULT_COUNTRY
         ? 1
-        : a.name.localeCompare(b.name, 'pt'),
+        : a.name.localeCompare(b.name, getLanguage()),
   );
 
 export const countryByCode = (code: CountryCode): Country => toCountry(code);

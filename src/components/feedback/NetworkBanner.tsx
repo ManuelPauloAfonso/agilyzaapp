@@ -1,61 +1,55 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { useNetInfo } from '@react-native-community/netinfo';
-import { useIsFetching, useIsMutating } from '@tanstack/react-query';
 import { Wifi, WifiOff } from 'lucide-react-native';
-import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
-import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 import { SHADOW } from '@/lib/shadows';
 
-/** Um pedido em curso há mais do que isto = "ligação lenta". */
-const SLOW_AFTER_MS = 4000;
+/** Quanto tempo fica o "Sem ligação" (não tapa o cabeçalho o tempo todo). */
+const OFFLINE_FOR_MS = 4000;
 /** Quanto tempo fica o "Ligação restabelecida". */
 const RESTORED_FOR_MS = 2000;
 
-type BannerState = 'offline' | 'restored' | 'slow' | null;
+type BannerState = 'offline' | 'restored' | null;
 
 const STYLE: Record<Exclude<BannerState, null>, { box: string; text: string }> = {
   offline: { box: 'bg-error-600', text: 'text-typography-0' },
   restored: { box: 'bg-success-600', text: 'text-typography-0' },
-  slow: { box: 'border-warning-200 bg-warning-50 border', text: 'text-warning-700' },
 };
 
 /**
  * Faixa de estado da rede no topo (nunca bloqueia o ecrã):
- *  - sem rede → "Sem ligação à internet · A mostrar dados guardados";
- *  - quando volta → "Ligação restabelecida" durante 2 s;
- *  - pedido (query/mutação) a demorar mais de 4 s → "A ligação está lenta…".
+ *  - sem rede → "Sem ligação à internet" durante 4 s (depois, os ecrãs sem dados
+ *    dizem-no junto aos skeletons, ver `LoadFailedNotice`);
+ *  - quando volta → "Ligação restabelecida" durante 2 s.
  */
 export function NetworkBanner() {
   const insets = useSafeAreaInsets();
   const { isConnected } = useNetInfo();
-  const fetching = useIsFetching();
-  const mutating = useIsMutating();
 
   // `null` = ainda a determinar; só considera offline com certeza. Não usa
   // `isInternetReachable`: depende de um pedido a um servidor da Google que
   // pode falhar (bloqueios, web) e daria "sem ligação" com rede. É o mesmo
   // critério do `onlineManager` (que bloqueia as escritas).
   const offline = isConnected === false;
-  const busy = fetching + mutating > 0;
 
   const [restored, setRestored] = useState(false);
-  const [slow, setSlow] = useState(false);
+  const [announced, setAnnounced] = useState(false);
   const wasOffline = useRef(false);
 
   useEffect(() => {
     if (offline) {
       wasOffline.current = true;
       setRestored(false);
-      return;
+      setAnnounced(false);
+      const timer = setTimeout(() => setAnnounced(true), OFFLINE_FOR_MS);
+      return () => clearTimeout(timer);
     }
     if (!wasOffline.current) return;
     wasOffline.current = false;
@@ -64,26 +58,14 @@ export function NetworkBanner() {
     return () => clearTimeout(timer);
   }, [offline]);
 
-  useEffect(() => {
-    if (!busy || offline) {
-      setSlow(false);
-      return;
-    }
-    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [busy, offline]);
-
-  const state: BannerState = offline ? 'offline' : restored ? 'restored' : slow ? 'slow' : null;
+  const state: BannerState = offline
+    ? announced
+      ? null
+      : 'offline'
+    : restored
+      ? 'restored'
+      : null;
   if (!state) return null;
-
-  let icon: React.ReactNode;
-  if (state === 'slow') {
-    icon = <Spinner size="small" color="#B45309" />;
-  } else {
-    icon = (
-      <Icon as={state === 'offline' ? WifiOff : Wifi} size="sm" className={STYLE[state].text} />
-    );
-  }
 
   return (
     <View pointerEvents="none" style={[styles.wrap, { paddingTop: insets.top + 4 }]}>
@@ -99,21 +81,10 @@ export function NetworkBanner() {
             STYLE[state].box,
           )}
         >
-          {icon}
-          <VStack className="items-center">
-            <Text size="sm" className={cn('font-body-medium', STYLE[state].text)}>
-              {state === 'offline'
-                ? 'Sem ligação à internet'
-                : state === 'restored'
-                  ? 'Ligação restabelecida'
-                  : 'A ligação está lenta…'}
-            </Text>
-            {state === 'offline' ? (
-              <Text size="xs" className={STYLE.offline.text}>
-                A mostrar dados guardados
-              </Text>
-            ) : null}
-          </VStack>
+          <Icon as={state === 'offline' ? WifiOff : Wifi} size="sm" className={STYLE[state].text} />
+          <Text size="sm" className={cn('font-body-medium', STYLE[state].text)}>
+            {state === 'offline' ? t('Sem ligação à internet') : t('Ligação restabelecida')}
+          </Text>
         </HStack>
       </Animated.View>
     </View>

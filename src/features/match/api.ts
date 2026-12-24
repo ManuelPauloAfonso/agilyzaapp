@@ -2,7 +2,7 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   orderBy,
@@ -14,10 +14,10 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { z } from 'zod';
-
 import { type Room, roomSchema } from '@/features/rooms/schemas';
+import { t } from '@/i18n';
 import { db, functions } from '@/lib/firebase';
-
+import { isUnknownEmpty } from '@/lib/firestore-read';
 import {
   type Candidate,
   candidateSchema,
@@ -35,7 +35,7 @@ const TIMEOUT_MS = 20_000;
 const ROOMS_LIMIT = 200;
 
 /**
- * Chama uma função do match. As recusas esperadas já trazem a mensagem em pt-PT;
+ * Chama uma função do match. As recusas esperadas trazem a mensagem em português, traduzida aqui;
  * falhas de rede ou do servidor ficam com um texto genérico.
  */
 async function call(name: string, data: object): Promise<unknown> {
@@ -50,9 +50,8 @@ async function call(name: string, data: object): Promise<unknown> {
       'functions/resource-exhausted',
       'functions/unauthenticated',
     ];
-    throw new Error(
-      expected.includes(code) && message ? message : 'Ocorreu um erro. Tente de novo.',
-    );
+    if (!expected.includes(code) || !message) throw new Error(t('Ocorreu um erro. Tente de novo.'));
+    throw Object.assign(new Error(t(message)), { final: true });
   }
 }
 
@@ -85,7 +84,7 @@ const toMatches = (docs: { id: string; data: () => unknown }[]): Match[] =>
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 
 export async function fetchMatches(uid: string, side: MatchSide): Promise<Match[]> {
-  return toMatches((await getDocs(matchesQuery(uid, side))).docs);
+  return toMatches((await getDocsFromServer(matchesQuery(uid, side))).docs);
 }
 
 export function subscribeMatches(
@@ -94,12 +93,18 @@ export function subscribeMatches(
   onNext: (matches: Match[]) => void,
   onError: (error: Error) => void,
 ) {
-  return onSnapshot(matchesQuery(uid, side), (snap) => onNext(toMatches(snap.docs)), onError);
+  return onSnapshot(
+    matchesQuery(uid, side),
+    (snap) => {
+      if (!isUnknownEmpty(snap)) onNext(toMatches(snap.docs));
+    },
+    onError,
+  );
 }
 
 /** Quartos disponíveis para avaliar (a cidade é comparada sem acentos no `score`). */
 export async function fetchRoomsToMatch(): Promise<Room[]> {
-  const snap = await getDocs(
+  const snap = await getDocsFromServer(
     query(
       collection(db, 'rooms'),
       where('status', '==', 'available'),

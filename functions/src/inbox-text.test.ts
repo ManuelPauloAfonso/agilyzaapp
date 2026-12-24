@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { decisionFullBody, requestFullBody, visitChangedFullBody } from './inbox-text';
+import {
+  DATES_TAKEN_REASON,
+  decisionFullBody,
+  requestFullBody,
+  visitChangedFullBody,
+} from './inbox-text';
 import { buildMessage, inboxEntry } from './push-message';
 
 const moveInDate = new Date(Date.UTC(2027, 0, 15, 12));
@@ -71,4 +76,20 @@ test('a push é cortada mas a notificação guardada fica completa', () => {
   assert.equal(entry.body, fullBody);
   assert.equal(entry.type, 'booking_request');
   assert.equal(entry.read, false);
+});
+
+test('textos completos em inglês', () => {
+  const body = decisionFullBody(
+    {
+      accepted: false,
+      roomTitle: 'Arroios',
+      moveInDate: new Date('2027-02-01T12:00:00Z'),
+      declineReason: DATES_TAKEN_REASON,
+    },
+    'en',
+  );
+  assert.equal(
+    body,
+    "Your request for Arroios wasn't accepted.\n\nReason: These dates are already booked. You can send a request for another date.",
+  );
 });

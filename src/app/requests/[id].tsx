@@ -16,6 +16,7 @@ import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
 import { AppImage } from '@/components/feedback/AppImage';
+import { DetailLoading } from '@/components/feedback/LoadFailedNotice';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
@@ -34,14 +35,18 @@ import { useBooking, useMarkBookingSeen, useStudentProfile } from '@/features/bo
 import type { Booking } from '@/features/bookings/schemas';
 import { formatVisit } from '@/features/bookings/visit';
 import { ensureConversation } from '@/features/conversations/api';
+import { declineReasonText } from '@/features/conversations/system-messages';
 import { formatPrice } from '@/features/rooms/format';
 import { useMyProfile } from '@/features/users/hooks';
+import { locale, t } from '@/i18n';
+import { isFinalError } from '@/lib/errors';
 
 export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data: booking, isPending } = useBooking(id);
+  const bookingQuery = useBooking(id);
+  const { data: booking, error: bookingError } = bookingQuery;
   const { mutate: markSeen } = useMarkBookingSeen();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
@@ -76,22 +81,22 @@ export default function RequestDetailScreen() {
       router.push(`/conversations/${conversationId}`);
     } catch (error) {
       void dialog.fromError(error, {
-        title: 'Não foi possível abrir a conversa',
+        title: t('Não foi possível abrir a conversa'),
         onRetry: () => void handleMessage(),
       });
     }
   };
 
-  if (isPending) {
+  if (booking === undefined && !isFinalError(bookingError)) {
     return (
-      <Box className="bg-background-0 flex-1">
+      <DetailLoading queries={[bookingQuery]}>
         <VStack className="gap-6 px-6" style={{ paddingTop: insets.top + 64 }}>
           <Skeleton className="h-48 w-full rounded-2xl" />
           <Skeleton className="h-24 w-full rounded-2xl" />
           <Skeleton className="h-32 w-full rounded-2xl" />
           <Skeleton className="h-20 w-full rounded-2xl" />
         </VStack>
-      </Box>
+      </DetailLoading>
     );
   }
 
@@ -99,14 +104,14 @@ export default function RequestDetailScreen() {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
         <Text bold size="lg" className="text-typography-900">
-          Proposta não encontrada
+          {t('Proposta não encontrada')}
         </Text>
         <Pressable
           onPress={() => router.back()}
           className="bg-primary-500 mt-2 rounded-2xl px-6 py-3"
         >
           <Text bold className="text-typography-0">
-            Voltar
+            {t('Voltar')}
           </Text>
         </Pressable>
       </Box>
@@ -124,7 +129,7 @@ export default function RequestDetailScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">Proposta de reserva</Text>
+        <Text className="text-typography-600 font-body-medium">{t('Proposta de reserva')}</Text>
       </HStack>
 
       <ScrollView
@@ -157,7 +162,7 @@ export default function RequestDetailScreen() {
           {/* Estudante */}
           <SectionCard>
             <Text size="sm" className="text-typography-400">
-              Estudante
+              {t('Estudante')}
             </Text>
             <HStack className="items-center gap-3">
               {booking.student.photoURL ? (
@@ -184,23 +189,23 @@ export default function RequestDetailScreen() {
           {/* Estadia */}
           <SectionCard>
             <Text size="sm" className="text-typography-400">
-              Estadia pretendida
+              {t('Estadia pretendida')}
             </Text>
             <InfoRow
               icon={CalendarClock}
-              label="Data de entrada"
-              value={booking.moveInDate.toLocaleDateString('pt-PT')}
+              label={t('Data de entrada')}
+              value={booking.moveInDate.toLocaleDateString(locale())}
             />
             <InfoRow
               icon={Clock}
-              label="Duração"
-              value={`${booking.durationMonths} ${booking.durationMonths === 1 ? 'mês' : 'meses'}`}
+              label={t('Duração')}
+              value={`${booking.durationMonths} ${booking.durationMonths === 1 ? t('mês') : t('meses')}`}
             />
-            <InfoRow icon={Phone} label="Telemóvel" value={booking.phone} />
+            <InfoRow icon={Phone} label={t('Telemóvel')} value={booking.phone} />
             <InfoRow
               icon={CalendarClock}
-              label="Proposta enviada a"
-              value={booking.createdAt.toLocaleDateString('pt-PT')}
+              label={t('Proposta enviada a')}
+              value={booking.createdAt.toLocaleDateString(locale())}
             />
           </SectionCard>
 
@@ -208,7 +213,7 @@ export default function RequestDetailScreen() {
           {booking.message ? (
             <SectionCard>
               <Text size="sm" className="text-typography-400">
-                Mensagem para o senhorio
+                {t('Mensagem para o senhorio')}
               </Text>
               <Text className="text-typography-700">{booking.message}</Text>
             </SectionCard>
@@ -218,21 +223,27 @@ export default function RequestDetailScreen() {
           {booking.status !== 'pending' ? (
             <SectionCard>
               <Text size="sm" className="text-typography-400">
-                Decisão
+                {t('Decisão')}
               </Text>
               <Text className="text-typography-700">
                 {{
-                  accepted: 'Proposta aceite',
-                  declined: 'Proposta recusada',
-                  cancelled: 'Proposta cancelada pelo estudante',
+                  accepted: t('Proposta aceite'),
+                  declined: t('Proposta recusada'),
+                  cancelled: t('Proposta cancelada pelo estudante'),
                 }[booking.status] ?? ''}{' '}
-                a {booking.updatedAt.toLocaleDateString('pt-PT')}
+                {t('a {{date}}', { date: booking.updatedAt.toLocaleDateString(locale()) })}
               </Text>
               {booking.status === 'accepted' && booking.visitAt ? (
-                <InfoRow icon={CalendarCheck} label="Visita" value={formatVisit(booking.visitAt)} />
+                <InfoRow
+                  icon={CalendarCheck}
+                  label={t('Visita')}
+                  value={formatVisit(booking.visitAt)}
+                />
               ) : null}
               {booking.declineReason ? (
-                <Text className="text-typography-500">{booking.declineReason}</Text>
+                <Text className="text-typography-500">
+                  {declineReasonText(booking.declineReason)}
+                </Text>
               ) : null}
             </SectionCard>
           ) : null}
@@ -258,14 +269,14 @@ export default function RequestDetailScreen() {
           >
             <HStack className="items-center gap-2">
               <Icon as={MessageCircle} size="sm" className="text-typography-500" />
-              <ButtonText>Conversar</ButtonText>
+              <ButtonText>{t('Conversar')}</ButtonText>
             </HStack>
           </Button>
           {pending && booking.landlordId === user?.uid ? (
             <Button onPress={() => setVisitTarget(booking)} className="h-14 flex-1 rounded-2xl">
               <HStack className="items-center gap-2">
                 <Icon as={CalendarCheck} size="sm" className="text-typography-0" />
-                <ButtonText>Aceitar</ButtonText>
+                <ButtonText>{t('Aceitar')}</ButtonText>
               </HStack>
             </Button>
           ) : null}

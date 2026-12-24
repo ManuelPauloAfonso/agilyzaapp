@@ -4,7 +4,6 @@ import { Mail, MailCheck, MailWarning } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { Box } from '@/components/ui/box';
@@ -23,6 +22,7 @@ import {
 } from '@/features/auth/email-verification';
 import { useAuthUser, useSignOut } from '@/features/auth/hooks';
 import { useAuthStore } from '@/features/auth/store';
+import { t } from '@/i18n';
 
 /**
  * Obrigatório para quem cria conta com palavra-passe: sem confirmar o email não
@@ -60,15 +60,15 @@ export default function VerifyEmailScreen() {
         if (confirmed) return;
         void dialog.warning({
           icon: MailWarning,
-          title: 'Email ainda não confirmado',
-          message: 'Abra o link que lhe enviámos e volte aqui. Veja também na pasta de spam.',
+          title: t('Email ainda não confirmado'),
+          message: t('Abra o link que lhe enviámos e volte aqui. Veja também na pasta de spam.'),
           detail: user?.email ? { icon: Mail, text: user.email } : undefined,
-          primaryLabel: 'Entendi',
+          primaryLabel: t('Entendi'),
         });
       },
       onError: (error) =>
         void showAuthError(error, {
-          title: 'Não foi possível verificar o email',
+          title: t('Não foi possível verificar o email'),
           hideReset: true,
         }),
     });
@@ -76,16 +76,16 @@ export default function VerifyEmailScreen() {
   const onGoogle = () =>
     google.mutate(undefined, {
       onError: (error) =>
-        void showAuthError(error, { title: 'Não foi possível confirmar', hideReset: true }),
+        void showAuthError(error, { title: t('Não foi possível confirmar'), hideReset: true }),
     });
 
   const onResend = () =>
     resend.mutate(undefined, {
       onSuccess: (sent) => {
-        if (sent) toast.success('Email enviado');
+        if (sent) toast.success(t('Email enviado'));
       },
       onError: (error) =>
-        void showAuthError(error, { title: 'Não foi possível enviar o email', hideReset: true }),
+        void showAuthError(error, { title: t('Não foi possível enviar o email'), hideReset: true }),
     });
 
   return (
@@ -101,10 +101,10 @@ export default function VerifyEmailScreen() {
 
         <VStack className="gap-2">
           <Text size="2xl" bold className="text-typography-900">
-            Confirme o seu email
+            {t('Confirme o seu email')}
           </Text>
           <Text className="text-typography-500">
-            Para usar a sua conta, abra o link que enviámos para:
+            {t('Para usar a sua conta, abra o link que enviámos para:')}
           </Text>
         </VStack>
 
@@ -116,14 +116,15 @@ export default function VerifyEmailScreen() {
         </HStack>
 
         <Text size="sm" className="text-typography-400">
-          Chega em poucos minutos. Se não o vir, procure &quot;Agilyza&quot; no spam e marque como
-          &quot;Não é spam&quot;.
+          {t(
+            'Chega em poucos minutos. Se não o vir, procure "Agilyza" no spam e marque como "Não é spam".',
+          )}
         </Text>
 
         <VStack className="gap-3">
           <Button onPress={onCheck} disabled={busy} className="h-14 rounded-2xl">
             {check.isPending && <ButtonSpinner color="white" />}
-            <ButtonText>Já confirmei</ButtonText>
+            <ButtonText>{t('Já confirmei')}</ButtonText>
           </Button>
 
           {Platform.OS !== 'web' && isGmail(user?.email) && (
@@ -135,7 +136,7 @@ export default function VerifyEmailScreen() {
               className="h-14 rounded-2xl"
             >
               {google.isPending && <ButtonSpinner />}
-              <ButtonText>Confirmar com Google</ButtonText>
+              <ButtonText>{t('Confirmar com Google')}</ButtonText>
             </Button>
           )}
 
@@ -147,7 +148,9 @@ export default function VerifyEmailScreen() {
             className="h-14 rounded-2xl disabled:opacity-40"
           >
             {resend.isPending && <ButtonSpinner />}
-            <ButtonText>{wait > 0 ? `Reenviar email (${wait} s)` : 'Reenviar email'}</ButtonText>
+            <ButtonText>
+              {wait > 0 ? t('Reenviar email ({{wait}} s)', { wait }) : t('Reenviar email')}
+            </ButtonText>
           </Button>
         </VStack>
 
@@ -157,7 +160,7 @@ export default function VerifyEmailScreen() {
           accessibilityRole="button"
           className="items-center py-2"
         >
-          <Text className="text-typography-500">Usar outro email ou sair</Text>
+          <Text className="text-typography-500">{t('Usar outro email ou sair')}</Text>
         </Pressable>
       </VStack>
     </ScrollView>

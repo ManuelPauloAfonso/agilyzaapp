@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { GUEST_SUMMARY, sameSummary, widgetSummary } from './summary';
+import { sameSummary, widgetSummary } from './summary';
+
+const GUEST_SUMMARY = { role: 'guest', lang: 'pt', pending: 0, unread: 0 } as const;
 
 const bookings = [
   { status: 'pending' },
@@ -28,17 +30,22 @@ test('senhorio: pedidos pendentes; estudante: pendentes ou aceites', () => {
   };
   assert.deepEqual(widgetSummary({ ...base, accountType: 'landlord' }), {
     role: 'landlord',
+    lang: 'pt',
     pending: 2,
     unread: 2,
   });
   assert.deepEqual(widgetSummary({ ...base, accountType: 'student' }), {
     role: 'student',
+    lang: 'pt',
     pending: 3,
     unread: 2,
   });
 });
 
 test('compara resumos', () => {
-  assert.ok(sameSummary(GUEST_SUMMARY, { role: 'guest', pending: 0, unread: 0 }));
-  assert.equal(sameSummary(GUEST_SUMMARY, { role: 'guest', pending: 1, unread: 0 }), false);
+  assert.ok(sameSummary(GUEST_SUMMARY, { role: 'guest', lang: 'pt', pending: 0, unread: 0 }));
+  assert.equal(
+    sameSummary(GUEST_SUMMARY, { role: 'guest', lang: 'pt', pending: 1, unread: 0 }),
+    false,
+  );
 });

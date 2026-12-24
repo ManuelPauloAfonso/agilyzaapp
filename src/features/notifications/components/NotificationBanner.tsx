@@ -5,13 +5,13 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 import { SHADOW } from '@/lib/shadows';
 
 import { useNotificationBannerStore } from '../banner-store';
@@ -41,8 +41,8 @@ export function NotificationBanner() {
   const current = useNotificationBannerStore((s) => s.current);
   const hide = useNotificationBannerStore((s) => s.hide);
 
-  // Já está a ver essa conversa ou esse pedido: não há nada para avisar.
-  const alreadyOpen = !!current?.url && current.url === pathname;
+  // Já está a ver essa conversa, esse pedido ou a lista de notificações: não há nada para avisar.
+  const alreadyOpen = !!current?.url && current.url.split('?')[0] === pathname;
 
   useEffect(() => {
     if (!current) return;
@@ -95,7 +95,7 @@ export function NotificationBanner() {
           <Pressable
             onPress={hide}
             accessibilityRole="button"
-            accessibilityLabel="Fechar"
+            accessibilityLabel={t('Fechar')}
             className="-m-2 p-2"
           >
             <Icon as={X} size="sm" className="text-typography-400" />

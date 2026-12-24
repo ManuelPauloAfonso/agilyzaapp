@@ -1,6 +1,5 @@
 import { MapPin } from 'lucide-react-native';
 import { Controller, type UseFormReturn } from 'react-hook-form';
-
 import {
   FormControl,
   FormControlError,
@@ -15,6 +14,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 
 import { cityCenter } from '../cities';
 import type { PublishFormValues } from '../schemas';
@@ -40,8 +40,8 @@ export function LocationStep({
   return (
     <VStack className="gap-6">
       <StepHeading
-        title="Localização"
-        subtitle="Indique a cidade e a zona. A morada exata nunca é mostrada."
+        title={t('Localização')}
+        subtitle={t('Indique a cidade e a zona. A morada exata nunca é mostrada.')}
       />
 
       <Controller
@@ -51,7 +51,7 @@ export function LocationStep({
           <FormControl isInvalid={!!errors.city}>
             <FormControlLabel>
               <FormControlLabelText className="text-typography-400 font-body text-sm">
-                Cidade
+                {t('Cidade')}
               </FormControlLabelText>
             </FormControlLabel>
             <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
@@ -62,7 +62,7 @@ export function LocationStep({
                   if (!gpsSet) setValue('approxLocation', cityCenter(text));
                 }}
                 onBlur={onBlur}
-                placeholder="ex: Lisboa"
+                placeholder={t('ex: Lisboa')}
                 autoCapitalize="words"
                 returnKeyType="next"
                 className="placeholder:text-typography-400"
@@ -82,7 +82,7 @@ export function LocationStep({
           <FormControl isInvalid={!!errors.area}>
             <FormControlLabel>
               <FormControlLabelText className="text-typography-400 font-body text-sm">
-                Zona / freguesia
+                {t('Zona / freguesia')}
               </FormControlLabelText>
             </FormControlLabel>
             <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
@@ -90,7 +90,7 @@ export function LocationStep({
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                placeholder="ex: Areeiro"
+                placeholder={t('ex: Areeiro')}
                 autoCapitalize="words"
                 returnKeyType="done"
                 className="placeholder:text-typography-400"
@@ -114,7 +114,7 @@ export function LocationStep({
           <Icon as={MapPin} size="md" className="text-primary-600" />
         )}
         <Text className="text-typography-700 font-body-medium">
-          {locating ? 'A obter localização…' : 'Usar a minha localização'}
+          {locating ? t('A obter localização…') : t('Usar a minha localização')}
         </Text>
       </Pressable>
 
@@ -122,8 +122,8 @@ export function LocationStep({
         <Icon as={MapPin} size="sm" className="text-typography-400 mt-0.5" />
         <Text size="sm" className="text-typography-500 flex-1">
           {gpsSet
-            ? 'Localização adicionada com precisão de ~100 m. A morada exata nunca é mostrada.'
-            : 'Sem localização do dispositivo, o anúncio fica marcado no centro da cidade.'}
+            ? t('Localização adicionada com precisão de ~100 m. A morada exata nunca é mostrada.')
+            : t('Sem localização do dispositivo, o anúncio fica marcado no centro da cidade.')}
         </Text>
       </HStack>
     </VStack>

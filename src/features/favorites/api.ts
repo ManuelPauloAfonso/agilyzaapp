@@ -3,13 +3,14 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getDocs,
+  getDocsFromServer,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
 import { roomSchema } from '@/features/rooms/schemas';
+import { isOfflineError } from '@/lib/errors';
 import { db } from '@/lib/firebase';
 import { favoriteSchema, type SavedRoom } from './schemas';
 
@@ -17,7 +18,7 @@ const favoritesRef = (uid: string) => collection(db, 'users', uid, 'favorites');
 
 /** Ids guardados (o id do documento é o `roomId`). */
 export async function fetchFavoriteIds(uid: string): Promise<Set<string>> {
-  const snap = await getDocs(favoritesRef(uid));
+  const snap = await getDocsFromServer(favoritesRef(uid));
   return new Set(snap.docs.map((d) => d.id));
 }
 
@@ -34,12 +35,16 @@ const toFavorite = (id: string, data: unknown): { roomId: string; createdAt: Dat
  * `room: null`, para que o ecrã mostre "Indisponível" e permita remover.
  */
 export async function fetchFavoriteRooms(uid: string): Promise<SavedRoom[]> {
-  const snap = await getDocs(query(favoritesRef(uid), orderBy('createdAt', 'desc')));
+  const snap = await getDocsFromServer(query(favoritesRef(uid), orderBy('createdAt', 'desc')));
   const favorites = snap.docs.map((d) => toFavorite(d.id, d.data()));
 
   const results = await Promise.allSettled(
     favorites.map((f) => getDoc(doc(db, 'rooms', f.roomId))),
   );
+
+  // Sem rede não se sabe se o quarto existe: falha tudo em vez de "Indisponível".
+  const offline = results.find((r) => r.status === 'rejected' && isOfflineError(r.reason));
+  if (offline?.status === 'rejected') throw offline.reason;
 
   return favorites.map((f, i) => {
     const res = results[i];

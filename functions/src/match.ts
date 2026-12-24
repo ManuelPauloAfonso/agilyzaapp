@@ -238,23 +238,23 @@ async function register(
     const to = side === 'student' ? landlordId : student.id;
     const from = firstName((side === 'student' ? student : landlord).get('name'));
     if (result.status === 'matched') {
-      await sendPush(to, 'bookings', {
-        ...matchPush(from, roomInfo.title),
+      await sendPush(to, 'bookings', (lang) => ({
+        ...matchPush(from, roomInfo.title, lang),
         path: `/chat/${id}`,
         data: { type: 'match', conversationId: id },
-      });
+      }));
     } else if (side === 'student') {
-      await sendPush(to, 'bookings', {
-        ...interestPush(from, roomInfo.title),
+      await sendPush(to, 'bookings', (lang) => ({
+        ...interestPush(from, roomInfo.title, lang),
         path: `/match/${room.id}`,
         data: { type: 'match_interest', roomId: room.id },
-      });
+      }));
     } else {
-      await sendPush(to, 'bookings', {
-        ...invitePush(from, roomInfo.title),
+      await sendPush(to, 'bookings', (lang) => ({
+        ...invitePush(from, roomInfo.title, lang),
         path: `/quarto/${room.id}`,
         data: { type: 'match_invite', roomId: room.id },
-      });
+      }));
     }
   }
   return { status: result.status, conversationId: id };

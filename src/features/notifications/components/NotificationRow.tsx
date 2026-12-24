@@ -8,15 +8,16 @@ import {
   Heart,
   HeartHandshake,
   type LucideIcon,
+  Megaphone,
   MessageCircle,
 } from 'lucide-react-native';
-
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 import { formatTimestamp } from '@/lib/format-time';
 
 import { type InboxNotification, inboxAction } from '../inbox';
@@ -29,6 +30,7 @@ const ICONS: Record<string, LucideIcon> = {
   match: HeartHandshake,
   match_interest: Heart,
   match_invite: Heart,
+  announcement: Megaphone,
 };
 
 /**
@@ -54,7 +56,7 @@ export function NotificationRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ expanded }}
-      accessibilityHint={expanded ? undefined : 'Mostra o texto completo'}
+      accessibilityHint={expanded ? undefined : t('Mostra o texto completo')}
       className={cn('flex-row items-start gap-3 px-6 py-4', unread && 'bg-primary-50')}
     >
       <Box className="bg-primary-100 h-10 w-10 items-center justify-center rounded-full">

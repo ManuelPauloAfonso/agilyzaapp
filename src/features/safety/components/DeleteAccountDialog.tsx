@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { CircleAlert, LockKeyhole, ShieldCheck, Trash2, UserRoundX } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-
 import { AppDialog, DialogButton, dialog } from '@/components/dialog';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -17,17 +16,18 @@ import {
   useReauthenticateGoogle,
   useReauthenticatePassword,
 } from '@/features/safety/hooks';
+import { t } from '@/i18n';
 import { isOfflineError, OFFLINE_DIALOG_MESSAGE } from '@/lib/errors';
 import { afterModalClose } from '@/lib/modal';
 
-const CONFIRM_TEXT = 'APAGAR';
+const CONFIRM_TEXT = t('APAGAR');
 
 /** Texto do erro de reautenticação; `null` se o utilizador só cancelou. */
 function reauthErrorText(error: unknown): string | null {
   if (isOfflineError(error)) return OFFLINE_DIALOG_MESSAGE;
   const code = (error as { code?: string } | null)?.code;
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
-    return 'Palavra-passe incorreta. Tente de novo.';
+    return t('Palavra-passe incorreta. Tente de novo.');
   }
   const message = authErrorMessage(error);
   return message.endsWith('cancelado') ? null : message;
@@ -85,7 +85,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
     }
     void dialog.error({
       icon: UserRoundX,
-      title: 'Não foi possível apagar a conta',
+      title: t('Não foi possível apagar a conta'),
       message: authErrorMessage(error),
     });
   };
@@ -100,16 +100,16 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
     // Espera o fecho deste Modal antes de abrir o diálogo de carregamento (iOS).
     afterModalClose(async () => {
       const loading = dialog.loading({
-        title: 'A apagar conta…',
-        message: 'Isto pode demorar alguns segundos. Não feche a app.',
+        title: t('A apagar conta…'),
+        message: t('Isto pode demorar alguns segundos. Não feche a app.'),
       });
       try {
         await deleteAccount.mutateAsync();
         loading.close();
         router.replace('/');
         void dialog.success({
-          title: 'Conta apagada',
-          message: 'Os seus dados foram apagados. Obrigado por ter usado a Agyliza.',
+          title: t('Conta apagada'),
+          message: t('Os seus dados foram apagados. Obrigado por ter usado a Agyliza.'),
         });
       } catch (error) {
         loading.close();
@@ -149,21 +149,23 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
         onRequestClose={close}
         tone="danger"
         icon={Trash2}
-        title="Apagar conta"
-        message="Esta ação é permanente. Vai apagar os seus favoritos, bloqueios, quartos e dados de conta, sem possibilidade de recuperação."
+        title={t('Apagar conta')}
+        message={t(
+          'Esta ação é permanente. Vai apagar os seus favoritos, bloqueios, quartos e dados de conta, sem possibilidade de recuperação.',
+        )}
         primary={{
-          label: 'Continuar',
+          label: t('Continuar'),
           action: 'negative',
           onPress: () => setStep('reauth'),
           disabled: confirmText.trim() !== CONFIRM_TEXT,
         }}
-        secondary={{ label: 'Cancelar', onPress: close }}
+        secondary={{ label: t('Cancelar'), onPress: close }}
       >
         <Input size="md" className="border-outline-100 bg-background-0 h-12 rounded-lg">
           <InputField
             value={confirmText}
             onChangeText={setConfirmText}
-            placeholder={`Escreva "${CONFIRM_TEXT}" para confirmar`}
+            placeholder={t('Escreva "{{CONFIRM_TEXT}}" para confirmar', { CONFIRM_TEXT })}
             autoCapitalize="characters"
             autoCorrect={false}
             className="placeholder:text-typography-400"
@@ -179,12 +181,12 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
       onRequestClose={close}
       tone="warning"
       icon={hasPassword ? LockKeyhole : ShieldCheck}
-      title="Confirme a sua identidade"
-      message="Por segurança, precisamos de saber que é mesmo você antes de apagar a conta."
+      title={t('Confirme a sua identidade')}
+      message={t('Por segurança, precisamos de saber que é mesmo você antes de apagar a conta.')}
       primary={
         hasPassword
           ? {
-              label: 'Confirmar e apagar conta',
+              label: t('Confirmar e apagar conta'),
               action: 'negative',
               onPress: handleReauthPassword,
               disabled: !password || busy,
@@ -197,7 +199,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
           <>
             {hasGoogle ? (
               <DialogButton
-                label="Confirmar com Google"
+                label={t('Confirmar com Google')}
                 onPress={handleReauthGoogle}
                 action="secondary"
                 variant="outline"
@@ -207,7 +209,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
             ) : null}
             {hasApple ? (
               <DialogButton
-                label="Confirmar com Apple"
+                label={t('Confirmar com Apple')}
                 onPress={handleReauthApple}
                 action="secondary"
                 variant="outline"
@@ -219,7 +221,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
         ) : undefined
       }
       secondary={{
-        label: 'Voltar',
+        label: t('Voltar'),
         onPress: () => {
           setReauthError(null);
           setStep('confirm');
@@ -229,7 +231,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
     >
       {hasPassword ? (
         <VStack className="gap-2">
-          <Text className="text-typography-400 font-body text-sm">Palavra-passe</Text>
+          <Text className="text-typography-400 font-body text-sm">{t('Palavra-passe')}</Text>
           <PasswordInput
             value={password}
             onChangeText={(value) => {
@@ -260,8 +262,9 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
 
       {!hasPassword && !hasGoogle && !hasApple ? (
         <Text className="text-typography-500 text-center">
-          Não foi possível identificar o método de início de sessão. Termine a sessão e entre
-          novamente para apagar a conta.
+          {t(
+            'Não foi possível identificar o método de início de sessão. Termine a sessão e entre novamente para apagar a conta.',
+          )}
         </Text>
       ) : null}
     </AppDialog>

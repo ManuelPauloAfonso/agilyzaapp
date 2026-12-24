@@ -3,7 +3,6 @@ import { CalendarDays, Check, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
 import { Checkbox, CheckboxIcon, CheckboxIndicator, CheckboxLabel } from '@/components/ui/checkbox';
@@ -23,6 +22,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { DateField } from '@/features/bookings/components/DateField';
 import type { Room, RoomType } from '@/features/rooms/schemas';
+import { t } from '@/i18n';
 
 import { QUICK_CITIES } from '../params';
 import { filterRooms, type SearchFilters, type SortKey, searchFiltersSchema } from '../schemas';
@@ -45,16 +45,16 @@ type DraftErrors = {
 };
 
 const ROOM_TYPE_OPTIONS: { key: RoomType; label: string }[] = [
-  { key: 'single', label: 'Individual' },
-  { key: 'double', label: 'Duplo' },
-  { key: 'studio', label: 'Estúdio' },
+  { key: 'single', label: t('Individual') },
+  { key: 'double', label: t('Duplo') },
+  { key: 'studio', label: t('Estúdio') },
   { key: 't1', label: 'T1' },
 ];
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
-  { key: 'recent', label: 'Mais recentes' },
-  { key: 'price_asc', label: 'Preço ↑' },
-  { key: 'price_desc', label: 'Preço ↓' },
+  { key: 'recent', label: t('Mais recentes') },
+  { key: 'price_asc', label: t('Preço ↑') },
+  { key: 'price_desc', label: t('Preço ↓') },
 ];
 
 function toDraft(filters: SearchFilters): Draft {
@@ -171,9 +171,9 @@ export function SearchFiltersSheet({
   const cityChanged = (draft.city ?? undefined) !== filters.city;
   const countText =
     previewRooms.length === 1 && !hasNextPage
-      ? '1 quarto'
-      : `${previewRooms.length}${hasNextPage ? '+' : ''} quartos`;
-  const applyLabel = cityChanged ? 'Ver quartos' : `Ver ${countText}`;
+      ? t('1 quarto')
+      : t('{{count}} quartos', { count: `${previewRooms.length}${hasNextPage ? '+' : ''}` });
+  const applyLabel = cityChanged ? t('Ver quartos') : t('Ver {{countText}}', { countText });
 
   const apply = () => {
     if (!parsedDraft.filters) return;
@@ -196,14 +196,18 @@ export function SearchFiltersSheet({
           className="border-outline-100 items-center justify-between border-b px-4 pb-3"
           style={{ paddingTop: insets.top + 8 }}
         >
-          <Pressable onPress={onClose} className="-ml-2 p-2" accessibilityLabel="Fechar filtros">
+          <Pressable
+            onPress={onClose}
+            className="-ml-2 p-2"
+            accessibilityLabel={t('Fechar filtros')}
+          >
             <Icon as={X} size="md" className="text-typography-700" />
           </Pressable>
           <Text bold size="lg" className="text-typography-900">
-            Filtros
+            {t('Filtros')}
           </Text>
           <Pressable onPress={() => setDraft(toDraft({}))} className="-mr-2 p-2">
-            <Text className="text-primary-600 font-body-medium">Limpar</Text>
+            <Text className="text-primary-600 font-body-medium">{t('Limpar')}</Text>
           </Pressable>
         </HStack>
 
@@ -220,11 +224,11 @@ export function SearchFiltersSheet({
             <VStack className="gap-6">
               <VStack className="gap-2">
                 <Text size="sm" className="text-typography-400">
-                  Cidade
+                  {t('Cidade')}
                 </Text>
                 <HStack className="flex-wrap gap-2">
                   <FilterChip
-                    label="Todas"
+                    label={t('Todas')}
                     active={!draft.city}
                     onPress={() => patchDraft({ city: undefined })}
                   />
@@ -241,20 +245,20 @@ export function SearchFiltersSheet({
 
               <VStack className="gap-2">
                 <Text size="sm" className="text-typography-400">
-                  Preço (€/mês)
+                  {t('Preço (€/mês)')}
                 </Text>
                 <HStack className="gap-3">
                   <FormControl isInvalid={!!parsedDraft.errors.minPrice} className="flex-1">
                     <FormControlLabel>
                       <FormControlLabelText className="text-typography-400 font-body text-sm">
-                        Mínimo
+                        {t('Mínimo')}
                       </FormControlLabelText>
                     </FormControlLabel>
                     <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
                       <InputField
                         value={draft.minPrice}
                         onChangeText={(value) => patchDraft({ minPrice: value.replace(/\D/g, '') })}
-                        placeholder="ex: 250"
+                        placeholder={t('ex: 250')}
                         keyboardType="number-pad"
                         maxLength={5}
                         className="placeholder:text-typography-400"
@@ -268,14 +272,14 @@ export function SearchFiltersSheet({
                   <FormControl isInvalid={!!parsedDraft.errors.maxPrice} className="flex-1">
                     <FormControlLabel>
                       <FormControlLabelText className="text-typography-400 font-body text-sm">
-                        Máximo
+                        {t('Máximo')}
                       </FormControlLabelText>
                     </FormControlLabel>
                     <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
                       <InputField
                         value={draft.maxPrice}
                         onChangeText={(value) => patchDraft({ maxPrice: value.replace(/\D/g, '') })}
-                        placeholder="ex: 600"
+                        placeholder={t('ex: 600')}
                         keyboardType="number-pad"
                         maxLength={5}
                         className="placeholder:text-typography-400"
@@ -290,11 +294,11 @@ export function SearchFiltersSheet({
 
               <VStack className="gap-2">
                 <Text size="sm" className="text-typography-400">
-                  Tipo de quarto
+                  {t('Tipo de quarto')}
                 </Text>
                 <HStack className="flex-wrap gap-2">
                   <FilterChip
-                    label="Todos"
+                    label={t('Todos')}
                     active={!draft.roomType}
                     onPress={() => patchDraft({ roomType: undefined })}
                   />
@@ -311,7 +315,7 @@ export function SearchFiltersSheet({
 
               <VStack className="gap-3">
                 <Text size="sm" className="text-typography-400">
-                  Comodidades
+                  {t('Comodidades')}
                 </Text>
                 <Checkbox
                   value="furnished"
@@ -321,7 +325,7 @@ export function SearchFiltersSheet({
                   <CheckboxIndicator>
                     <CheckboxIcon as={Check} />
                   </CheckboxIndicator>
-                  <CheckboxLabel className="text-typography-600">Mobilado</CheckboxLabel>
+                  <CheckboxLabel className="text-typography-600">{t('Mobilado')}</CheckboxLabel>
                 </Checkbox>
                 <Checkbox
                   value="private-bathroom"
@@ -331,7 +335,7 @@ export function SearchFiltersSheet({
                   <CheckboxIndicator>
                     <CheckboxIcon as={Check} />
                   </CheckboxIndicator>
-                  <CheckboxLabel className="text-typography-600">WC privativo</CheckboxLabel>
+                  <CheckboxLabel className="text-typography-600">{t('WC privativo')}</CheckboxLabel>
                 </Checkbox>
                 <Checkbox
                   value="bills-included"
@@ -341,13 +345,15 @@ export function SearchFiltersSheet({
                   <CheckboxIndicator>
                     <CheckboxIcon as={Check} />
                   </CheckboxIndicator>
-                  <CheckboxLabel className="text-typography-600">Despesas incluídas</CheckboxLabel>
+                  <CheckboxLabel className="text-typography-600">
+                    {t('Despesas incluídas')}
+                  </CheckboxLabel>
                 </Checkbox>
               </VStack>
 
               <VStack className="gap-2">
                 <Text size="sm" className="text-typography-400">
-                  Disponível a partir de
+                  {t('Disponível a partir de')}
                 </Text>
                 {draft.availableFrom ? (
                   <HStack className="items-center gap-2">
@@ -367,14 +373,14 @@ export function SearchFiltersSheet({
                     className="border-outline-100 bg-background-0 h-14 flex-row items-center gap-2 rounded-lg border px-4"
                   >
                     <Icon as={CalendarDays} size="sm" className="text-typography-400" />
-                    <Text className="text-typography-400">Qualquer data</Text>
+                    <Text className="text-typography-400">{t('Qualquer data')}</Text>
                   </Pressable>
                 )}
               </VStack>
 
               <VStack className="gap-2">
                 <Text size="sm" className="text-typography-400">
-                  Ordenar por
+                  {t('Ordenar por')}
                 </Text>
                 <HStack className="flex-wrap gap-2">
                   {SORT_OPTIONS.map((option) => (

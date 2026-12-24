@@ -1,5 +1,4 @@
 import { CalendarCheck, CalendarX, CircleCheck, RotateCcw } from 'lucide-react-native';
-
 import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { Box } from '@/components/ui/box';
@@ -9,12 +8,13 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useMyRooms, useUpdateRoomStatus } from '@/features/rooms/hooks';
+import { locale, t } from '@/i18n';
 
 import { useSetBookingReserved } from '../hooks';
 import type { Booking } from '../schemas';
 import { formatVisit } from '../visit';
 
-const DATE_FORMAT = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short' });
+const DATE_FORMAT = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' });
 
 /**
  * Proposta aceite, do lado do senhorio: a visita (que se pode mudar) e, depois
@@ -39,19 +39,19 @@ export function AcceptedBookingActions({
   const releaseDates = async () => {
     const r = await dialog.confirm({
       icon: CalendarX,
-      title: 'Libertar estas datas?',
-      message: 'Outros estudantes voltam a poder enviar propostas para estas datas.',
-      confirmLabel: 'Libertar datas',
+      title: t('Libertar estas datas?'),
+      message: t('Outros estudantes voltam a poder enviar propostas para estas datas.'),
+      confirmLabel: t('Libertar datas'),
       destructive: true,
     });
     if (!r.ok) return;
     setReserved.mutate(
       { bookingId: booking.id, reserved: false },
       {
-        onSuccess: () => toast.success('Datas libertadas'),
+        onSuccess: () => toast.success(t('Datas libertadas')),
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível libertar as datas',
+            title: t('Não foi possível libertar as datas'),
             onRetry: () => void releaseDates(),
           }),
       },
@@ -62,21 +62,21 @@ export function AcceptedBookingActions({
     const next = rented ? 'available' : 'rented';
     const r = await dialog.confirm({
       icon: rented ? RotateCcw : CircleCheck,
-      title: rented ? 'Marcar como disponível?' : 'Marcar como arrendado?',
+      title: rented ? t('Marcar como disponível?') : t('Marcar como arrendado?'),
       message: rented
-        ? 'O quarto volta a aparecer na pesquisa e a receber propostas.'
-        : 'O quarto deixa de aparecer na pesquisa e de receber propostas novas.',
-      confirmLabel: rented ? 'Marcar como disponível' : 'Marcar como arrendado',
+        ? t('O quarto volta a aparecer na pesquisa e a receber propostas.')
+        : t('O quarto deixa de aparecer na pesquisa e de receber propostas novas.'),
+      confirmLabel: rented ? t('Marcar como disponível') : t('Marcar como arrendado'),
     });
     if (!r.ok) return;
     updateRoomStatus.mutate(
       { roomId: booking.roomId, status: next },
       {
         onSuccess: () =>
-          toast.success(rented ? 'Quarto disponível' : 'Quarto marcado como arrendado'),
+          toast.success(rented ? t('Quarto disponível') : t('Quarto marcado como arrendado')),
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível atualizar o quarto',
+            title: t('Não foi possível atualizar o quarto'),
             onRetry: () => void toggleRented(),
           }),
       },
@@ -89,20 +89,24 @@ export function AcceptedBookingActions({
         <HStack className="flex-1 items-center gap-2">
           <Icon as={CalendarCheck} size="sm" className="text-typography-500" />
           <Text size="sm" className="text-typography-700 font-body-medium">
-            {`Entrada a ${DATE_FORMAT.format(booking.moveInDate)} · ${booking.durationMonths} ${booking.durationMonths === 1 ? 'mês' : 'meses'}`}
+            {t('Entrada a {{moveInDate}} · {{durationMonths}} {{unit}}', {
+              moveInDate: DATE_FORMAT.format(booking.moveInDate),
+              durationMonths: booking.durationMonths,
+              unit: booking.durationMonths === 1 ? t('mês') : t('meses'),
+            })}
           </Text>
         </HStack>
         {booking.reserved ? (
           <Box className="bg-primary-50 rounded-lg px-2 py-1">
             <Text size="sm" className="text-primary-700 font-body-medium">
-              Reservado
+              {t('Reservado')}
             </Text>
           </Box>
         ) : null}
         {rented ? (
           <Box className="bg-background-100 rounded-lg px-2 py-1">
             <Text size="sm" className="text-typography-500 font-body-medium">
-              Arrendado
+              {t('Arrendado')}
             </Text>
           </Box>
         ) : null}
@@ -110,14 +114,14 @@ export function AcceptedBookingActions({
 
       {booking.visitAt ? (
         <Text size="sm" className="text-typography-600">
-          {`Visita: ${formatVisit(booking.visitAt)}`}
+          {t('Visita: {{visitAt}}', { visitAt: formatVisit(booking.visitAt) })}
         </Text>
       ) : null}
 
       <VStack className="gap-3">
         {rented ? null : (
           <Button onPress={onSchedule} variant="outline" className="h-12 rounded-2xl">
-            <ButtonText>{booking.visitAt ? 'Mudar visita' : 'Marcar visita'}</ButtonText>
+            <ButtonText>{booking.visitAt ? t('Mudar visita') : t('Marcar visita')}</ButtonText>
           </Button>
         )}
         {booking.reserved ? (
@@ -128,7 +132,7 @@ export function AcceptedBookingActions({
             className="h-12 rounded-2xl"
           >
             {setReserved.isPending && <ButtonSpinner />}
-            <ButtonText>Libertar datas</ButtonText>
+            <ButtonText>{t('Libertar datas')}</ButtonText>
           </Button>
         ) : null}
         <Button
@@ -138,7 +142,7 @@ export function AcceptedBookingActions({
           className="h-12 rounded-2xl"
         >
           {updateRoomStatus.isPending && <ButtonSpinner />}
-          <ButtonText>{rented ? 'Reabrir quarto' : 'Marcar arrendado'}</ButtonText>
+          <ButtonText>{rented ? t('Reabrir quarto') : t('Marcar arrendado')}</ButtonText>
         </Button>
       </VStack>
     </VStack>

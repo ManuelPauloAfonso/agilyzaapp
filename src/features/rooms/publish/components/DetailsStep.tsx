@@ -1,5 +1,4 @@
 import { Controller, type UseFormReturn } from 'react-hook-form';
-
 import {
   FormControl,
   FormControlError,
@@ -10,6 +9,7 @@ import {
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 
 import type { PublishFormValues } from '../schemas';
 import { ChoiceChips } from './chips';
@@ -25,8 +25,8 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
   return (
     <VStack className="gap-6">
       <StepHeading
-        title="Detalhes do quarto"
-        subtitle="Ajude os estudantes a perceber se o quarto serve para eles."
+        title={t('Detalhes do quarto')}
+        subtitle={t('Ajude os estudantes a perceber se o quarto serve para eles.')}
       />
 
       <Controller
@@ -35,12 +35,12 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
         render={({ field: { onChange, value } }) => (
           <VStack className="gap-3">
             <Text size="sm" className="text-typography-400">
-              O quarto é mobilado?
+              {t('O quarto é mobilado?')}
             </Text>
             <ChoiceChips
               options={[
-                { key: 'yes', label: 'Mobilado' },
-                { key: 'no', label: 'Não mobilado' },
+                { key: 'yes', label: t('Mobilado') },
+                { key: 'no', label: t('Não mobilado') },
               ]}
               value={value ? 'yes' : 'no'}
               onChange={(next) => onChange(next === 'yes')}
@@ -55,12 +55,12 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
         render={({ field: { onChange, value } }) => (
           <VStack className="gap-3">
             <Text size="sm" className="text-typography-400">
-              Tem casa de banho privativa?
+              {t('Tem casa de banho privativa?')}
             </Text>
             <ChoiceChips
               options={[
-                { key: 'yes', label: 'WC privativo' },
-                { key: 'no', label: 'WC partilhado' },
+                { key: 'yes', label: t('WC privativo') },
+                { key: 'no', label: t('WC partilhado') },
               ]}
               value={value ? 'yes' : 'no'}
               onChange={(next) => onChange(next === 'yes')}
@@ -76,7 +76,7 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
           <FormControl isInvalid={!!errors.floor}>
             <FormControlLabel>
               <FormControlLabelText className="text-typography-400 font-body text-sm">
-                Andar (0 = rés-do-chão)
+                {t('Andar (0 = rés-do-chão)')}
               </FormControlLabelText>
             </FormControlLabel>
             <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
@@ -109,7 +109,7 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
             <FormControl isInvalid={!!errors.description}>
               <FormControlLabel>
                 <FormControlLabelText className="text-typography-400 font-body text-sm">
-                  Descrição
+                  {t('Descrição')}
                 </FormControlLabelText>
               </FormControlLabel>
               <Input
@@ -120,7 +120,7 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
                   value={value ?? ''}
                   onChangeText={onChange}
                   onBlur={onBlur}
-                  placeholder="Descreva o quarto, a casa e a zona (mínimo 50 caracteres)…"
+                  placeholder={t('Descreva o quarto, a casa e a zona (mínimo 50 caracteres)…')}
                   multiline
                   textAlignVertical="top"
                   className="placeholder:text-typography-400"
@@ -130,7 +130,7 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
                 size="sm"
                 className={length >= 50 ? 'text-typography-400' : 'text-typography-500'}
               >
-                {length} caracteres · mínimo 50
+                {t('{{length}} caracteres · mínimo 50', { length })}
               </Text>
               <FormControlError>
                 <FormControlErrorText>{errors.description?.message}</FormControlErrorText>

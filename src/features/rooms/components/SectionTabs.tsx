@@ -1,16 +1,16 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
-
 import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
+import { t } from '@/i18n';
 import { TEXT_SCALE } from '@/theme/text-scale';
 
 export type SectionKey = 'featured' | 'nearby' | 'recommended';
 
 const SECTIONS: { key: SectionKey; label: string }[] = [
-  { key: 'featured', label: 'Destaques' },
-  { key: 'nearby', label: 'Perto de si' },
-  { key: 'recommended', label: 'Recomendados' },
+  { key: 'featured', label: t('Destaques') },
+  { key: 'nearby', label: t('Perto de si') },
+  { key: 'recommended', label: t('Recomendados') },
 ];
 
 /**

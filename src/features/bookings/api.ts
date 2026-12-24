@@ -2,7 +2,7 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
+  getDocsFromServer,
   orderBy,
   query,
   serverTimestamp,
@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { photoSource } from '@/features/rooms/format';
 import type { Room } from '@/features/rooms/schemas';
+import { t } from '@/i18n';
 import { db } from '@/lib/firebase';
 import { type Booking, bookingSchema } from './schemas';
 
@@ -54,7 +55,7 @@ export async function createBooking(
   if (existing.exists()) {
     const status = existing.data().status;
     if (status === 'pending' || status === 'accepted') {
-      throw new Error('Já enviou uma proposta para este quarto');
+      throw new Error(t('Já enviou uma proposta para este quarto'));
     }
   }
 
@@ -93,7 +94,7 @@ export async function createBooking(
 /** Leitura única dos pedidos do estudante (o onSnapshot vive no hook). */
 export async function fetchMyBookings(studentId: string): Promise<Booking[]> {
   const q = query(bookingsRef(), where('studentId', '==', studentId), orderBy('createdAt', 'desc'));
-  const snap = await getDocs(q);
+  const snap = await getDocsFromServer(q);
   return snap.docs.map((d) => toBooking(d.id, d.data()));
 }
 
@@ -104,7 +105,7 @@ export async function fetchReceivedRequests(landlordId: string): Promise<Booking
     where('landlordId', '==', landlordId),
     orderBy('createdAt', 'desc'),
   );
-  const snap = await getDocs(q);
+  const snap = await getDocsFromServer(q);
   return snap.docs.map((d) => toBooking(d.id, d.data()));
 }
 

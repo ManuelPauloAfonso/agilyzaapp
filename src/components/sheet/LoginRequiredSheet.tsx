@@ -1,6 +1,6 @@
 import { LogIn } from 'lucide-react-native';
-
 import { AppDialog, DialogButton } from '@/components/dialog';
+import { t } from '@/i18n';
 
 /**
  * Modal centrado "Inicia sessão para continuar" (modo convidado): motivo +
@@ -26,18 +26,18 @@ export function LoginRequiredSheet({
       onRequestClose={onDismiss}
       tone="info"
       icon={LogIn}
-      title="Inicia sessão para continuar"
+      title={t('Inicia sessão para continuar')}
       message={reason}
-      primary={{ label: 'Entrar', onPress: onEnter }}
+      primary={{ label: t('Entrar'), onPress: onEnter }}
       footer={
         <DialogButton
-          label="Criar conta"
+          label={t('Criar conta')}
           onPress={onRegister}
           action="secondary"
           variant="outline"
         />
       }
-      secondary={{ label: 'Agora não', onPress: onDismiss }}
+      secondary={{ label: t('Agora não'), onPress: onDismiss }}
     />
   );
 }

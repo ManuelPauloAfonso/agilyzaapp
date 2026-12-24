@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { updateProfile } from 'firebase/auth';
 import { useAuthUser } from '@/features/auth/hooks';
+import { t } from '@/i18n';
 import { auth } from '@/lib/firebase';
 import { profileIdentity, propagateProfileIdentity, saveUserProfile } from './api';
 import { userKeys, userQueries } from './queries';
@@ -23,7 +24,7 @@ export function useSaveProfile() {
   const uid = user?.uid;
   return useMutation({
     mutationFn: async (input: UserProfileInput) => {
-      if (!uid) throw new Error('Não autenticado');
+      if (!uid) throw new Error(t('Não autenticado'));
       return saveUserProfile(uid, input);
     },
     onSuccess: () => {
@@ -42,7 +43,7 @@ export function useUpdateProfile() {
   const uid = user?.uid;
   return useMutation({
     mutationFn: async (input: UserProfileInput) => {
-      if (!uid) throw new Error('Não autenticado');
+      if (!uid) throw new Error(t('Não autenticado'));
       await saveUserProfile(uid, input);
 
       // Mantém o displayName/photoURL do Firebase Auth em sincronia (usados

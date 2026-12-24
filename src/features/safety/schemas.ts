@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
+import { t } from '@/i18n';
 
 export const reportReasonSchema = z.enum([
   'fake_listing',
@@ -15,11 +16,11 @@ export type ReportType = z.infer<typeof reportTypeSchema>;
 
 /** Motivos de denúncia apresentados na UI (a ordem é a mostrada). */
 export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
-  { value: 'fake_listing', label: 'Anúncio falso' },
-  { value: 'fraud_payment', label: 'Fraude ou pedido de pagamento suspeito' },
-  { value: 'inappropriate', label: 'Conteúdo impróprio' },
-  { value: 'harassment', label: 'Assédio' },
-  { value: 'other', label: 'Outro' },
+  { value: 'fake_listing', label: t('Anúncio falso') },
+  { value: 'fraud_payment', label: t('Fraude ou pedido de pagamento suspeito') },
+  { value: 'inappropriate', label: t('Conteúdo impróprio') },
+  { value: 'harassment', label: t('Assédio') },
+  { value: 'other', label: t('Outro') },
 ];
 
 export type ReportInput = {

@@ -1,36 +1,37 @@
+import { locale, t } from '@/i18n';
 import { imageUrl } from '@/lib/cloudinary';
 import type { RoomPhoto, RoomType } from './schemas';
 
-const currency = new Intl.NumberFormat('pt-PT', {
+const currency = new Intl.NumberFormat(locale(), {
   style: 'currency',
   currency: 'EUR',
   maximumFractionDigits: 0,
 });
 
 export function formatPrice(value: number): string {
-  return `${currency.format(value)}/mês`;
+  return t('{{currency}}/mês', { currency: currency.format(value) });
 }
 
 export function formatAvailableFrom(date: Date | string): string {
   // No SSR da web o `Date` pode chegar como string (ISO) — normalizar.
   const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' });
+  return d.toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
 }
 
 export const roomTypeLabels: Record<RoomType, string> = {
-  single: 'Quarto individual',
-  double: 'Quarto duplo',
-  studio: 'Estúdio',
+  single: t('Quarto individual'),
+  double: t('Quarto duplo'),
+  studio: t('Estúdio'),
   t1: 'T1',
 };
 
 export function bathroomLabel(privateBathroom: boolean): string {
-  return privateBathroom ? 'WC privativo' : 'WC partilhado';
+  return privateBathroom ? t('WC privativo') : t('WC partilhado');
 }
 
 export function floorLabel(floor: number): string {
-  if (floor === 0) return 'Rés-do-chão';
-  return `${floor}.º andar`;
+  if (floor === 0) return t('Rés-do-chão');
+  return t('{{floor}}.º andar', { floor });
 }
 
 /**

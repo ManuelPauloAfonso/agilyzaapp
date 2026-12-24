@@ -9,6 +9,7 @@ import {
 } from 'lucide-react-native';
 import type React from 'react';
 import { Linking, Platform } from 'react-native';
+import { t } from '@/i18n';
 
 import { friendlyError, isOfflineError, OFFLINE_DIALOG_MESSAGE } from '@/lib/errors';
 
@@ -121,7 +122,7 @@ export const dialog = {
         title: opts.title,
         message: opts.message,
         primary: { label: opts.confirmLabel, destructive: opts.destructive },
-        secondary: { label: opts.cancelLabel ?? 'Cancelar' },
+        secondary: { label: opts.cancelLabel ?? t('Cancelar') },
         input: opts.input,
         dismissible: true,
         resolve: (r) =>
@@ -139,7 +140,7 @@ export const dialog = {
       title: opts.title,
       message: opts.message,
       progress: opts.progress ?? null,
-      secondary: opts.onCancel ? { label: opts.cancelLabel ?? 'Cancelar' } : undefined,
+      secondary: opts.onCancel ? { label: opts.cancelLabel ?? t('Cancelar') } : undefined,
       dismissible: false,
       resolve: (r) => {
         if (r.action === 'secondary') opts.onCancel?.();
@@ -161,8 +162,8 @@ export const dialog = {
       icon,
       title,
       message: text,
-      primaryLabel: 'Abrir Definições',
-      secondaryLabel: 'Agora não',
+      primaryLabel: t('Abrir Definições'),
+      secondaryLabel: t('Agora não'),
     });
     if (open) await Linking.openSettings().catch(() => {});
   },
@@ -171,10 +172,10 @@ export const dialog = {
   offline: async (onRetry?: () => void): Promise<void> => {
     const retry = await message('error', {
       icon: WifiOff,
-      title: 'Sem ligação',
+      title: t('Sem ligação'),
       message: OFFLINE_DIALOG_MESSAGE,
-      primaryLabel: onRetry ? 'Tentar de novo' : 'OK',
-      secondaryLabel: onRetry ? 'Fechar' : undefined,
+      primaryLabel: onRetry ? t('Tentar de novo') : 'OK',
+      secondaryLabel: onRetry ? t('Fechar') : undefined,
     });
     if (retry) onRetry?.();
   },
@@ -185,14 +186,17 @@ export const dialog = {
    */
   fromError: async (
     error: unknown,
-    { title = 'Não foi possível concluir', onRetry }: { title?: string; onRetry?: () => void } = {},
+    {
+      title = t('Não foi possível concluir'),
+      onRetry,
+    }: { title?: string; onRetry?: () => void } = {},
   ): Promise<void> => {
     if (isOfflineError(error)) return dialog.offline(onRetry);
     const retry = await message('error', {
       title,
       message: friendlyError(error),
-      primaryLabel: onRetry ? 'Tentar de novo' : 'OK',
-      secondaryLabel: onRetry ? 'Fechar' : undefined,
+      primaryLabel: onRetry ? t('Tentar de novo') : 'OK',
+      secondaryLabel: onRetry ? t('Fechar') : undefined,
     });
     if (retry) onRetry?.();
   },

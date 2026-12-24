@@ -2,10 +2,10 @@ import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { Overlay } from '@gluestack-ui/overlay';
 import { type ComponentRef, type RefObject, useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, type View } from 'react-native';
-
 import { Box } from '@/components/ui/box';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
+import { t } from '@/i18n';
 import { SHADOW } from '@/lib/shadows';
 
 /** `ref` da `View` à volta do botão que abre o menu. */
@@ -69,7 +69,7 @@ export function DropdownMenu<T extends string | number>({
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={onClose}
-        accessibilityLabel="Fechar menu"
+        accessibilityLabel={t('Fechar menu')}
       />
       {position ? (
         <Box

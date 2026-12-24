@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { reauthenticateAndRevokeApple } from '@/features/auth/apple';
 import { reauthenticateWithGoogle } from '@/features/auth/google-signin';
 import { useAuthUser } from '@/features/auth/hooks';
+import { t } from '@/i18n';
 import {
   blockUser,
   createReport,
@@ -17,7 +18,7 @@ export function useReport() {
   const { user } = useAuthUser();
   return useMutation({
     mutationFn: (input: ReportInput) => {
-      if (!user) throw new Error('Sessão necessária');
+      if (!user) throw new Error(t('Sessão necessária'));
       return createReport(user.uid, input);
     },
   });
@@ -47,7 +48,7 @@ export function useBlockUser() {
   const { user } = useAuthUser();
   return useMutation({
     mutationFn: (other: { uid: string; name: string; photoURL: string | null }) => {
-      if (!user) throw new Error('Sessão necessária');
+      if (!user) throw new Error(t('Sessão necessária'));
       return blockUser(user.uid, other);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: blockedKeys.all }),
@@ -59,7 +60,7 @@ export function useUnblockUser() {
   const { user } = useAuthUser();
   return useMutation({
     mutationFn: (otherUid: string) => {
-      if (!user) throw new Error('Sessão necessária');
+      if (!user) throw new Error(t('Sessão necessária'));
       return unblockUser(user.uid, otherUid);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: blockedKeys.all }),

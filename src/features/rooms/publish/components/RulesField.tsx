@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react-native';
-import type { UseFormReturn } from 'react-hook-form';
+import { type UseFormReturn, useWatch } from 'react-hook-form';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
@@ -9,26 +9,32 @@ import { VStack } from '@/components/ui/vstack';
 import {
   addCustomRule,
   CUSTOM_RULE_MAX_LENGTH,
+  conditionPresets,
   customRules,
   MAX_CUSTOM_RULES,
+  prohibitionPresets,
   type RoomRulePreset,
   roomRulePresets,
   toggleRule,
 } from '@/features/rooms/rules';
+import { t } from '@/i18n';
 
 import type { PublishFormValues } from '../schemas';
 import { MultiChips } from './chips';
 
-const PRESETS = (Object.keys(roomRulePresets) as RoomRulePreset[]).map((key) => ({
-  key: key as string,
-  label: roomRulePresets[key],
-}));
+const toOptions = (keys: RoomRulePreset[]) =>
+  keys.map((key) => ({ key: key as string, label: roomRulePresets[key] }));
 
-/** Regras da casa: escolher das predefinidas ou escrever outra. */
+const PROHIBITIONS = toOptions(prohibitionPresets);
+const CONDITIONS = toOptions(conditionPresets);
+
+/** Proibições (predefinidas ou escritas) e outras condições da casa. */
 export function RulesField({ form }: { form: UseFormReturn<PublishFormValues> }) {
-  const rules = form.watch('rules') ?? [];
+  // `useWatch` e não `form.watch`: com o React Compiler, `form.watch` num
+  // componente filho fica em cache e a lista não se atualiza.
+  const rules = useWatch({ control: form.control, name: 'rules' }) ?? [];
   // No formulário (e não em estado local) para "Continuar" a juntar também.
-  const text = form.watch('ruleDraft') ?? '';
+  const text = useWatch({ control: form.control, name: 'ruleDraft' }) ?? '';
   const custom = customRules(rules);
   const full = custom.length >= MAX_CUSTOM_RULES;
   const canAdd = text.trim().length > 0;
@@ -44,11 +50,11 @@ export function RulesField({ form }: { form: UseFormReturn<PublishFormValues> })
   return (
     <VStack className="gap-3">
       <Text size="sm" className="text-typography-400">
-        Regras da casa
+        {t('Proibições')}
       </Text>
       <MultiChips
         // As escritas aparecem como chips selecionados; tocar tira-as.
-        options={[...PRESETS, ...custom.map((rule) => ({ key: rule, label: rule }))]}
+        options={[...PROHIBITIONS, ...custom.map((rule) => ({ key: rule, label: rule }))]}
         values={rules}
         onToggle={(rule) => setRules(toggleRule(rules, rule))}
       />
@@ -60,8 +66,8 @@ export function RulesField({ form }: { form: UseFormReturn<PublishFormValues> })
               value={text}
               onChangeText={(value) => form.setValue('ruleDraft', value)}
               onSubmitEditing={add}
-              placeholder="Escreva outra regra"
-              accessibilityLabel="Escrever outra regra da casa"
+              placeholder={t('Escreva outra proibição')}
+              accessibilityLabel={t('Escrever outra proibição')}
               maxLength={CUSTOM_RULE_MAX_LENGTH}
               returnKeyType="done"
               submitBehavior="submit"
@@ -72,7 +78,7 @@ export function RulesField({ form }: { form: UseFormReturn<PublishFormValues> })
             onPress={add}
             disabled={!canAdd}
             accessibilityRole="button"
-            accessibilityLabel="Adicionar regra"
+            accessibilityLabel={t('Adicionar proibição')}
             className="border-primary-500 bg-primary-50 h-14 w-14 items-center justify-center rounded-lg border disabled:opacity-40"
           >
             <Icon as={Plus} size="md" className="text-primary-600" />
@@ -82,9 +88,20 @@ export function RulesField({ form }: { form: UseFormReturn<PublishFormValues> })
 
       <Text size="sm" className="text-typography-400">
         {full
-          ? `Já escreveu ${MAX_CUSTOM_RULES} regras. Toque numa para a tirar.`
-          : 'Escolha as que se aplicam. Se faltar alguma, escreva-a.'}
+          ? t('Já escreveu {{MAX_CUSTOM_RULES}} proibições. Toque numa para a tirar.', {
+              MAX_CUSTOM_RULES,
+            })
+          : t('Pode escolher várias. Se faltar alguma, escreva-a e toque em +.')}
       </Text>
+
+      <Text size="sm" className="text-typography-400 mt-3">
+        {t('Outras condições')}
+      </Text>
+      <MultiChips
+        options={CONDITIONS}
+        values={rules}
+        onToggle={(rule) => setRules(toggleRule(rules, rule))}
+      />
     </VStack>
   );
 }

@@ -1,8 +1,8 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
-
 import { DURATION_OPTIONS } from '@/features/bookings/schemas';
 import { roomTypeSchema } from '@/features/rooms/schemas';
+import { t } from '@/i18n';
 
 const tsDate = z
   .instanceof(Timestamp)
@@ -32,18 +32,18 @@ export type Preferences = z.infer<typeof preferencesSchema>;
 
 /** Formulário "O que procuro" (o orçamento é texto enquanto se escreve). */
 export const preferencesFormSchema = z.object({
-  city: z.string().trim().min(2, 'Indique a cidade').max(80, 'Máximo 80 caracteres'),
+  city: z.string().trim().min(2, t('Indique a cidade')).max(80, t('Máximo 80 caracteres')),
   maxBudget: z
     .string()
     .trim()
-    .regex(/^\d+$/, 'Indique o valor em euros')
-    .refine((v) => Number(v) >= 50, 'Mínimo 50 €')
-    .refine((v) => Number(v) <= 5000, 'Máximo 5000 €'),
+    .regex(/^\d+$/, t('Indique o valor em euros'))
+    .refine((v) => Number(v) >= 50, t('Mínimo 50 €'))
+    .refine((v) => Number(v) <= 5000, t('Máximo 5000 €')),
   moveInDate: z.date().refine((d) => d.getTime() >= startOfToday().getTime(), {
-    message: 'A data de entrada não pode ser no passado',
+    message: t('A data de entrada não pode ser no passado'),
   }),
   durationMonths: z.number().refine((v) => (DURATION_OPTIONS as readonly number[]).includes(v), {
-    message: 'Selecione uma duração válida',
+    message: t('Selecione uma duração válida'),
   }),
   roomTypes: z.array(roomTypeSchema),
   privateBathroom: z.boolean(),

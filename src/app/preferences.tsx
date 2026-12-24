@@ -5,8 +5,8 @@ import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
@@ -39,6 +39,7 @@ import { ChoiceChips, MultiChips } from '@/features/rooms/publish/components/chi
 import type { RoomType } from '@/features/rooms/schemas';
 import { QUICK_CITIES } from '@/features/rooms/search/params';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 
 const CITY_OPTIONS = QUICK_CITIES.map((city) => ({ key: city as string, label: city }));
 const TYPE_OPTIONS = (Object.keys(roomTypeLabels) as RoomType[]).map((key) => ({
@@ -48,9 +49,9 @@ const TYPE_OPTIONS = (Object.keys(roomTypeLabels) as RoomType[]).map((key) => ({
 
 type Comfort = 'privateBathroom' | 'billsIncluded' | 'furnished';
 const COMFORTS: { key: Comfort; label: string }[] = [
-  { key: 'privateBathroom', label: 'WC privativo' },
-  { key: 'billsIncluded', label: 'Despesas incluídas' },
-  { key: 'furnished', label: 'Mobilado' },
+  { key: 'privateBathroom', label: t('WC privativo') },
+  { key: 'billsIncluded', label: t('Despesas incluídas') },
+  { key: 'furnished', label: t('Mobilado') },
 ];
 
 function FieldLabel({ text }: { text: string }) {
@@ -66,7 +67,8 @@ export default function PreferencesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data: profile } = useMyProfile();
-  const { data: prefs, isPending, isError, refetch } = usePreferences();
+  const prefsQuery = usePreferences();
+  const { data: prefs } = prefsQuery;
 
   const isLandlord = profile?.accountType === 'landlord';
 
@@ -75,44 +77,33 @@ export default function PreferencesScreen() {
       <HStack className="items-center gap-2 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
         <Pressable
           onPress={() => router.back()}
-          accessibilityLabel="Voltar"
+          accessibilityLabel={t('Voltar')}
           accessibilityRole="button"
           className="-ml-2 p-2"
         >
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">O que procuro</Text>
+        <Text className="text-typography-600 font-body-medium">{t('O que procuro')}</Text>
       </HStack>
 
       {isLandlord ? (
         <VStack className="flex-1 items-center justify-center gap-3 px-8">
           <Text bold size="lg" className="text-typography-900 text-center">
-            Só para estudantes
+            {t('Só para estudantes')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Veja os estudantes compatíveis em "Os meus quartos".
+            {t('Veja os estudantes compatíveis em "Os meus quartos".')}
           </Text>
         </VStack>
-      ) : isPending ? (
+      ) : prefs === undefined ? (
         <VStack className="gap-6 px-6 pt-4">
+          <LoadFailedNotice queries={[prefsQuery]} className="" />
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-14 w-full rounded-lg" />
           ))}
         </VStack>
-      ) : isError ? (
-        <VStack className="flex-1 items-center justify-center gap-3 px-8">
-          <Text bold size="lg" className="text-typography-900 text-center">
-            Não foi possível carregar
-          </Text>
-          <Text size="sm" className="text-typography-500 text-center">
-            Verifique a sua ligação e tente de novo.
-          </Text>
-          <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
-            <ButtonText>Tentar de novo</ButtonText>
-          </Button>
-        </VStack>
       ) : (
-        <PreferencesFields prefs={prefs ?? null} defaultCity={profile?.city ?? ''} />
+        <PreferencesFields prefs={prefs} defaultCity={profile?.city ?? ''} />
       )}
     </Box>
   );
@@ -162,14 +153,14 @@ function PreferencesFields({
       { ...data, maxBudget: Number(data.maxBudget) },
       {
         onSuccess: () => {
-          toast.success('Preferências guardadas');
+          toast.success(t('Preferências guardadas'));
           // Da primeira vez mostra logo o resultado; depois volta ao ecrã de onde veio.
           if (prefs && router.canGoBack()) router.back();
           else router.replace('/match');
         },
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível guardar',
+            title: t('Não foi possível guardar'),
             onRetry: () => onSubmit(data),
           }),
       },
@@ -189,7 +180,7 @@ function PreferencesFields({
       >
         <VStack className="gap-6 px-6 pt-4">
           <Text className="text-typography-500">
-            Com estas respostas, cada quarto mostra quanto combina consigo.
+            {t('Com estas respostas, cada quarto mostra quanto combina consigo.')}
           </Text>
 
           <Controller
@@ -200,7 +191,7 @@ function PreferencesFields({
                 <FormControl isInvalid={!!errors.city}>
                   <FormControlLabel>
                     <FormControlLabelText className="text-typography-400 font-body text-sm">
-                      Cidade
+                      {t('Cidade')}
                     </FormControlLabelText>
                   </FormControlLabel>
                   <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
@@ -208,7 +199,7 @@ function PreferencesFields({
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
-                      placeholder="ex: Lisboa"
+                      placeholder={t('ex: Lisboa')}
                       autoCapitalize="words"
                       className="placeholder:text-typography-400"
                     />
@@ -229,7 +220,7 @@ function PreferencesFields({
               <FormControl isInvalid={!!errors.maxBudget}>
                 <FormControlLabel>
                   <FormControlLabelText className="text-typography-400 font-body text-sm">
-                    Orçamento máximo por mês (€)
+                    {t('Orçamento máximo por mês (€)')}
                   </FormControlLabelText>
                 </FormControlLabel>
                 <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
@@ -237,7 +228,7 @@ function PreferencesFields({
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    placeholder="ex: 400"
+                    placeholder={t('ex: 400')}
                     keyboardType="number-pad"
                     maxLength={4}
                     className="placeholder:text-typography-400"
@@ -247,7 +238,7 @@ function PreferencesFields({
                   <FormControlErrorText>{errors.maxBudget?.message}</FormControlErrorText>
                 </FormControlError>
                 <Text size="xs" className="text-typography-400 mt-2">
-                  Os senhorios nunca veem este valor.
+                  {t('Os senhorios nunca veem este valor.')}
                 </Text>
               </FormControl>
             )}
@@ -259,7 +250,7 @@ function PreferencesFields({
               name="moveInDate"
               render={({ field }) => (
                 <Box className="flex-1">
-                  <FieldLabel text="Data de entrada" />
+                  <FieldLabel text={t('Data de entrada')} />
                   <DateField value={field.value} onChange={field.onChange} />
                 </Box>
               )}
@@ -269,7 +260,7 @@ function PreferencesFields({
               name="durationMonths"
               render={({ field }) => (
                 <Box className="flex-1">
-                  <FieldLabel text="Duração" />
+                  <FieldLabel text={t('Duração')} />
                   <View ref={durationAnchor} collapsable={false}>
                     <Pressable
                       onPress={() => setDurationOpen((v) => !v)}
@@ -277,7 +268,9 @@ function PreferencesFields({
                     >
                       <HStack className="items-center gap-2">
                         <Icon as={CalendarClock} size="sm" className="text-typography-400" />
-                        <Text className="text-typography-700">{`${field.value} meses`}</Text>
+                        <Text className="text-typography-700">
+                          {t('{{value}} meses', { value: field.value })}
+                        </Text>
                       </HStack>
                       <Icon as={ChevronDown} size="sm" className="text-typography-400" />
                     </Pressable>
@@ -286,7 +279,10 @@ function PreferencesFields({
                     isOpen={durationOpen}
                     onClose={() => setDurationOpen(false)}
                     anchorRef={durationAnchor}
-                    options={DURATION_OPTIONS.map((m) => ({ key: m, label: `${m} meses` }))}
+                    options={DURATION_OPTIONS.map((m) => ({
+                      key: m,
+                      label: t('{{m}} meses', { m }),
+                    }))}
                     selected={field.value}
                     onSelect={field.onChange}
                     align="left"
@@ -302,7 +298,7 @@ function PreferencesFields({
             name="roomTypes"
             render={({ field: { onChange, value } }) => (
               <Box>
-                <FieldLabel text="Tipo de quarto (opcional)" />
+                <FieldLabel text={t('Tipo de quarto (opcional)')} />
                 <MultiChips
                   options={TYPE_OPTIONS}
                   values={value}
@@ -315,7 +311,7 @@ function PreferencesFields({
           />
 
           <Box>
-            <FieldLabel text="Gostava de ter (opcional)" />
+            <FieldLabel text={t('Gostava de ter (opcional)')} />
             <MultiChips
               options={COMFORTS}
               values={comforts}
@@ -328,8 +324,10 @@ function PreferencesFields({
             name="discoverable"
             render={({ field: { onChange, value } }) => (
               <ToggleRow
-                label="Aparecer aos senhorios"
-                description="Senhorios de quartos compatíveis veem o seu primeiro nome, a universidade e a compatibilidade, e podem convidá-lo. Nunca veem o orçamento nem o contacto."
+                label={t('Aparecer aos senhorios')}
+                description={t(
+                  'Senhorios de quartos compatíveis veem o seu primeiro nome, a universidade e a compatibilidade, e podem convidá-lo. Nunca veem o orçamento nem o contacto.',
+                )}
                 value={value}
                 onChange={onChange}
               />
@@ -348,7 +346,7 @@ function PreferencesFields({
           className="h-14 rounded-2xl"
         >
           {save.isPending ? <ButtonSpinner color="white" /> : null}
-          <ButtonText>Guardar</ButtonText>
+          <ButtonText>{t('Guardar')}</ButtonText>
         </Button>
       </Box>
     </KeyboardAvoidingView>

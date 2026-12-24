@@ -3,6 +3,7 @@ import { type CallableRequest, HttpsError, onCall } from 'firebase-functions/v2/
 
 import { authActionLink, RESEND_API_KEY } from './config';
 import { auth } from './firebase';
+import { type Lang, toLang } from './lang';
 import { allow } from './limiter';
 import { sendEmail } from './mail';
 import { confirmNewEmail, passwordReset, verifyEmail } from './templates';
@@ -41,6 +42,9 @@ const readEmail = (data: unknown): string => {
   return email;
 };
 
+/** A app envia a língua: quem ainda não tem perfil também recebe na sua. */
+const readLang = (data: unknown): Lang => toLang((data as { lang?: unknown } | null)?.lang);
+
 /**
  * Erros inesperados saem como `unavailable` (sem detalhes) para a app usar o
  * envio do Firebase; os `HttpsError` passam como estão.
@@ -67,8 +71,9 @@ export const sendVerificationEmail = onCall(
     if (user.emailVerified) return { ok: true };
     if (!(await allow(`verify:${user.uid}`, 5))) throw tooMany();
 
-    const link = authActionLink(await auth.generateEmailVerificationLink(user.email));
-    await sendEmail(user.email, verifyEmail(user.email, link), { tag: 'verify-email' });
+    const lang = readLang(request.data);
+    const link = authActionLink(await auth.generateEmailVerificationLink(user.email), lang);
+    await sendEmail(user.email, verifyEmail(user.email, link, lang), { tag: 'verify-email' });
     return { ok: true };
   }),
 );
@@ -81,9 +86,10 @@ export const sendPasswordResetEmail = onCall(
     if (!(await allow(`reset-ip:${request.rawRequest.ip ?? ''}`, 20))) throw tooMany();
     if (!(await allow(`reset:${email}`, 5))) throw tooMany();
 
+    const lang = readLang(request.data);
     let link: string;
     try {
-      link = authActionLink(await auth.generatePasswordResetLink(email));
+      link = authActionLink(await auth.generatePasswordResetLink(email), lang);
     } catch (error) {
       // Responde igual para não revelar que emails têm conta.
       if (
@@ -94,7 +100,7 @@ export const sendPasswordResetEmail = onCall(
       }
       throw error;
     }
-    await sendEmail(email, passwordReset(email, link), { tag: 'password-reset' });
+    await sendEmail(email, passwordReset(email, link, lang), { tag: 'password-reset' });
     return { ok: true };
   }),
 );
@@ -123,16 +129,20 @@ export const requestEmailChange = onCall(
     }
     if (!(await allow(`change-email:${user.uid}`, 5))) throw tooMany();
 
+    const lang = readLang(request.data);
     let link: string;
     try {
-      link = authActionLink(await auth.generateVerifyAndChangeEmailLink(user.email, newEmail));
+      link = authActionLink(
+        await auth.generateVerifyAndChangeEmailLink(user.email, newEmail),
+        lang,
+      );
     } catch (error) {
       if (errorCode(error).endsWith('email-already-exists')) {
         throw new HttpsError('already-exists', 'email-already-in-use');
       }
       throw error;
     }
-    await sendEmail(newEmail, confirmNewEmail(newEmail, link), { tag: 'change-email' });
+    await sendEmail(newEmail, confirmNewEmail(newEmail, link, lang), { tag: 'change-email' });
     return { ok: true };
   }),
 );

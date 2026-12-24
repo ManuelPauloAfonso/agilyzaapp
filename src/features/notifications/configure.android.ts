@@ -1,6 +1,7 @@
 import notifee, { AndroidImportance } from '@notifee/react-native';
 import { AuthorizationStatus, getMessaging, hasPermission } from '@react-native-firebase/messaging';
 import { PermissionsAndroid, Platform } from 'react-native';
+import { t } from '@/i18n';
 
 /** Canal usado pelas notificações (o servidor envia `channelId: 'default'`). */
 const CHANNEL_ID = 'default';
@@ -14,7 +15,7 @@ const CHANNEL_ID = 'default';
 export async function ensureAndroidChannel(): Promise<void> {
   await notifee.createChannel({
     id: CHANNEL_ID,
-    name: 'Avisos',
+    name: t('Avisos'),
     importance: AndroidImportance.HIGH,
     sound: 'default',
     vibration: true,

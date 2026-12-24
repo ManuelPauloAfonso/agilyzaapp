@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
-
 import { useAuthUser } from '@/features/auth/hooks';
 import { conversationKeys } from '@/features/conversations/queries';
 import type { Room } from '@/features/rooms/schemas';
 import { useBlockedUserIds } from '@/features/safety/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 
 import {
   fetchCandidates,
@@ -54,7 +54,7 @@ export function useSavePreferences() {
   const uid = useStudentUid();
   return useMutation({
     mutationFn: async (prefs: Preferences) => {
-      if (!uid) throw new Error('Sessão necessária');
+      if (!uid) throw new Error(t('Sessão necessária'));
       await savePreferences(uid, prefs);
       return prefs;
     },

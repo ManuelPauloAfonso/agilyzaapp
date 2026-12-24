@@ -4,7 +4,13 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 
 import { appLink, RESEND_API_KEY } from './config';
 import { db } from './firebase';
-import { decisionFullBody, requestFullBody, visitChangedFullBody } from './inbox-text';
+import {
+  decisionFullBody,
+  declineReasonText,
+  requestFullBody,
+  visitChangedFullBody,
+} from './inbox-text';
+import { type Lang, say } from './lang';
 import { sendEmail } from './mail';
 import { conflictingPeriod } from './periods';
 import { sendPush } from './push';
@@ -77,12 +83,16 @@ export const onBookingWritten = onDocumentWritten(
       }
 
       if (before?.status === 'accepted' && after.status === 'cancelled') {
-        await sendPush(after.landlordId, 'bookings', {
-          title: 'Estudante desistiu',
-          body: `${after.student?.name?.trim() || 'O estudante'} desistiu de ${roomTitle}. Se já não o arrendou, volte a abrir o quarto.`,
+        await sendPush(after.landlordId, 'bookings', (lang) => ({
+          title: say(lang, 'Estudante desistiu', 'Student withdrew'),
+          body: say(
+            lang,
+            `${after.student?.name?.trim() || 'O estudante'} desistiu de ${roomTitle}. Se já não o arrendou, volte a abrir o quarto.`,
+            `${after.student?.name?.trim() || 'The student'} withdrew from ${roomTitle}. If it isn't rented, reopen the room.`,
+          ),
           path: `/reserva/${bookingId}`,
           data: { type: 'booking_cancelled', bookingId },
-        });
+        }));
         return;
       }
 
@@ -92,25 +102,28 @@ export const onBookingWritten = onDocumentWritten(
         visitAt &&
         visitAt.getTime() !== before.visitAt?.toMillis()
       ) {
-        await sendPush(after.studentId, 'bookings', {
-          title: 'Nova data da visita',
-          body: `${formatVisit(visitAt)}: ${roomTitle}`,
-          fullBody: visitChangedFullBody({ roomTitle, visitAt }),
+        await sendPush(after.studentId, 'bookings', (lang) => ({
+          title: say(lang, 'Nova data da visita', 'New viewing date'),
+          body: `${formatVisit(visitAt, lang)}: ${roomTitle}`,
+          fullBody: visitChangedFullBody({ roomTitle, visitAt }, lang),
           path: `/reserva/${bookingId}`,
           data: { type: 'booking_decision', bookingId },
-        });
+        }));
         const to = await notificationRecipient(after.studentId, 'bookings');
         if (!to) return;
         const landlord = await db.doc(`users/${after.landlordId}`).get();
         await sendEmail(
           to.email,
-          visitChanged({
-            studentName: to.name,
-            landlordName: firstName(landlord.get('name')),
-            roomTitle,
-            visitAt,
-            link: appLink(`/reserva/${bookingId}`),
-          }),
+          visitChanged(
+            {
+              studentName: to.name,
+              landlordName: firstName(landlord.get('name')),
+              roomTitle,
+              visitAt,
+              link: appLink(`/reserva/${bookingId}`),
+            },
+            to.lang,
+          ),
           { idempotencyKey, tag: 'booking-visit' },
         );
         return;
@@ -124,33 +137,44 @@ export const onBookingWritten = onDocumentWritten(
           return;
         }
         if (await hasBlocked(after.landlordId, after.studentId)) return;
-        const studentName = after.student?.name?.trim() || 'Um estudante';
-        await sendPush(after.landlordId, 'bookings', {
-          title: 'Nova proposta de reserva',
-          body: `${studentName} enviou uma proposta para ${roomTitle}`,
-          fullBody: requestFullBody({
-            studentName,
-            roomTitle,
-            moveInDate,
-            durationMonths: after.durationMonths ?? 1,
-            message: after.message,
-          }),
+        const nameIn = (lang: Lang) =>
+          after.student?.name?.trim() || say(lang, 'Um estudante', 'A student');
+        await sendPush(after.landlordId, 'bookings', (lang) => ({
+          title: say(lang, 'Nova proposta de reserva', 'New booking request'),
+          body: say(
+            lang,
+            `${nameIn(lang)} enviou uma proposta para ${roomTitle}`,
+            `${nameIn(lang)} sent a request for ${roomTitle}`,
+          ),
+          fullBody: requestFullBody(
+            {
+              studentName: nameIn(lang),
+              roomTitle,
+              moveInDate,
+              durationMonths: after.durationMonths ?? 1,
+              message: after.message,
+            },
+            lang,
+          ),
           path: `/reserva/${bookingId}`,
           data: { type: 'booking_request', bookingId },
-        });
+        }));
         const to = await notificationRecipient(after.landlordId, 'bookings');
         if (!to) return;
         await sendEmail(
           to.email,
-          newBookingRequest({
-            landlordName: to.name,
-            studentName,
-            roomTitle,
-            moveInDate,
-            durationMonths: after.durationMonths ?? 1,
-            message: after.message,
-            link: appLink(`/reserva/${bookingId}`),
-          }),
+          newBookingRequest(
+            {
+              landlordName: to.name,
+              studentName: nameIn(to.lang),
+              roomTitle,
+              moveInDate,
+              durationMonths: after.durationMonths ?? 1,
+              message: after.message,
+              link: appLink(`/reserva/${bookingId}`),
+            },
+            to.lang,
+          ),
           { idempotencyKey, tag: 'booking-request' },
         );
         return;
@@ -161,38 +185,58 @@ export const onBookingWritten = onDocumentWritten(
         (after.status === 'accepted' || after.status === 'declined')
       ) {
         const accepted = after.status === 'accepted';
-        await sendPush(after.studentId, 'bookings', {
-          title: accepted ? 'Proposta aceite' : 'Proposta recusada',
+        await sendPush(after.studentId, 'bookings', (lang) => ({
+          title: accepted
+            ? say(lang, 'Proposta aceite', 'Request accepted')
+            : say(lang, 'Proposta recusada', 'Request declined'),
           body: accepted
             ? visitAt
-              ? `Visita marcada para ${formatVisit(visitAt)}: ${roomTitle}`
-              : `A tua proposta para ${roomTitle} foi aceite.`
-            : `A tua proposta para ${roomTitle} não foi aceite.`,
-          fullBody: decisionFullBody({
-            accepted,
-            roomTitle,
-            moveInDate,
-            declineReason: after.declineReason,
-            visitAt,
-          }),
+              ? say(
+                  lang,
+                  `Visita marcada para ${formatVisit(visitAt, lang)}: ${roomTitle}`,
+                  `Viewing booked for ${formatVisit(visitAt, lang)}: ${roomTitle}`,
+                )
+              : say(
+                  lang,
+                  `A tua proposta para ${roomTitle} foi aceite.`,
+                  `Your request for ${roomTitle} was accepted.`,
+                )
+            : say(
+                lang,
+                `A tua proposta para ${roomTitle} não foi aceite.`,
+                `Your request for ${roomTitle} wasn't accepted.`,
+              ),
+          fullBody: decisionFullBody(
+            {
+              accepted,
+              roomTitle,
+              moveInDate,
+              declineReason: after.declineReason,
+              visitAt,
+            },
+            lang,
+          ),
           path: `/reserva/${bookingId}`,
           data: { type: 'booking_decision', bookingId },
-        });
+        }));
         const to = await notificationRecipient(after.studentId, 'bookings');
         if (!to) return;
         const landlord = await db.doc(`users/${after.landlordId}`).get();
         await sendEmail(
           to.email,
-          bookingDecision({
-            studentName: to.name,
-            landlordName: firstName(landlord.get('name')),
-            roomTitle,
-            moveInDate,
-            status: after.status,
-            declineReason: after.declineReason,
-            visitAt,
-            link: appLink(`/reserva/${bookingId}`),
-          }),
+          bookingDecision(
+            {
+              studentName: to.name,
+              landlordName: firstName(landlord.get('name')),
+              roomTitle,
+              moveInDate,
+              status: after.status,
+              declineReason: declineReasonText(after.declineReason, to.lang),
+              visitAt,
+              link: appLink(`/reserva/${bookingId}`),
+            },
+            to.lang,
+          ),
           { idempotencyKey, tag: `booking-${after.status}` },
         );
       }

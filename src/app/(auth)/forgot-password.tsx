@@ -5,7 +5,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
-
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import {
   FormControl,
@@ -22,9 +21,10 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { showAuthError, showResetEmailSent } from '@/features/auth/auth-dialogs';
 import { useResetPassword } from '@/features/auth/hooks';
+import { t } from '@/i18n';
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email('Introduza um email válido'),
+  email: z.string().email(t('Introduza um email válido')),
 });
 type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
@@ -55,7 +55,7 @@ export default function ForgotPasswordScreen() {
       onError: (error) => {
         // Não revela se o email tem conta: mostra o mesmo aviso nos dois casos.
         if ((error as { code?: string }).code === 'auth/user-not-found') void showSent();
-        else void showAuthError(error, { title: 'Não foi possível enviar', hideReset: true });
+        else void showAuthError(error, { title: t('Não foi possível enviar'), hideReset: true });
       },
     });
   };
@@ -81,10 +81,10 @@ export default function ForgotPasswordScreen() {
 
           <VStack className="gap-2">
             <Text size="2xl" bold className="text-typography-900">
-              Recuperar palavra-passe
+              {t('Recuperar palavra-passe')}
             </Text>
             <Text className="text-typography-500">
-              Indique o seu email e enviaremos um link para repor a palavra-passe.
+              {t('Indique o seu email e enviaremos um link para repor a palavra-passe.')}
             </Text>
           </VStack>
 
@@ -103,7 +103,7 @@ export default function ForgotPasswordScreen() {
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    placeholder="ex: nome@email.pt"
+                    placeholder={t('ex: nome@email.pt')}
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="email-address"
@@ -125,7 +125,7 @@ export default function ForgotPasswordScreen() {
             className="h-14 rounded-2xl"
           >
             {reset.isPending && <ButtonSpinner color="white" />}
-            <ButtonText>Enviar email de recuperação</ButtonText>
+            <ButtonText>{t('Enviar email de recuperação')}</ButtonText>
           </Button>
         </VStack>
       </ScrollView>

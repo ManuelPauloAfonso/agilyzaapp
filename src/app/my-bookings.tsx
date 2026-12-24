@@ -14,6 +14,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
 import { AppImage } from '@/components/feedback/AppImage';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { BookingCardSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
@@ -34,26 +35,31 @@ import {
 import type { Booking } from '@/features/bookings/schemas';
 import { formatVisit } from '@/features/bookings/visit';
 import { formatPrice } from '@/features/rooms/format';
+import { locale, t } from '@/i18n';
 
 type StatusFilter = 'all' | Booking['status'];
 
 const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
-  { key: 'all', label: 'Todas' },
-  { key: 'pending', label: 'Pendentes' },
-  { key: 'accepted', label: 'Aceites' },
-  { key: 'declined', label: 'Recusadas' },
-  { key: 'cancelled', label: 'Canceladas' },
+  { key: 'all', label: t('Todas') },
+  { key: 'pending', label: t('Pendentes') },
+  { key: 'accepted', label: t('Aceites') },
+  { key: 'declined', label: t('Recusadas') },
+  { key: 'cancelled', label: t('Canceladas') },
 ];
 
 function StatusBadge({ status, reserved }: { status: Booking['status']; reserved?: boolean }) {
   const config =
     status === 'accepted' && reserved
-      ? { label: 'Reservado', bg: 'bg-primary-50', text: 'text-primary-700' }
+      ? { label: t('Reservado'), bg: 'bg-primary-50', text: 'text-primary-700' }
       : {
-          pending: { label: 'Pendente', bg: 'bg-warning-100', text: 'text-warning-700' },
-          accepted: { label: 'Proposta aceite', bg: 'bg-success-100', text: 'text-success-700' },
-          declined: { label: 'Recusada', bg: 'bg-error-100', text: 'text-error-700' },
-          cancelled: { label: 'Cancelada', bg: 'bg-background-100', text: 'text-typography-500' },
+          pending: { label: t('Pendente'), bg: 'bg-warning-100', text: 'text-warning-700' },
+          accepted: { label: t('Proposta aceite'), bg: 'bg-success-100', text: 'text-success-700' },
+          declined: { label: t('Recusada'), bg: 'bg-error-100', text: 'text-error-700' },
+          cancelled: {
+            label: t('Cancelada'),
+            bg: 'bg-background-100',
+            text: 'text-typography-500',
+          },
         }[status];
   return (
     <Box className={cn('rounded-lg px-2 py-1', config.bg)}>
@@ -97,7 +103,11 @@ function BookingCard({
             </HStack>
             <HStack className="items-center justify-between gap-2">
               <Text size="sm" className="text-typography-600 flex-1">
-                {`Entrada a ${booking.moveInDate.toLocaleDateString('pt-PT')} · ${booking.durationMonths} ${booking.durationMonths === 1 ? 'mês' : 'meses'}`}
+                {t('Entrada a {{moveInDate}} · {{durationMonths}} {{unit}}', {
+                  moveInDate: booking.moveInDate.toLocaleDateString(locale()),
+                  durationMonths: booking.durationMonths,
+                  unit: booking.durationMonths === 1 ? t('mês') : t('meses'),
+                })}
               </Text>
               <StatusBadge status={booking.status} reserved={booking.reserved} />
             </HStack>
@@ -105,7 +115,7 @@ function BookingCard({
               <HStack className="items-center gap-2">
                 <Icon as={CalendarCheck} size="md" className="text-success-700" />
                 <Text size="sm" className="text-typography-700 font-body-medium flex-1">
-                  {`Visita: ${formatVisit(booking.visitAt)}`}
+                  {t('Visita: {{visitAt}}', { visitAt: formatVisit(booking.visitAt) })}
                 </Text>
               </HStack>
             ) : null}
@@ -115,7 +125,7 @@ function BookingCard({
       {isActiveBooking(booking) && onCancel ? (
         <Pressable onPress={onCancel} className="items-end py-1">
           <Text size="sm" className="text-error-600 font-body-medium">
-            Cancelar proposta
+            {t('Cancelar proposta')}
           </Text>
         </Pressable>
       ) : null}
@@ -127,7 +137,8 @@ export default function MyBookingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useFeedbackToast();
-  const { data: bookings, isPending, isError, refetch } = useMyBookings();
+  const bookingsQuery = useMyBookings();
+  const { data: bookings } = bookingsQuery;
   const cancelBooking = useCancelBooking();
   const { mutate: markSeen } = useMarkBookingSeen();
 
@@ -161,21 +172,23 @@ export default function MyBookingsScreen() {
   const handleCancel = async (booking: Booking) => {
     const r = await dialog.confirm({
       icon: CalendarX,
-      title: 'Cancelar proposta?',
+      title: t('Cancelar proposta?'),
       message:
         booking.status === 'accepted'
-          ? 'O senhorio já aceitou a sua proposta e será avisado de que desistiu.'
-          : 'O senhorio deixa de contar consigo. Depois pode enviar uma nova proposta, com outra data.',
-      confirmLabel: 'Cancelar proposta',
+          ? t('O senhorio já aceitou a sua proposta e será avisado de que desistiu.')
+          : t(
+              'O senhorio deixa de contar consigo. Depois pode enviar uma nova proposta, com outra data.',
+            ),
+      confirmLabel: t('Cancelar proposta'),
       destructive: true,
     });
     if (!r.ok) return;
     cancelBooking.mutate(booking.id, {
       onSuccess: () => {
-        toast.success('Proposta cancelada');
+        toast.success(t('Proposta cancelada'));
       },
       onError: (error) => {
-        void dialog.fromError(error, { title: 'Não foi possível cancelar' });
+        void dialog.fromError(error, { title: t('Não foi possível cancelar') });
       },
     });
   };
@@ -187,14 +200,14 @@ export default function MyBookingsScreen() {
         <InputField
           value={search}
           onChangeText={setSearch}
-          placeholder="Pesquisar"
+          placeholder={t('Pesquisar')}
           className="placeholder:text-typography-500"
         />
       </Input>
       <View ref={filterAnchor} collapsable={false}>
         <Pressable
           onPress={() => setFilterOpen((v) => !v)}
-          accessibilityLabel="Filtrar por estado"
+          accessibilityLabel={t('Filtrar por estado')}
           className="bg-primary-500 items-center justify-center rounded-2xl p-5"
         >
           <Icon as={ListFilter} size={20} className="text-typography-0" />
@@ -217,26 +230,15 @@ export default function MyBookingsScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">Propostas de reserva</Text>
+        <Text className="text-typography-600 font-body-medium">{t('Propostas de reserva')}</Text>
       </HStack>
 
-      {isPending ? (
+      {!bookings ? (
         <VStack className="gap-6 px-6 pt-6">
+          <LoadFailedNotice queries={[bookingsQuery]} className="" />
           {[0, 1, 2].map((i) => (
             <BookingCardSkeleton key={i} />
           ))}
-        </VStack>
-      ) : isError && !bookings ? (
-        <VStack className="flex-1 items-center justify-center gap-3 px-8">
-          <Text bold size="lg" className="text-typography-900 text-center">
-            Não foi possível carregar
-          </Text>
-          <Text size="sm" className="text-typography-500 text-center">
-            Verifique a sua ligação e tente de novo.
-          </Text>
-          <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
-            <ButtonText>Tentar de novo</ButtonText>
-          </Button>
         </VStack>
       ) : list.length === 0 ? (
         <VStack className="flex-1 items-center justify-center gap-3 px-8">
@@ -244,13 +246,13 @@ export default function MyBookingsScreen() {
             <Icon as={CalendarCheck} size="xl" className="text-primary-600" />
           </Box>
           <Text bold size="lg" className="text-typography-900 text-center">
-            Ainda não enviou propostas
+            {t('Ainda não enviou propostas')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Explore os quartos disponíveis e envie uma proposta ao senhorio.
+            {t('Explore os quartos disponíveis e envie uma proposta ao senhorio.')}
           </Text>
           <Button onPress={() => router.replace('/')} className="mt-2 h-12 rounded-2xl px-6">
-            <ButtonText>Procurar quartos</ButtonText>
+            <ButtonText>{t('Procurar quartos')}</ButtonText>
           </Button>
         </VStack>
       ) : (
@@ -270,10 +272,10 @@ export default function MyBookingsScreen() {
           ListEmptyComponent={
             <VStack className="items-center gap-2 px-8 pt-12">
               <Text bold className="text-typography-900 text-center">
-                Sem resultados
+                {t('Sem resultados')}
               </Text>
               <Text size="sm" className="text-typography-500 text-center">
-                Não há propostas que correspondam à pesquisa.
+                {t('Não há propostas que correspondam à pesquisa.')}
               </Text>
             </VStack>
           }

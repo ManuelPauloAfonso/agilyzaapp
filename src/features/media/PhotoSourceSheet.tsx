@@ -1,7 +1,6 @@
 import { Camera, Images } from 'lucide-react-native';
 import type React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import {
   Actionsheet,
   ActionsheetBackdrop,
@@ -13,6 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 import { waitForModalClose } from '@/lib/modal';
 
 import type { PhotoSource } from './pick-images';
@@ -69,8 +69,12 @@ export function PhotoSourceSheet({
           <Text bold size="lg" className="text-typography-900 px-4 pt-2 pb-1">
             {title}
           </Text>
-          <Row icon={Camera} label="Tirar foto" onPress={() => void choose('camera')} />
-          <Row icon={Images} label="Escolher da galeria" onPress={() => void choose('library')} />
+          <Row icon={Camera} label={t('Tirar foto')} onPress={() => void choose('camera')} />
+          <Row
+            icon={Images}
+            label={t('Escolher da galeria')}
+            onPress={() => void choose('library')}
+          />
         </VStack>
       </ActionsheetContent>
     </Actionsheet>

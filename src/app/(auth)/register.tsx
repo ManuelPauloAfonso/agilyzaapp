@@ -14,7 +14,6 @@ import { useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Checkbox, CheckboxIcon, CheckboxIndicator } from '@/components/ui/checkbox';
 import {
@@ -41,6 +40,7 @@ import {
   type RegisterInput,
   registerSchema,
 } from '@/features/auth/schemas';
+import { t } from '@/i18n';
 import { openLegal } from '@/lib/legal';
 
 export default function RegisterScreen() {
@@ -73,15 +73,15 @@ export default function RegisterScreen() {
   const studentType = useWatch({ control, name: 'studentType' });
   const landlordType = useWatch({ control, name: 'landlordType' });
 
-  const accountLabel = accountType === 'student' ? 'Estudante' : 'Senhorio';
+  const accountLabel = accountType === 'student' ? t('Estudante') : t('Senhorio');
   const subtypeLabel =
     accountType === 'student'
       ? studentType === 'international'
-        ? 'Internacional'
-        : 'Nacional'
+        ? t('Internacional')
+        : t('Nacional')
       : landlordType === 'property_manager'
-        ? 'Gestor de imóveis'
-        : 'Em nome individual';
+        ? t('Gestor de imóveis')
+        : t('Em nome individual');
 
   const selectAccountType = (type: AccountType) => {
     form.setValue('accountType', type);
@@ -101,7 +101,7 @@ export default function RegisterScreen() {
     try {
       await register.mutateAsync(data as unknown as RegisterInput);
     } catch (error) {
-      void showAuthError(error, { title: 'Não foi possível criar a conta' });
+      void showAuthError(error, { title: t('Não foi possível criar a conta') });
     }
   };
 
@@ -125,17 +125,19 @@ export default function RegisterScreen() {
             >
               <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
             </Pressable>
-            <Text className="text-typography-500 text-sm">Passo {step} de 3</Text>
+            <Text className="text-typography-500 text-sm">
+              {t('Passo {{step}} de 3', { step })}
+            </Text>
           </HStack>
 
           {step === 1 && (
             <VStack className="gap-6">
               <VStack className="gap-2">
                 <Text size="2xl" bold className="text-typography-900">
-                  Quem és?
+                  {t('Quem és?')}
                 </Text>
                 <Text className="text-typography-500">
-                  Escolhe o teu perfil para personalizarmos a tua conta.
+                  {t('Escolhe o teu perfil para personalizarmos a tua conta.')}
                 </Text>
               </VStack>
 
@@ -143,15 +145,15 @@ export default function RegisterScreen() {
                 selected={accountType === 'student'}
                 onPress={() => selectAccountType('student')}
                 icon={GraduationCap}
-                title="Sou estudante"
-                subtitle="Procuro quarto para arrendar"
+                title={t('Sou estudante')}
+                subtitle={t('Procuro quarto para arrendar')}
               />
               <SelectableCard
                 selected={accountType === 'landlord'}
                 onPress={() => selectAccountType('landlord')}
                 icon={Home}
-                title="Sou senhorio"
-                subtitle="Tenho quartos para arrendar"
+                title={t('Sou senhorio')}
+                subtitle={t('Tenho quartos para arrendar')}
               />
 
               <Button
@@ -159,7 +161,7 @@ export default function RegisterScreen() {
                 disabled={!accountType}
                 className="h-14 rounded-2xl"
               >
-                <ButtonText>Continuar</ButtonText>
+                <ButtonText>{t('Continuar')}</ButtonText>
               </Button>
             </VStack>
           )}
@@ -168,10 +170,10 @@ export default function RegisterScreen() {
             <VStack className="gap-6">
               <VStack className="gap-2">
                 <Text size="2xl" bold className="text-typography-900">
-                  Tipo de estudante
+                  {t('Tipo de estudante')}
                 </Text>
                 <Text className="text-typography-500">
-                  Vais estudar em Portugal ou vens de outro país?
+                  {t('Vais estudar em Portugal ou vens de outro país?')}
                 </Text>
               </VStack>
 
@@ -179,15 +181,15 @@ export default function RegisterScreen() {
                 selected={studentType === 'national'}
                 onPress={() => form.setValue('studentType', 'national')}
                 icon={MapPin}
-                title="Nacional"
-                subtitle="Estudo em Portugal"
+                title={t('Nacional')}
+                subtitle={t('Estudo em Portugal')}
               />
               <SelectableCard
                 selected={studentType === 'international'}
                 onPress={() => form.setValue('studentType', 'international')}
                 icon={Globe}
-                title="Internacional"
-                subtitle="Vou estudar vindo de outro país"
+                title={t('Internacional')}
+                subtitle={t('Vou estudar vindo de outro país')}
               />
 
               <Button
@@ -195,7 +197,7 @@ export default function RegisterScreen() {
                 disabled={!studentType}
                 className="h-14 rounded-2xl"
               >
-                <ButtonText>Continuar</ButtonText>
+                <ButtonText>{t('Continuar')}</ButtonText>
               </Button>
             </VStack>
           )}
@@ -204,10 +206,10 @@ export default function RegisterScreen() {
             <VStack className="gap-6">
               <VStack className="gap-2">
                 <Text size="2xl" bold className="text-typography-900">
-                  Tipo de senhorio
+                  {t('Tipo de senhorio')}
                 </Text>
                 <Text className="text-typography-500">
-                  Arrendas os teus próprios quartos ou geres imóveis?
+                  {t('Arrendas os teus próprios quartos ou geres imóveis?')}
                 </Text>
               </VStack>
 
@@ -215,15 +217,15 @@ export default function RegisterScreen() {
                 selected={landlordType === 'individual'}
                 onPress={() => form.setValue('landlordType', 'individual')}
                 icon={User}
-                title="Em nome individual"
-                subtitle="Arrendo quartos a título pessoal"
+                title={t('Em nome individual')}
+                subtitle={t('Arrendo quartos a título pessoal')}
               />
               <SelectableCard
                 selected={landlordType === 'property_manager'}
                 onPress={() => form.setValue('landlordType', 'property_manager')}
                 icon={Building2}
-                title="Gestor de imóveis"
-                subtitle="Giro imóveis para terceiros"
+                title={t('Gestor de imóveis')}
+                subtitle={t('Giro imóveis para terceiros')}
               />
 
               <Button
@@ -231,7 +233,7 @@ export default function RegisterScreen() {
                 disabled={!landlordType}
                 className="h-14 rounded-2xl"
               >
-                <ButtonText>Continuar</ButtonText>
+                <ButtonText>{t('Continuar')}</ButtonText>
               </Button>
             </VStack>
           )}
@@ -240,14 +242,14 @@ export default function RegisterScreen() {
             <VStack className="gap-6">
               <VStack className="gap-2">
                 <Text size="2xl" bold className="text-typography-900">
-                  Criar conta
+                  {t('Criar conta')}
                 </Text>
                 <HStack className="w-full items-center justify-between">
                   <Text className="text-typography-500 text-sm">
                     {accountLabel} · {subtypeLabel}
                   </Text>
                   <Pressable onPress={() => setStep(1)}>
-                    <Text className="text-primary-600">Alterar</Text>
+                    <Text className="text-primary-600">{t('Alterar')}</Text>
                   </Pressable>
                 </HStack>
               </VStack>
@@ -260,7 +262,7 @@ export default function RegisterScreen() {
                     <FormControl isInvalid={!!errors.name}>
                       <FormControlLabel>
                         <FormControlLabelText className="text-typography-400 font-body text-sm">
-                          Nome completo
+                          {t('Nome completo')}
                         </FormControlLabelText>
                       </FormControlLabel>
                       <Input
@@ -271,7 +273,7 @@ export default function RegisterScreen() {
                           value={value}
                           onChangeText={onChange}
                           onBlur={onBlur}
-                          placeholder="ex: João Silva"
+                          placeholder={t('ex: João Silva')}
                           autoCapitalize="words"
                           returnKeyType="next"
                           className="placeholder:text-typography-400"
@@ -302,7 +304,7 @@ export default function RegisterScreen() {
                           value={value}
                           onChangeText={onChange}
                           onBlur={onBlur}
-                          placeholder="ex: nome@email.pt"
+                          placeholder={t('ex: nome@email.pt')}
                           autoCapitalize="none"
                           autoCorrect={false}
                           keyboardType="email-address"
@@ -324,7 +326,7 @@ export default function RegisterScreen() {
                     <FormControl isInvalid={!!errors.password}>
                       <FormControlLabel>
                         <FormControlLabelText className="text-typography-400 font-body text-sm">
-                          Palavra-passe
+                          {t('Palavra-passe')}
                         </FormControlLabelText>
                       </FormControlLabel>
                       <PasswordInput
@@ -350,7 +352,7 @@ export default function RegisterScreen() {
                     <FormControl isInvalid={!!errors.confirmPassword}>
                       <FormControlLabel>
                         <FormControlLabelText className="text-typography-400 font-body text-sm">
-                          Confirmar palavra-passe
+                          {t('Confirmar palavra-passe')}
                         </FormControlLabelText>
                       </FormControlLabel>
                       <PasswordInput
@@ -379,7 +381,7 @@ export default function RegisterScreen() {
                       <FormControl isInvalid={!!errors.country}>
                         <FormControlLabel>
                           <FormControlLabelText className="text-typography-400 font-body text-sm">
-                            País de origem
+                            {t('País de origem')}
                           </FormControlLabelText>
                         </FormControlLabel>
                         <Input
@@ -390,7 +392,7 @@ export default function RegisterScreen() {
                             value={value ?? ''}
                             onChangeText={onChange}
                             onBlur={onBlur}
-                            placeholder="ex: Brasil"
+                            placeholder={t('ex: Brasil')}
                             returnKeyType="next"
                             className="placeholder:text-typography-400"
                           />
@@ -412,7 +414,7 @@ export default function RegisterScreen() {
                         <FormControl isInvalid={!!errors.companyName}>
                           <FormControlLabel>
                             <FormControlLabelText className="text-typography-400 font-body text-sm">
-                              Nome da empresa
+                              {t('Nome da empresa')}
                             </FormControlLabelText>
                           </FormControlLabel>
                           <Input
@@ -423,7 +425,7 @@ export default function RegisterScreen() {
                               value={value ?? ''}
                               onChangeText={onChange}
                               onBlur={onBlur}
-                              placeholder="ex: Agyliza Imobiliária, Lda."
+                              placeholder={t('ex: Agyliza Imobiliária, Lda.')}
                               returnKeyType="next"
                               className="placeholder:text-typography-400"
                             />
@@ -444,7 +446,7 @@ export default function RegisterScreen() {
                         <FormControl isInvalid={!!errors.nif}>
                           <FormControlLabel>
                             <FormControlLabelText className="text-typography-400 font-body text-sm">
-                              NIF
+                              {t('NIF')}
                             </FormControlLabelText>
                           </FormControlLabel>
                           <Input
@@ -455,7 +457,7 @@ export default function RegisterScreen() {
                               value={value ?? ''}
                               onChangeText={onChange}
                               onBlur={onBlur}
-                              placeholder="ex: 123456789"
+                              placeholder={t('ex: 123456789')}
                               keyboardType="number-pad"
                               maxLength={9}
                               returnKeyType="done"
@@ -488,21 +490,21 @@ export default function RegisterScreen() {
                           </CheckboxIndicator>
                         </Checkbox>
                         <Text size="sm" className="text-typography-500 flex-1">
-                          Li e aceito os{' '}
+                          {t('Li e aceito os')}{' '}
                           <Text
                             size="sm"
                             onPress={() => void openLegal('terms')}
                             className="text-primary-600 font-body-medium"
                           >
-                            Termos de Uso
+                            {t('Termos de Uso')}
                           </Text>{' '}
-                          e a{' '}
+                          {t('e a')}{' '}
                           <Text
                             size="sm"
                             onPress={() => void openLegal('privacy')}
                             className="text-primary-600 font-body-medium"
                           >
-                            Política de Privacidade
+                            {t('Política de Privacidade')}
                           </Text>
                           .
                         </Text>
@@ -520,15 +522,15 @@ export default function RegisterScreen() {
                   className="h-14 rounded-2xl"
                 >
                   {register.isPending && <ButtonSpinner color="white" />}
-                  <ButtonText>Criar conta</ButtonText>
+                  <ButtonText>{t('Criar conta')}</ButtonText>
                 </Button>
 
                 <SocialAuth />
 
                 <HStack className="items-center justify-center">
-                  <Text className="text-typography-500">Já tenho conta? </Text>
+                  <Text className="text-typography-500">{t('Já tenho conta?')} </Text>
                   <Pressable onPress={() => router.push('/login')}>
-                    <Text className="text-primary-600 font-body-bold">Entrar</Text>
+                    <Text className="text-primary-600 font-body-bold">{t('Entrar')}</Text>
                   </Pressable>
                 </HStack>
               </VStack>

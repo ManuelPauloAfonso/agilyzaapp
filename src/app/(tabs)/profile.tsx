@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { Linking, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { ProfileSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { TAB_BAR_HEIGHT } from '@/components/navigation/TabBar';
@@ -40,6 +41,7 @@ import { useBlockedUsers, useUnblockUser } from '@/features/safety/hooks';
 import type { BlockedUser } from '@/features/safety/schemas';
 import { avatarUrl } from '@/features/users/avatar-url';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 import { CONTACT_EMAIL, openLegal } from '@/lib/legal';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -85,7 +87,8 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const toast = useFeedbackToast();
   const { user } = useAuthUser();
-  const { data: profile } = useMyProfile();
+  const profileQuery = useMyProfile();
+  const { data: profile } = profileQuery;
   const signOut = useSignOut();
   const { data: blocked = [] } = useBlockedUsers();
   const unblock = useUnblockUser();
@@ -99,23 +102,30 @@ export default function ProfileScreen() {
 
   const accountLabel =
     profile?.accountType === 'landlord'
-      ? `Senhorio · ${profile.landlordType === 'property_manager' ? 'Gestor de imóveis' : 'Em nome individual'}`
+      ? t('Senhorio · {{unit}}', {
+          unit:
+            profile.landlordType === 'property_manager'
+              ? t('Gestor de imóveis')
+              : t('Em nome individual'),
+        })
       : profile?.accountType === 'student'
-        ? `Estudante · ${profile.studentType === 'international' ? 'Internacional' : 'Nacional'}`
+        ? t('Estudante · {{unit}}', {
+            unit: profile.studentType === 'international' ? t('Internacional') : t('Nacional'),
+          })
         : '';
 
   const handleSignOut = async () => {
     const ok = await dialog.confirm({
       icon: LogOut,
-      title: 'Terminar sessão?',
-      message: 'Para ver mensagens e propostas, terá de voltar a entrar.',
-      confirmLabel: 'Terminar sessão',
+      title: t('Terminar sessão?'),
+      message: t('Para ver mensagens e propostas, terá de voltar a entrar.'),
+      confirmLabel: t('Terminar sessão'),
       destructive: true,
     });
     if (!ok.ok) return;
     signOut.mutate(undefined, {
       onError: (error) =>
-        void dialog.fromError(error, { title: 'Não foi possível terminar a sessão' }),
+        void dialog.fromError(error, { title: t('Não foi possível terminar a sessão') }),
     });
   };
 
@@ -124,8 +134,8 @@ export default function ProfileScreen() {
       () =>
         void dialog.info({
           icon: Mail,
-          title: 'Contacto',
-          message: `Escreva-nos para ${CONTACT_EMAIL}.`,
+          title: t('Contacto'),
+          message: t('Escreva-nos para {{CONTACT_EMAIL}}.', { CONTACT_EMAIL }),
         }),
     );
   };
@@ -133,14 +143,15 @@ export default function ProfileScreen() {
   const handleUnblock = async (u: BlockedUser) => {
     const r = await dialog.confirm({
       icon: UserRoundCheck,
-      title: 'Desbloquear utilizador?',
-      message: `Voltará a ver os quartos e mensagens de ${u.name}.`,
-      confirmLabel: 'Desbloquear',
+      title: t('Desbloquear utilizador?'),
+      message: t('Voltará a ver os quartos e mensagens de {{name}}.', { name: u.name }),
+      confirmLabel: t('Desbloquear'),
     });
     if (!r.ok) return;
     unblock.mutate(u.blockedUid, {
-      onSuccess: () => toast.success('Utilizador desbloqueado'),
-      onError: (error) => void dialog.fromError(error, { title: 'Não foi possível desbloquear' }),
+      onSuccess: () => toast.success(t('Utilizador desbloqueado')),
+      onError: (error) =>
+        void dialog.fromError(error, { title: t('Não foi possível desbloquear') }),
     });
   };
 
@@ -149,8 +160,9 @@ export default function ProfileScreen() {
       <Box className="flex-1" style={{ paddingTop: insets.top }}>
         <VStack className="gap-8 px-6 pt-3">
           <Text size="2xl" bold className="text-typography-900">
-            Perfil
+            {t('Perfil')}
           </Text>
+          <LoadFailedNotice queries={[profileQuery]} className="" />
           <ProfileSkeleton />
         </VStack>
       </Box>
@@ -161,7 +173,7 @@ export default function ProfileScreen() {
     <Box className="flex-1" style={{ paddingTop: insets.top }}>
       {/* Título fixo, como nos outros separadores. */}
       <Text size="2xl" bold className="text-typography-900 px-6 pt-3 pb-2">
-        Perfil
+        {t('Perfil')}
       </Text>
       <ScrollView
         contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 16 }}
@@ -197,13 +209,13 @@ export default function ProfileScreen() {
 
           <MenuRow
             icon={Pencil}
-            label="Editar perfil"
+            label={t('Editar perfil')}
             onPress={() => router.push('/profile/edit')}
           />
 
           <MenuRow
             icon={FileText}
-            label="Propostas de reserva"
+            label={t('Propostas de reserva')}
             onPress={() => router.push('/my-bookings')}
           />
 
@@ -212,37 +224,37 @@ export default function ProfileScreen() {
               <MenuRow icon={HeartHandshake} label="Match" onPress={() => router.push('/match')} />
               <MenuRow
                 icon={SlidersHorizontal}
-                label="O que procuro"
+                label={t('O que procuro')}
                 onPress={() => router.push('/preferences')}
               />
             </>
           ) : null}
 
-          <Section title="Notificações">
+          <Section title={t('Notificações')}>
             <ToggleRow
-              label="Mensagens"
-              description="Avisos de novas mensagens"
+              label={t('Mensagens')}
+              description={t('Avisos de novas mensagens')}
               value={prefs.messages}
               onChange={(v) => setPrefs({ ...prefs, messages: v })}
               disabled={prefsPending}
             />
             <ToggleRow
-              label="Propostas e matches"
-              description="Avisos de propostas, visitas e matches"
+              label={t('Propostas e matches')}
+              description={t('Avisos de propostas, visitas e matches')}
               value={prefs.bookings}
               onChange={(v) => setPrefs({ ...prefs, bookings: v })}
               disabled={prefsPending}
             />
           </Section>
 
-          <Section title="Conta">
+          <Section title={t('Conta')}>
             <VStack className="gap-2">
               {blocked.length > 0 ? (
                 <VStack className="border-outline-100 bg-background-0 rounded-2xl border p-3">
                   <HStack className="items-center gap-2 px-1 pb-2">
                     <Icon as={Ban} size="sm" className="text-typography-500" />
                     <Text size="sm" className="text-typography-500 font-body-medium">
-                      Utilizadores bloqueados
+                      {t('Utilizadores bloqueados')}
                     </Text>
                   </HStack>
                   {blocked.map((u) => (
@@ -263,7 +275,7 @@ export default function ProfileScreen() {
                       </HStack>
                       <Pressable onPress={() => handleUnblock(u)}>
                         <Text size="sm" className="text-primary-600 font-body-medium">
-                          Desbloquear
+                          {t('Desbloquear')}
                         </Text>
                       </Pressable>
                     </HStack>
@@ -273,37 +285,37 @@ export default function ProfileScreen() {
 
               <MenuRow
                 icon={Trash2}
-                label="Apagar conta"
+                label={t('Apagar conta')}
                 onPress={() => setDeleteOpen(true)}
                 destructive
               />
             </VStack>
           </Section>
 
-          <Section title="Sobre">
+          <Section title={t('Sobre')}>
             <MenuRow
               icon={ScrollText}
-              label="Termos de Uso"
+              label={t('Termos de Uso')}
               onPress={() => void openLegal('terms')}
             />
             <MenuRow
               icon={ShieldCheck}
-              label="Política de Privacidade"
+              label={t('Política de Privacidade')}
               onPress={() => void openLegal('privacy')}
             />
             <MenuRow
               icon={Cookie}
-              label="Política de Cookies"
+              label={t('Política de Cookies')}
               onPress={() => void openLegal('cookies')}
             />
-            <MenuRow icon={Mail} label="Contacto" onPress={handleContact} />
+            <MenuRow icon={Mail} label={t('Contacto')} onPress={handleContact} />
             <Text size="xs" className="text-typography-400 pt-1">
-              Versão {version}
+              {t('Versão {{version}}', { version })}
             </Text>
             {__DEV__ ? (
               <Pressable onPress={() => router.push('/dev/dialogs' as Href)} className="py-1">
                 <Text size="xs" className="text-primary-600 font-body-medium">
-                  Dev · diálogos e skeletons
+                  {t('Dev · diálogos e skeletons')}
                 </Text>
               </Pressable>
             ) : null}
@@ -316,7 +328,7 @@ export default function ProfileScreen() {
             disabled={signOut.isPending}
             className="h-14 rounded-2xl"
           >
-            <ButtonText>Terminar sessão</ButtonText>
+            <ButtonText>{t('Terminar sessão')}</ButtonText>
           </Button>
         </VStack>
       </ScrollView>

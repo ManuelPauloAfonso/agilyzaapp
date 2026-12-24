@@ -11,6 +11,7 @@ import { getCurrentPushToken } from '@/features/notifications/token';
 import { withoutUndefined } from '@/features/users/api';
 import { userKeys } from '@/features/users/queries';
 import type { UserProfileInput } from '@/features/users/schemas';
+import { t } from '@/i18n';
 import { auth, db } from '@/lib/firebase';
 import { sendPasswordResetLink } from './email-sender';
 import { sendConfirmationEmail } from './email-verification';
@@ -48,7 +49,9 @@ export function useRegister() {
         } catch {
           // A conta já existe: o account-type pede os dados e grava o perfil.
           throw new Error(
-            'A sua conta foi criada, mas não foi possível guardar o perfil. Escolha o tipo de conta para concluir.',
+            t(
+              'A sua conta foi criada, mas não foi possível guardar o perfil. Escolha o tipo de conta para concluir.',
+            ),
           );
         } finally {
           // O `useMyProfile` pode ter lido `null` antes do setDoc: relê antes de

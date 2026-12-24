@@ -1,14 +1,17 @@
-const VISIT_DAY = new Intl.DateTimeFormat('pt-PT', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
+import { getLanguage, type Language, locale } from '@/i18n';
 
 const time = (date: Date) =>
   `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 
 /** "sexta-feira, 26 de dezembro, às 15:00" (nas notificações: `formatVisit` das functions). */
-export const formatVisit = (date: Date): string => `${VISIT_DAY.format(date)}, às ${time(date)}`;
+export function formatVisit(date: Date, language: Language = getLanguage()): string {
+  const day = new Intl.DateTimeFormat(language === 'pt' ? 'pt-PT' : locale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(date);
+  return `${day}${language === 'pt' ? ', às' : ' at'} ${time(date)}`;
+}
 
 /** Sugestão inicial: amanhã às 15:00. */
 export function defaultVisitDate(now = new Date()): Date {

@@ -15,6 +15,13 @@ test('data.url tem prioridade sobre o tipo', () => {
   );
 });
 
+test('aviso para todos abre o texto completo em Notificações', () => {
+  assert.equal(
+    notificationHref({ type: 'announcement', url: '/notifications?open=a1' }),
+    '/notifications?open=a1',
+  );
+});
+
 test('mensagens antigas sem url usam o tipo', () => {
   assert.equal(notificationHref({ type: 'message', conversationId: 'c' }), '/conversations/c');
   assert.equal(notificationHref({ type: 'booking_request', bookingId: 'b' }), '/requests/b');

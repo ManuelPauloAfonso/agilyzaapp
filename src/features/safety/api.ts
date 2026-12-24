@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  getDocsFromServer,
   orderBy,
   query,
   serverTimestamp,
@@ -11,6 +12,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { signOutFromGoogle } from '@/features/auth/google-signin';
+import { t } from '@/i18n';
 import { auth, db } from '@/lib/firebase';
 import { type BlockedUser, blockedUserSchema, type ReportInput } from './schemas';
 
@@ -54,7 +56,7 @@ export async function unblockUser(uid: string, otherUid: string) {
 }
 
 export async function fetchBlockedUsers(uid: string): Promise<BlockedUser[]> {
-  const snap = await getDocs(query(blockedRef(uid), orderBy('createdAt', 'desc')));
+  const snap = await getDocsFromServer(query(blockedRef(uid), orderBy('createdAt', 'desc')));
   return snap.docs.map((d) =>
     blockedUserSchema.parse({ ...(d.data() as object), blockedUid: d.id }),
   );
@@ -91,7 +93,7 @@ export async function deleteUserData(uid: string): Promise<void> {
  */
 export async function deleteUserAccount(): Promise<void> {
   const user = auth.currentUser;
-  if (!user) throw new Error('Sessão necessária');
+  if (!user) throw new Error(t('Sessão necessária'));
 
   await deleteUserData(user.uid);
   await deleteUser(user);
@@ -101,9 +103,9 @@ export async function deleteUserAccount(): Promise<void> {
 /** Reautenticação com palavra-passe (Firebase exige login recente para apagar). */
 export async function reauthenticateWithPassword(password: string): Promise<void> {
   const user = auth.currentUser;
-  if (!user) throw new Error('Sessão necessária');
+  if (!user) throw new Error(t('Sessão necessária'));
   const email = user.email;
-  if (!email) throw new Error('Não foi possível identificar o email da conta');
+  if (!email) throw new Error(t('Não foi possível identificar o email da conta'));
 
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(email, password));
 }

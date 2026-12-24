@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, Map as MapIcon, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { RefetchIndicator } from '@/components/feedback/RefetchIndicator';
 import { RoomCardSkeleton } from '@/components/feedback/skeletons';
 import { Box } from '@/components/ui/box';
@@ -35,35 +35,20 @@ import {
   type SearchFilters,
 } from '@/features/rooms/search/schemas';
 import { useRecentSearches } from '@/features/rooms/search/store';
+import { t } from '@/i18n';
 import { MODAL_DISMISS_MS } from '@/lib/modal';
-
-function SearchErrorState({ onRetry }: { onRetry: () => void }) {
-  return (
-    <VStack className="flex-1 items-center justify-center gap-3 px-8">
-      <Text bold size="lg" className="text-typography-900 text-center">
-        Não foi possível carregar
-      </Text>
-      <Text size="sm" className="text-typography-500 text-center">
-        Verifique a sua ligação e tente de novo.
-      </Text>
-      <Button onPress={onRetry} className="mt-2 h-12 rounded-2xl px-6">
-        <ButtonText>Tentar de novo</ButtonText>
-      </Button>
-    </VStack>
-  );
-}
 
 function SearchEmptyState({ onClear }: { onClear: () => void }) {
   return (
     <VStack className="items-center gap-3 px-8 pt-16">
       <Text bold size="lg" className="text-typography-900 text-center">
-        Nenhum quarto encontrado
+        {t('Nenhum quarto encontrado')}
       </Text>
       <Text size="sm" className="text-typography-500 text-center">
-        Tente outra pesquisa ou limpe os filtros.
+        {t('Tente outra pesquisa ou limpe os filtros.')}
       </Text>
       <Button onPress={onClear} className="mt-2 h-12 rounded-2xl px-6">
-        <ButtonText>Limpar filtros</ButtonText>
+        <ButtonText>{t('Limpar filtros')}</ButtonText>
       </Button>
     </VStack>
   );
@@ -92,17 +77,17 @@ export default function SearchScreen() {
   const addSearch = useRecentSearches((state) => state.addSearch);
   const clearSearches = useRecentSearches((state) => state.clearSearches);
 
+  const search = useRoomSearch(appliedFilters);
   const {
     data,
     isPending,
     isError,
     isRefetching,
-    refetch,
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
-  } = useRoomSearch(appliedFilters);
+  } = search;
 
   const rooms = data?.pages.flatMap((page) => page.rooms) ?? [];
   const visibleRooms = filterRooms(rooms, appliedFilters, debouncedQuery);
@@ -150,13 +135,13 @@ export default function SearchScreen() {
   }, [shouldAutoFetch, fetchNextPage]);
 
   const showSkeletons =
-    isPending || (visibleRooms.length === 0 && !!hasNextPage && !isFetchNextPageError);
+    !data || (visibleRooms.length === 0 && !!hasNextPage && !isFetchNextPageError);
   const listData: (Room | null)[] = showSkeletons ? [null, null, null] : visibleRooms;
 
   const countText =
     visibleRooms.length === 1 && !hasNextPage
-      ? '1 quarto'
-      : `${visibleRooms.length}${hasNextPage ? '+' : ''} quartos`;
+      ? t('1 quarto')
+      : t('{{count}} quartos', { count: `${visibleRooms.length}${hasNextPage ? '+' : ''}` });
 
   const submitQuery = (value = query) => {
     const trimmed = value.trim();
@@ -187,7 +172,8 @@ export default function SearchScreen() {
           <RecentSearches searches={searches} onSelect={submitQuery} onClear={clearSearches} />
         </Box>
       ) : null}
-      {!showSkeletons && !isError ? (
+      <LoadFailedNotice queries={[search]} />
+      {!showSkeletons ? (
         <HStack className="items-center gap-2 px-6">
           <Text size="sm" className="text-typography-500">
             {countText}
@@ -204,10 +190,10 @@ export default function SearchScreen() {
       {isFetchNextPageError ? (
         <>
           <Text size="sm" className="text-typography-500">
-            Não foi possível carregar mais.
+            {t('Não foi possível carregar mais.')}
           </Text>
           <Pressable onPress={() => fetchNextPage()}>
-            <Text className="text-primary-600 font-body-medium">Tentar de novo</Text>
+            <Text className="text-primary-600 font-body-medium">{t('Tentar de novo')}</Text>
           </Pressable>
         </>
       ) : null}
@@ -232,7 +218,7 @@ export default function SearchScreen() {
             ref={inputRef}
             value={query}
             onChangeText={setQuery}
-            placeholder="Pesquisar quartos"
+            placeholder={t('Pesquisar quartos')}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"
@@ -253,7 +239,7 @@ export default function SearchScreen() {
               params: { ...filtersToParams(appliedFilters), q: debouncedQuery.trim() || undefined },
             })
           }
-          accessibilityLabel="Ver no mapa"
+          accessibilityLabel={t('Ver no mapa')}
           className="bg-background-200 items-center justify-center rounded-2xl p-5"
         >
           <Icon as={MapIcon} size={20} className="text-typography-700" />
@@ -276,47 +262,41 @@ export default function SearchScreen() {
         </Box>
       </HStack>
 
-      {isError && rooms.length === 0 ? (
-        <SearchErrorState onRetry={() => refetch()} />
-      ) : (
-        <>
-          <Box className="pb-4">
-            <QuickCityChips
-              activeCity={appliedFilters.city}
-              onSelect={(city) => router.setParams({ city: city || undefined })}
-            />
-          </Box>
+      <Box className="pb-4">
+        <QuickCityChips
+          activeCity={appliedFilters.city}
+          onSelect={(city) => router.setParams({ city: city || undefined })}
+        />
+      </Box>
 
-          <FlashList
-            data={listData}
-            renderItem={({ item, index }) => (
-              <Box className="px-6 pb-6">
-                {item ? (
-                  <FadeInView index={Math.min(index, 5)}>
-                    <RoomCard room={item} onPress={() => openRoom(item)} fullWidth />
-                  </FadeInView>
-                ) : (
-                  <RoomCardSkeleton fullWidth />
-                )}
-              </Box>
+      <FlashList
+        data={listData}
+        renderItem={({ item, index }) => (
+          <Box className="px-6 pb-6">
+            {item ? (
+              <FadeInView index={Math.min(index, 5)}>
+                <RoomCard room={item} onPress={() => openRoom(item)} fullWidth />
+              </FadeInView>
+            ) : (
+              <RoomCardSkeleton fullWidth />
             )}
-            keyExtractor={(item, index) => item?.id ?? `skeleton-${index}`}
-            ListHeaderComponent={header}
-            ListEmptyComponent={empty}
-            ListFooterComponent={footer}
-            onEndReached={() => {
-              if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
-                fetchNextPage();
-              }
-            }}
-            onEndReachedThreshold={0.5}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-          />
-        </>
-      )}
+          </Box>
+        )}
+        keyExtractor={(item, index) => item?.id ?? `skeleton-${index}`}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        ListFooterComponent={footer}
+        onEndReached={() => {
+          if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
+            fetchNextPage();
+          }
+        }}
+        onEndReachedThreshold={0.5}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      />
 
       <SearchFiltersSheet
         isOpen={filtersOpen}

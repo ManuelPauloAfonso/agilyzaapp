@@ -14,6 +14,8 @@ import {
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
+import { DetailLoading } from '@/components/feedback/LoadFailedNotice';
+import { ProfileSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
@@ -28,7 +30,6 @@ import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
-import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { PhotoSourceSheet } from '@/features/media/PhotoSourceSheet';
@@ -44,6 +45,7 @@ import {
   type UserProfile,
   type UserProfileInput,
 } from '@/features/users/schemas';
+import { t } from '@/i18n';
 import { auth } from '@/lib/firebase';
 import { newFileId, storagePaths, uploadFile } from '@/lib/storage';
 
@@ -125,33 +127,34 @@ function TextField({
   );
 }
 
-function LoadingState() {
-  return (
-    <Box className="bg-background-0 flex-1 items-center justify-center">
-      <Spinner color="#E30A14" size="large" />
-    </Box>
-  );
-}
-
 export default function EditProfileScreen() {
-  const { data: profile, isPending } = useMyProfile();
+  const profileQuery = useMyProfile();
+  const { data: profile } = profileQuery;
   const insets = useSafeAreaInsets();
 
-  if (isPending) return <LoadingState />;
+  if (profile === undefined) {
+    return (
+      <DetailLoading queries={[profileQuery]}>
+        <Box className="px-6" style={{ paddingTop: insets.top + 80 }}>
+          <ProfileSkeleton />
+        </Box>
+      </DetailLoading>
+    );
+  }
 
   if (!profile) {
     return (
       <Box className="bg-background-0 flex-1">
         <HStack className="items-center gap-2 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
           <EditBackButton />
-          <Text className="text-typography-600 font-body-medium">Editar perfil</Text>
+          <Text className="text-typography-600 font-body-medium">{t('Editar perfil')}</Text>
         </HStack>
         <VStack className="flex-1 items-center justify-center gap-3 px-8">
           <Text bold size="lg" className="text-typography-900 text-center">
-            Perfil não encontrado
+            {t('Perfil não encontrado')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Complete o seu registo antes de editar o perfil.
+            {t('Complete o seu registo antes de editar o perfil.')}
           </Text>
         </VStack>
       </Box>
@@ -221,9 +224,9 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
   const disablePrevention = usePreventRemove(preventRemove, ({ repeat }) => {
     dialog
       .confirm({
-        title: 'Descartar alterações?',
-        message: 'As alterações que não guardou serão perdidas.',
-        confirmLabel: 'Descartar',
+        title: t('Descartar alterações?'),
+        message: t('As alterações que não guardou serão perdidas.'),
+        confirmLabel: t('Descartar'),
         destructive: true,
       })
       .then((r) => {
@@ -261,7 +264,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
       setProgress(0);
       try {
         const uid = auth.currentUser?.uid;
-        if (!uid) throw new Error('Sessão terminada. Entre de novo para mudar a foto.');
+        if (!uid) throw new Error(t('Sessão terminada. Entre de novo para mudar a foto.'));
         const compressed = await compressAvatar(newPhotoUri);
         const url = await uploadFile(compressed, storagePaths.avatar(uid, newFileId()), {
           onProgress: setProgress,
@@ -271,7 +274,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
       } catch (error) {
         setProgress(null);
         void dialog.fromError(error, {
-          title: 'Não foi possível enviar a foto',
+          title: t('Não foi possível enviar a foto'),
           onRetry: () => void onSubmit(values),
         });
         return;
@@ -329,12 +332,12 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
       submittedRef.current = true;
       setForceLeave(true);
       disablePrevention();
-      toast.success('Perfil atualizado');
+      toast.success(t('Perfil atualizado'));
       router.back();
     } catch (error) {
       setProgress(null);
       void dialog.fromError(error, {
-        title: 'Não foi possível guardar o perfil',
+        title: t('Não foi possível guardar o perfil'),
         onRetry: () => void onSubmit(values),
       });
     }
@@ -357,7 +360,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">Editar perfil</Text>
+        <Text className="text-typography-600 font-body-medium">{t('Editar perfil')}</Text>
       </HStack>
 
       <KeyboardAvoidingView
@@ -397,7 +400,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                   disabled={saving}
                   className="h-11 rounded-2xl px-4"
                 >
-                  <ButtonText>{hasPhoto ? 'Alterar foto' : 'Adicionar foto'}</ButtonText>
+                  <ButtonText>{hasPhoto ? t('Alterar foto') : t('Adicionar foto')}</ButtonText>
                 </Button>
                 {hasPhoto ? (
                   <Button
@@ -407,7 +410,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                     disabled={saving}
                     className="h-11 rounded-2xl px-4"
                   >
-                    <ButtonText>Remover foto</ButtonText>
+                    <ButtonText>{t('Remover foto')}</ButtonText>
                   </Button>
                 ) : null}
               </HStack>
@@ -416,9 +419,9 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
             <TextField
               control={control}
               name="name"
-              label="Nome"
+              label={t('Nome')}
               error={errors.name?.message}
-              placeholder="ex: João Silva"
+              placeholder={t('ex: João Silva')}
               autoCapitalize="words"
               returnKeyType="next"
             />
@@ -428,7 +431,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
               name="phone"
               render={({ field: { onChange, onBlur, value } }) => (
                 <PhoneField
-                  label="Telemóvel"
+                  label={t('Telemóvel')}
                   value={value}
                   onChange={onChange}
                   onBlur={onBlur}
@@ -440,9 +443,9 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
             <TextField
               control={control}
               name="city"
-              label="Cidade"
+              label={t('Cidade')}
               error={errors.city?.message}
-              placeholder="ex: Lisboa"
+              placeholder={t('ex: Lisboa')}
               autoCapitalize="words"
               returnKeyType="next"
             />
@@ -452,18 +455,18 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                 <TextField
                   control={control}
                   name="university"
-                  label="Universidade"
+                  label={t('Universidade')}
                   error={errors.university?.message}
-                  placeholder="ex: Universidade de Lisboa"
+                  placeholder={t('ex: Universidade de Lisboa')}
                   autoCapitalize="words"
                   returnKeyType="next"
                 />
                 <TextField
                   control={control}
                   name="course"
-                  label="Curso"
+                  label={t('Curso')}
                   error={errors.course?.message}
-                  placeholder="ex: Engenharia Informática"
+                  placeholder={t('ex: Engenharia Informática')}
                   autoCapitalize="sentences"
                   returnKeyType="next"
                 />
@@ -471,9 +474,9 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                   <TextField
                     control={control}
                     name="nationality"
-                    label="Nacionalidade"
+                    label={t('Nacionalidade')}
                     error={errors.nationality?.message}
-                    placeholder="ex: Brasileira"
+                    placeholder={t('ex: Brasileira')}
                     autoCapitalize="words"
                     returnKeyType="next"
                   />
@@ -489,7 +492,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                   <FormControl isInvalid={!!errors.aboutMe}>
                     <FormControlLabel>
                       <FormControlLabelText className="text-typography-400 font-body text-sm">
-                        Sobre mim
+                        {t('Sobre mim')}
                       </FormControlLabelText>
                     </FormControlLabel>
                     <Input
@@ -500,7 +503,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                         value={value ?? ''}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        placeholder="Conte um pouco sobre si…"
+                        placeholder={t('Conte um pouco sobre si…')}
                         multiline
                         textAlignVertical="top"
                         maxLength={300}
@@ -525,18 +528,18 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                 <TextField
                   control={control}
                   name="companyName"
-                  label="Nome da empresa"
+                  label={t('Nome da empresa')}
                   error={errors.companyName?.message}
-                  placeholder="ex: Agyliza Imobiliária, Lda."
+                  placeholder={t('ex: Agyliza Imobiliária, Lda.')}
                   autoCapitalize="words"
                   returnKeyType="next"
                 />
                 <TextField
                   control={control}
                   name="nif"
-                  label="NIF"
+                  label={t('NIF')}
                   error={errors.nif?.message}
-                  placeholder="ex: 123456789"
+                  placeholder={t('ex: 123456789')}
                   keyboardType="number-pad"
                   maxLength={9}
                   returnKeyType="done"
@@ -554,7 +557,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
             <VStack className="mb-3 gap-2">
               <HStack className="items-center justify-between">
                 <Text size="sm" className="text-typography-500">
-                  A enviar foto…
+                  {t('A enviar foto…')}
                 </Text>
                 <Text size="sm" className="text-typography-700 font-body-medium">
                   {progressPercent}%
@@ -575,7 +578,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
             className="h-14 rounded-2xl"
           >
             {saving && <ButtonSpinner color="white" />}
-            <ButtonText>Guardar</ButtonText>
+            <ButtonText>{t('Guardar')}</ButtonText>
           </Button>
         </Box>
       </KeyboardAvoidingView>
@@ -584,7 +587,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
         isOpen={sourceOpen}
         onClose={() => setSourceOpen(false)}
         onPick={(source) => void pickPhoto(source)}
-        title="Foto de perfil"
+        title={t('Foto de perfil')}
       />
     </Box>
   );

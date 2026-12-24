@@ -1,5 +1,4 @@
 import { CircleCheck, MapPin } from 'lucide-react-native';
-
 import { AppImage } from '@/components/feedback/AppImage';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
@@ -10,6 +9,7 @@ import { VStack } from '@/components/ui/vstack';
 import { FavoriteHeart } from '@/features/favorites/components/FavoriteButton';
 import { MatchBadge } from '@/features/match/components/MatchBadge';
 import type { Room } from '@/features/rooms/schemas';
+import { t } from '@/i18n';
 
 import {
   bathroomLabel,
@@ -140,13 +140,15 @@ export function RecentRoomItem({
           </HStack>
 
           <HStack space="sm" className="flex-wrap">
-            {room.billsIncluded ? <SpecChip>Despesas incluídas</SpecChip> : null}
+            {room.billsIncluded ? <SpecChip>{t('Despesas incluídas')}</SpecChip> : null}
             <SpecChip>{roomTypeLabels[room.roomType]}</SpecChip>
             <SpecChip>{bathroomLabel(room.privateBathroom)}</SpecChip>
           </HStack>
 
           <Text size="xs" className="text-typography-400">
-            Disponível a partir de {formatAvailableFrom(room.availableFrom)}
+            {t('Disponível a partir de {{availableFrom}}', {
+              availableFrom: formatAvailableFrom(room.availableFrom),
+            })}
           </Text>
         </VStack>
       </VStack>

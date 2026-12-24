@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-
 import { Input, InputField } from '@/components/ui/input';
+import { t } from '@/i18n';
 
 import { AppDialog } from './AppDialog';
 import { useDialogStore } from './store';
@@ -61,7 +61,7 @@ export function DialogHost() {
           <InputField
             value={text}
             onChangeText={setText}
-            placeholder={current.input.placeholder ?? 'Escreva aqui...'}
+            placeholder={current.input.placeholder ?? t('Escreva aqui...')}
             multiline
             textAlignVertical="top"
             className="placeholder:text-typography-400"

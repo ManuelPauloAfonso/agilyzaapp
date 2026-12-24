@@ -6,6 +6,7 @@ import {
   signInWithCredential,
   type User,
 } from 'firebase/auth';
+import { t } from '@/i18n';
 import { auth } from '@/lib/firebase';
 
 // Configuração global do Google Sign-In (nativo). O webClientId vem do .env.
@@ -19,7 +20,7 @@ export async function signInWithGoogle() {
     const response = await GoogleSignin.signIn();
     if (response.type !== 'success' || !response.data.idToken) {
       // Cancelado pelo utilizador (ou sem token) — a v17 devolve { type: 'cancelled' }.
-      throw new Error('Início de sessão com Google cancelado');
+      throw new Error(t('Início de sessão com Google cancelado'));
     }
     const credential = GoogleAuthProvider.credential(response.data.idToken);
     const result = await signInWithCredential(auth, credential);
@@ -27,10 +28,10 @@ export async function signInWithGoogle() {
   } catch (error) {
     const code = (error as { code?: string })?.code;
     if (code === statusCodes.SIGN_IN_CANCELLED || code === statusCodes.IN_PROGRESS) {
-      throw new Error('Início de sessão com Google cancelado');
+      throw new Error(t('Início de sessão com Google cancelado'));
     }
     if (code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-      throw new Error('Serviços do Google Play indisponíveis neste dispositivo');
+      throw new Error(t('Serviços do Google Play indisponíveis neste dispositivo'));
     }
     // Erros do Firebase (ex.: auth/account-exists-with-different-credential)
     // ficam para o authErrorMessage traduzir.
@@ -60,7 +61,7 @@ export async function confirmEmailWithGoogle(user: User): Promise<boolean> {
     const response = await GoogleSignin.signIn();
     if (response.type !== 'success' || !response.data.idToken) return false;
     if (response.data.user.email.toLowerCase() !== user.email?.toLowerCase()) {
-      throw new Error(`Escolha a conta Google do email ${user.email}`);
+      throw new Error(t('Escolha a conta Google do email {{email}}', { email: user.email ?? '' }));
     }
     const credential = GoogleAuthProvider.credential(response.data.idToken);
     if (!user.providerData.some((p) => p.providerId === 'google.com')) {
@@ -72,7 +73,7 @@ export async function confirmEmailWithGoogle(user: User): Promise<boolean> {
     const code = (error as { code?: string })?.code;
     if (code === statusCodes.SIGN_IN_CANCELLED || code === statusCodes.IN_PROGRESS) return false;
     if (code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-      throw new Error('Serviços do Google Play indisponíveis neste dispositivo');
+      throw new Error(t('Serviços do Google Play indisponíveis neste dispositivo'));
     }
     throw error;
   }
@@ -87,19 +88,19 @@ export async function reauthenticateWithGoogle() {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     const response = await GoogleSignin.signIn();
     if (response.type !== 'success' || !response.data.idToken) {
-      throw new Error('Início de sessão com Google cancelado');
+      throw new Error(t('Início de sessão com Google cancelado'));
     }
     const user = auth.currentUser;
-    if (!user) throw new Error('Sessão necessária');
+    if (!user) throw new Error(t('Sessão necessária'));
     const credential = GoogleAuthProvider.credential(response.data.idToken);
     await reauthenticateWithCredential(user, credential);
   } catch (error) {
     const code = (error as { code?: string })?.code;
     if (code === statusCodes.SIGN_IN_CANCELLED || code === statusCodes.IN_PROGRESS) {
-      throw new Error('Início de sessão com Google cancelado');
+      throw new Error(t('Início de sessão com Google cancelado'));
     }
     if (code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-      throw new Error('Serviços do Google Play indisponíveis neste dispositivo');
+      throw new Error(t('Serviços do Google Play indisponíveis neste dispositivo'));
     }
     throw error;
   }

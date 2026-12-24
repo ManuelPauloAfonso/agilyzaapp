@@ -2,8 +2,8 @@ import * as Location from 'expo-location';
 import { LocateOff } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Linking } from 'react-native';
-
 import { dialog } from '@/components/dialog';
+import { t } from '@/i18n';
 
 import type { Coords } from './home';
 
@@ -53,9 +53,10 @@ export function useDeviceLocation() {
       if (result !== 'error') return;
       void dialog.warning({
         icon: LocateOff,
-        title: 'Localização indisponível',
-        message:
+        title: t('Localização indisponível'),
+        message: t(
           'Não foi possível obter a sua localização. Confirme que os Serviços de localização estão ativos e tente de novo.',
+        ),
       });
     });
   }, [canAskAgain, request]);

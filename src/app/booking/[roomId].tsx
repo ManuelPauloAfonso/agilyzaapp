@@ -11,7 +11,7 @@ import {
   Send,
   User,
 } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,7 +51,6 @@ import {
   bookingRequestSchema,
   DURATION_OPTIONS,
 } from '@/features/bookings/schemas';
-import { usePreferences } from '@/features/match/hooks';
 import { PhoneField } from '@/features/phone/PhoneField';
 import { formatPrice, photoSource } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
@@ -86,7 +85,7 @@ export default function BookingScreen() {
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const roomQuery = useRoom(roomId);
+  const roomQuery = useRoom(roomId, { live: true });
   const { data: room, error: roomError } = roomQuery;
   const createBooking = useCreateBooking();
   const { user } = useAuthUser();
@@ -101,7 +100,7 @@ export default function BookingScreen() {
     handleSubmit,
     setValue,
     watch,
-    formState: { errors, dirtyFields },
+    formState: { errors },
   } = useForm<BookingRequest>({
     resolver: zodResolver(bookingRequestSchema),
     defaultValues: {
@@ -113,15 +112,6 @@ export default function BookingScreen() {
       message: '',
     },
   });
-
-  // Quem já disse o que procura não repete a data nem a duração.
-  const { data: prefs } = usePreferences();
-  const { moveInDate: dateTouched, durationMonths: durationTouched } = dirtyFields;
-  useEffect(() => {
-    if (!prefs) return;
-    if (!dateTouched && prefs.moveInDate > new Date()) setValue('moveInDate', prefs.moveInDate);
-    if (!durationTouched) setValue('durationMonths', prefs.durationMonths);
-  }, [prefs, dateTouched, durationTouched, setValue]);
 
   // Datas já reservadas neste quarto e a escolhida agora: se chocarem, sugere
   // a primeira data livre (o servidor também recusa pedidos sobrepostos).

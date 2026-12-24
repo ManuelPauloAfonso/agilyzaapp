@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidPortugueseNif } from '@/features/users/nif';
 import { t } from '@/i18n';
 
 export const loginSchema = z.object({
@@ -47,6 +48,8 @@ export const registerSchema = z
       }
       if (!data.nif || !/^\d{9}$/.test(data.nif)) {
         ctx.addIssue({ code: 'custom', message: t('O NIF deve ter 9 dígitos'), path: ['nif'] });
+      } else if (!isValidPortugueseNif(data.nif)) {
+        ctx.addIssue({ code: 'custom', message: t('NIF inválido'), path: ['nif'] });
       }
     }
 

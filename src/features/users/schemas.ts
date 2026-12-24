@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { hasContact } from '@/features/hobbies/hobbies';
 import { isValidPhone } from '@/features/phone/phone';
 import { t } from '@/i18n';
+import { isValidPortugueseNif } from './nif';
 
 // ---------------------------------------------------------------------------
 // Foto de perfil: Firebase Storage `{ publicId: null, url }` ou, nas antigas,
@@ -12,27 +14,6 @@ export const userPhotoSchema = z.object({
   url: z.string().url(),
 });
 export type UserPhoto = z.infer<typeof userPhotoSchema>;
-
-// ---------------------------------------------------------------------------
-// NIF português (com dígito de controlo)
-// ---------------------------------------------------------------------------
-
-/**
- * Valida o NIF português (9 dígitos + dígito de controlo).
- * O primeiro dígito não pode ser 0.
- */
-export function isValidPortugueseNif(nif: string): boolean {
-  if (!/^\d{9}$/.test(nif)) return false;
-  if (nif[0] === '0') return false;
-  const weights = [9, 8, 7, 6, 5, 4, 3, 2];
-  let sum = 0;
-  for (let i = 0; i < 8; i += 1) {
-    sum += Number(nif[i]) * weights[i];
-  }
-  const check = 11 - (sum % 11);
-  const digit = check >= 10 ? 0 : check;
-  return digit === Number(nif[8]);
-}
 
 // ---------------------------------------------------------------------------
 // Campos comuns / por tipo de conta (perfil guardado em users/{uid})
@@ -63,6 +44,8 @@ const studentFields = {
   course: z.string().optional(),
   nationality: z.string().optional(),
   aboutMe: aboutMeField,
+  /** Chaves ou texto (ver `features/hobbies`): o que têm em comum com uma casa. */
+  hobbies: z.array(z.string()).optional(),
 };
 
 const landlordFields = {
@@ -121,6 +104,9 @@ export type ProfileEditValues = {
   course?: string;
   nationality?: string;
   aboutMe?: string;
+  hobbies?: string[];
+  /** Hobby que está a ser escrito e ainda não foi adicionado. */
+  hobbyDraft?: string;
   companyName?: string;
   nif?: string;
 };
@@ -150,6 +136,11 @@ export function makeProfileEditSchema(params: {
         course: z.string().min(2, t('Indique o curso')),
         nationality: z.string().optional(),
         aboutMe: aboutMeField,
+        hobbies: z.array(z.string()).optional(),
+        hobbyDraft: z
+          .string()
+          .refine((text) => !hasContact(text), t('Não escreva contactos'))
+          .optional(),
       }),
       z.object({
         accountType: z.literal('landlord'),

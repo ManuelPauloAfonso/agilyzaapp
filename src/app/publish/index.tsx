@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { onlineManager } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, FilePen, House, MapPinOff, ShieldAlert } from 'lucide-react-native';
+import { ChevronLeft, FilePen, House, MapPinOff, ShieldAlert, Users } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { type Resolver, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -46,7 +46,7 @@ const STEP_FIELDS: Record<number, (keyof PublishFormValues)[]> = {
   1: ['photos'],
   2: ['title', 'roomType', 'pricePerMonth', 'billsIncluded', 'availableFrom'],
   3: ['city', 'area', 'approxLocation'],
-  4: ['furnished', 'privateBathroom', 'floor', 'description', 'rules'],
+  4: ['furnished', 'privateBathroom', 'floor', 'description', 'rules', 'residents'],
 };
 
 export default function PublishScreen() {
@@ -205,6 +205,14 @@ export default function PublishScreen() {
     const fields = STEP_FIELDS[step];
     // Regra escrita mas sem carregar em "+": junta-a para não se perder.
     if (step === 4) {
+      if (form.getValues('residentDraft')) {
+        void dialog.warning({
+          icon: Users,
+          title: t('Morador por guardar'),
+          message: t('Guarde ou cancele o morador que está a escrever antes de continuar.'),
+        });
+        return;
+      }
       form.setValue(
         'rules',
         addCustomRule(form.getValues('rules'), form.getValues('ruleDraft') ?? ''),

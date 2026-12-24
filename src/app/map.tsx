@@ -63,7 +63,7 @@ export default function MapScreen() {
   const focusId = parseQueryParam(params.focus) || undefined;
 
   const search = useRoomSearch(filters, { enabled: !focusId });
-  const focused = useRoom(focusId);
+  const focused = useRoom(focusId, { live: true });
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage } = search;
   const pages = data?.pages.length ?? 0;
 

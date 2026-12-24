@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { t } from '@/i18n';
 
+import type { ResidentDraft } from '../residents';
 import { roomFormSchema } from '../schemas';
 
 /**
@@ -26,15 +27,25 @@ export const publishFormSchema = roomFormSchema.extend({
     .max(8, t('Pode adicionar no máximo 8 fotos')),
   /** Regra que está a ser escrita e ainda não foi adicionada. Não vai para o quarto. */
   ruleDraft: z.string().optional(),
+  /** Morador que está a ser escrito. Só fica no ecrã até ser autorizado e guardado. */
+  residentDraft: z.custom<ResidentDraft>().optional(),
 });
 export type PublishFormValues = z.infer<typeof publishFormSchema>;
 
 /** Valores tal como ficam guardados no rascunho local (datas em ISO). */
-export type PublishDraftValues = Omit<PublishFormValues, 'availableFrom'> & {
+export type PublishDraftValues = Omit<
+  PublishFormValues,
+  'availableFrom' | 'residents' | 'residentDraft'
+> & {
   availableFrom: string;
+  // Opcional: os rascunhos guardados antes desta versão não o têm.
+  residents?: PublishFormValues['residents'];
 };
 
-export function toDraftValues(values: PublishFormValues): PublishDraftValues {
+export function toDraftValues({
+  residentDraft: _notAuthorized,
+  ...values
+}: PublishFormValues): PublishDraftValues {
   return {
     ...values,
     availableFrom:
@@ -47,6 +58,7 @@ export function toDraftValues(values: PublishFormValues): PublishDraftValues {
 export function fromDraftValues(values: PublishDraftValues): PublishFormValues {
   return {
     ...values,
+    residents: values.residents ?? [],
     availableFrom: new Date(values.availableFrom),
   };
 }

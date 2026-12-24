@@ -9,6 +9,7 @@ setGlobalOptions({ region: REGION, maxInstances: 10 });
 export { onAnnouncementCreated } from './announcements';
 export { requestEmailChange, sendPasswordResetEmail, sendVerificationEmail } from './auth-emails';
 export { onBookingWritten } from './booking-emails';
+export { lookupCompany } from './company';
 export {
   findCompatibleStudents,
   inviteStudent,
@@ -19,3 +20,4 @@ export {
 export { onMessageCreated } from './push';
 export { onAvatarChanged, onRoomPhotosChanged } from './storage-cleanup';
 export { sendUnreadDigest } from './unread-digest';
+export { scheduleVisit } from './visits';

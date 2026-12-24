@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { appLink, authActionLink } from './config';
+import { roomRemovedText } from './inbox-text';
 import type { Lang } from './lang';
 import * as t from './templates';
 
@@ -59,6 +60,14 @@ const build = (lang: Lang): Record<string, t.Email> => ({
       moveInDate,
       status: 'declined',
       declineReason: 'O quarto já ficou reservado.',
+      link: appLink('/reserva/quarto1_ana'),
+    },
+    lang,
+  ),
+  'quarto-retirado': t.roomRemoved(
+    {
+      studentName: 'Ana',
+      ...roomRemovedText('Quarto luminoso em Arroios', true, lang),
       link: appLink('/reserva/quarto1_ana'),
     },
     lang,

@@ -3,12 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { roomRemovedText } from './inbox-text';
 import {
   bookingDecision,
   confirmNewEmail,
   newBookingRequest,
   passwordReset,
   renderLayout,
+  roomRemoved,
   strong,
   unreadDigest,
   verifyEmail,
@@ -114,6 +116,7 @@ test('emails em inglês não têm português', () => {
     bookingDecision({ ...people, moveInDate, visitAt, status: 'accepted' }, 'en'),
     bookingDecision({ ...people, moveInDate, status: 'declined' }, 'en'),
     visitChanged({ ...people, visitAt }, 'en'),
+    roomRemoved({ studentName: 'Ana', ...roomRemovedText('Arroios', true, 'en'), link }, 'en'),
     unreadDigest(
       { name: 'Ana', conversations: [{ name: '', roomTitle: '', count: 2 }], link },
       'en',

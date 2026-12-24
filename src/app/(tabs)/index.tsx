@@ -18,8 +18,6 @@ import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { SectionCard } from '@/features/bookings/components/InfoCard';
 import { useFavoriteIds, useToggleSave } from '@/features/favorites/hooks';
-import { useCompatibleRooms, usePreferences, useRoomScore } from '@/features/match/hooks';
-import { MIN_MATCH_SCORE } from '@/features/match/score';
 import { CategoryChips, type CategoryKey } from '@/features/rooms/components/CategoryChips';
 import { HomeHeader } from '@/features/rooms/components/HomeHeader';
 import { RecentRoomItem } from '@/features/rooms/components/RecentRoomItem';
@@ -68,15 +66,7 @@ export default function HomeScreen() {
   const city = profile?.city;
   const isStudent = profile?.accountType === 'student';
 
-  // Com "O que procuro" preenchido, "Recomendados" são os mais compatíveis.
-  const { data: prefs, isSuccess: prefsReady } = usePreferences();
-  const compatible = useCompatibleRooms({ enabled: section === 'recommended' });
-  const scoreOf = useRoomScore();
-  /** Só se mostra a percentagem dos quartos compatíveis. */
-  const matchOf = (room: Room) => {
-    const score = scoreOf(room)?.score;
-    return score != null && score >= MIN_MATCH_SCORE ? score : undefined;
-  };
+  const hasHobbies = profile?.accountType === 'student' && !!profile.hobbies?.length;
 
   // Lista do carrossel conforme o separador ativo.
   const sectionList = useMemo(() => {
@@ -84,12 +74,10 @@ export default function HomeScreen() {
       section === 'nearby'
         ? nearbyRooms(rooms, location.coords, city)
         : section === 'recommended'
-          ? compatible.matches.length > 0
-            ? compatible.matches.map((m) => m.room)
-            : recommendedRooms(rooms, { city, isStudent })
+          ? recommendedRooms(rooms, { city, isStudent })
           : featuredRooms(rooms);
     return list.slice(0, CAROUSEL_LIMIT);
-  }, [section, rooms, location.coords, city, isStudent, compatible.matches]);
+  }, [section, rooms, location.coords, city, isStudent]);
 
   // "Recentes" filtrados pela categoria (tipo de quarto).
   const recentList = useMemo(
@@ -109,10 +97,7 @@ export default function HomeScreen() {
   }
 
   const listData: (Room | null)[] = !data ? [null, null, null] : recentList;
-  const sectionLoading =
-    !data ||
-    (section === 'nearby' && location.status === 'loading') ||
-    (section === 'recommended' && !!prefs && compatible.isPending);
+  const sectionLoading = !data || (section === 'nearby' && location.status === 'loading');
   // "Perto de si" sem localização nem cidade no perfil: convite a permitir.
   const showAllowLocation =
     section === 'nearby' && !sectionLoading && !location.coords && sectionList.length === 0;
@@ -122,7 +107,7 @@ export default function HomeScreen() {
       <SearchBar />
       <LoadFailedNotice queries={[search]} className="" />
       <SectionTabs active={section} onChange={handleSection} />
-      {section === 'recommended' && isStudent && prefsReady ? (
+      {section === 'recommended' && isStudent ? (
         <SectionCard>
           <HStack className="items-center gap-3">
             <Box className="bg-primary-50 h-12 w-12 items-center justify-center rounded-full">
@@ -130,21 +115,23 @@ export default function HomeScreen() {
             </Box>
             <VStack className="flex-1 gap-0.5">
               <Text bold className="text-typography-900">
-                {prefs ? t('Os seus matches') : t('Encontre o seu match')}
+                {hasHobbies ? t('Os seus matches') : t('Encontre a casa certa para si')}
               </Text>
               <Text size="sm" className="text-typography-500">
-                {prefs
-                  ? t('Quartos compatíveis, convites e matches.')
-                  : t('Diga o que procura e veja quanto cada quarto combina consigo.')}
+                {hasHobbies
+                  ? t('Quartos em que mostrou interesse e matches.')
+                  : t(
+                      'Escolha os seus hobbies e veja o que tem em comum com quem já vive em cada casa.',
+                    )}
               </Text>
             </VStack>
           </HStack>
           <Button
-            variant={prefs ? 'outline' : 'solid'}
-            onPress={() => router.push(prefs ? '/match' : '/preferences')}
+            variant={hasHobbies ? 'outline' : 'solid'}
+            onPress={() => router.push(hasHobbies ? '/match' : '/profile/edit')}
             className="h-12 rounded-2xl"
           >
-            <ButtonText>{prefs ? t('Ver todos') : t('Dizer o que procuro')}</ButtonText>
+            <ButtonText>{hasHobbies ? t('Ver todos') : t('Escolher hobbies')}</ButtonText>
           </Button>
         </SectionCard>
       ) : null}
@@ -175,7 +162,6 @@ export default function HomeScreen() {
                 <FadeInView key={room.id} index={index}>
                   <RoomCard
                     room={room}
-                    match={matchOf(room)}
                     onPress={() => openRoom(room.id)}
                     saved={favoriteIds?.has(room.id) ?? false}
                     onToggleSave={toggleSave}
@@ -208,7 +194,6 @@ export default function HomeScreen() {
               <FadeInView index={index} animate={index < ANIMATED_ITEMS}>
                 <RecentRoomItem
                   room={item}
-                  match={matchOf(item)}
                   saved={favoriteIds?.has(item.id) ?? false}
                   onPress={openRoom}
                   onToggleSave={toggleSave}
@@ -219,8 +204,6 @@ export default function HomeScreen() {
             )}
           </Box>
         )}
-        // As percentagens mudam quando muda o que o estudante procura.
-        extraData={prefs}
         keyExtractor={(item, index) => item?.id ?? `skeleton-${index}`}
         // Esqueletos e cartões em grupos de reciclagem separados.
         getItemType={(item) => (item ? 'room' : 'skeleton')}

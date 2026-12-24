@@ -19,7 +19,9 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { SelectableCard } from '@/features/auth/components/selectable-card';
 import { useAuthUser, useSignOut } from '@/features/auth/hooks';
+import { CompanyHint } from '@/features/users/components/CompanyHint';
 import { useSaveProfile } from '@/features/users/hooks';
+import { isValidPortugueseNif } from '@/features/users/nif';
 import type { UserProfileInput } from '@/features/users/schemas';
 import { t } from '@/i18n';
 
@@ -53,6 +55,10 @@ export default function AccountTypeScreen() {
       if (!companyName.trim()) return false;
       if (!/^\d{9}$/.test(nif)) {
         setNifError(t('O NIF deve ter 9 dígitos'));
+        return false;
+      }
+      if (!isValidPortugueseNif(nif)) {
+        setNifError(t('NIF inválido'));
         return false;
       }
     }
@@ -281,6 +287,7 @@ export default function AccountTypeScreen() {
                       <FormControlError>
                         <FormControlErrorText>{nifError}</FormControlErrorText>
                       </FormControlError>
+                      <CompanyHint nif={nif} companyName={companyName} onUseName={setCompanyName} />
                     </FormControl>
                   </>
                 )}

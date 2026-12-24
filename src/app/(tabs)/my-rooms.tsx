@@ -96,7 +96,7 @@ export default function MyRoomsScreen() {
     const waiting = (matches ?? []).filter(
       (m) => m.roomId === roomId && m.status === 'interested',
     ).length;
-    if (waiting === 0) return t('Estudantes compatíveis');
+    if (waiting === 0) return t('Estudantes interessados');
     return waiting === 1
       ? t('1 estudante interessado')
       : t('{{waiting}} estudantes interessados', { waiting });

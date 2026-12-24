@@ -32,11 +32,14 @@ import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { HobbiesField } from '@/features/hobbies/components/HobbiesField';
+import { addHobby } from '@/features/hobbies/hobbies';
 import { PhotoSourceSheet } from '@/features/media/PhotoSourceSheet';
 import { type PhotoSource, pickImages } from '@/features/media/pick-images';
 import { PhoneField } from '@/features/phone/PhoneField';
 import { compressAvatar, initialsOf } from '@/features/users/avatar';
 import { avatarUrl } from '@/features/users/avatar-url';
+import { CompanyHint } from '@/features/users/components/CompanyHint';
 import { useMyProfile, useUpdateProfile } from '@/features/users/hooks';
 import {
   makeProfileEditSchema,
@@ -60,6 +63,8 @@ function toDefaultValues(profile: UserProfile): ProfileEditValues {
     course: isStudent ? (profile.course ?? '') : undefined,
     nationality: isStudent ? (profile.nationality ?? '') : undefined,
     aboutMe: profile.aboutMe ?? '',
+    hobbies: isStudent ? (profile.hobbies ?? []) : undefined,
+    hobbyDraft: isStudent ? '' : undefined,
     companyName: !isStudent ? (profile.companyName ?? '') : undefined,
     nif: !isStudent ? (profile.nif ?? '') : undefined,
   };
@@ -208,6 +213,8 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
   } = form;
 
   const nameValue = useWatch({ control, name: 'name' }) ?? '';
+  const nifValue = useWatch({ control, name: 'nif' });
+  const companyValue = useWatch({ control, name: 'companyName' });
   const initials = initialsOf(nameValue);
 
   const existingPhoto = profile.photo;
@@ -307,6 +314,7 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                 ? values.nationality?.trim() || undefined
                 : undefined,
             aboutMe: values.aboutMe?.trim() || undefined,
+            hobbies: addHobby(values.hobbies ?? [], values.hobbyDraft ?? ''),
           }
         : {
             name: values.name.trim(),
@@ -523,6 +531,33 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
               />
             ) : null}
 
+            {isStudent ? (
+              <Controller
+                control={control}
+                name="hobbies"
+                render={({ field: hobbies }) => (
+                  <Controller
+                    control={control}
+                    name="hobbyDraft"
+                    render={({ field: draft }) => (
+                      <FormControl isInvalid={!!errors.hobbyDraft}>
+                        <HobbiesField
+                          values={hobbies.value ?? []}
+                          onChange={hobbies.onChange}
+                          text={draft.value ?? ''}
+                          onChangeText={draft.onChange}
+                          hint={t('Servem para ver o que tem em comum com quem vive nas casas.')}
+                        />
+                        <FormControlError>
+                          <FormControlErrorText>{errors.hobbyDraft?.message}</FormControlErrorText>
+                        </FormControlError>
+                      </FormControl>
+                    )}
+                  />
+                )}
+              />
+            ) : null}
+
             {isManager ? (
               <>
                 <TextField
@@ -543,6 +578,13 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                   keyboardType="number-pad"
                   maxLength={9}
                   returnKeyType="done"
+                />
+                <CompanyHint
+                  nif={nifValue}
+                  companyName={companyValue}
+                  onUseName={(name) =>
+                    form.setValue('companyName', name, { shouldDirty: true, shouldValidate: true })
+                  }
                 />
               </>
             ) : null}

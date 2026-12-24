@@ -43,6 +43,7 @@ import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
 import { RoomMatchCard } from '@/features/match/components/RoomMatchCard';
 import { PhotoGallery } from '@/features/rooms/components/PhotoGallery';
+import { ResidentsButton } from '@/features/rooms/components/ResidentsButton';
 import { FAB_SIZE, RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
 import { RoomAreaMap } from '@/features/rooms/components/RoomAreaMap';
 import { bathroomLabel, floorLabel, formatPrice, roomTypeLabels } from '@/features/rooms/format';
@@ -109,7 +110,7 @@ export default function RoomDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const roomQuery = useRoom(id);
+  const roomQuery = useRoom(id, { live: true });
   const { data: room, error } = roomQuery;
 
   const [expanded, setExpanded] = useState(false);
@@ -273,6 +274,8 @@ export default function RoomDetailScreen() {
             </SpecChip>
             <SpecChip icon={Building2}>{floorLabel(room.floor)}</SpecChip>
           </HStack>
+
+          <ResidentsButton residents={room.residents} />
 
           <RulesSection title={t('Proibições')} rules={prohibitions} />
           <RulesSection title={t('Outras condições')} rules={conditions} />

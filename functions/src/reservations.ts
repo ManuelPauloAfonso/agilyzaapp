@@ -2,7 +2,7 @@ import { type DocumentData, type Timestamp, Timestamp as TS } from 'firebase-adm
 import { logger } from 'firebase-functions/v2';
 
 import { db } from './firebase';
-import { DATES_TAKEN_REASON } from './inbox-text';
+import { DATES_TAKEN_REASON, ROOM_REMOVED_REASON } from './inbox-text';
 import { bookingPeriod, conflictingPeriod, type Period } from './periods';
 
 /**
@@ -63,6 +63,29 @@ export async function declineForTakenDates(bookingId: string): Promise<void> {
     seenByStudent: false,
     updatedAt: TS.now(),
   });
+}
+
+/**
+ * Quarto apagado: recusa as propostas ativas. Num quarto já arrendado as aceites
+ * ficam como estão (são de quem lá vive; apagou-se só o anúncio).
+ */
+export async function declineForRemovedRoom(roomId: string, rented: boolean): Promise<void> {
+  const active = await db
+    .collection('bookings')
+    .where('roomId', '==', roomId)
+    .where('status', 'in', rented ? ['pending'] : ['pending', 'accepted'])
+    .get();
+  await Promise.all(
+    active.docs.map((d) =>
+      d.ref.update({
+        status: 'declined',
+        declineReason: ROOM_REMOVED_REASON,
+        seenByLandlord: true,
+        seenByStudent: false,
+        updatedAt: TS.now(),
+      }),
+    ),
+  );
 }
 
 /** Recusa os pedidos pendentes do quarto que chocam com as datas reservadas. */

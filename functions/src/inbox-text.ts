@@ -88,8 +88,26 @@ export function visitChangedFullBody(
 export const DATES_TAKEN_REASON =
   'Estas datas já estão reservadas. Pode enviar uma proposta para outra data.';
 
-/** Traduz só o motivo automático; o que o senhorio escreveu fica igual. */
+/** Motivo automático quando o senhorio apaga o quarto (guardado em português). */
+export const ROOM_REMOVED_REASON = 'O senhorio retirou este quarto.';
+
+const REASONS_EN: Record<string, string> = {
+  [DATES_TAKEN_REASON]: 'These dates are already booked. You can send a request for another date.',
+  [ROOM_REMOVED_REASON]: 'The landlord removed this room.',
+};
+
+/** Traduz só os motivos automáticos; o que o senhorio escreveu fica igual. */
 export const declineReasonText = (reason: string | undefined, lang: Lang): string =>
-  reason === DATES_TAKEN_REASON
-    ? say(lang, reason, 'These dates are already booked. You can send a request for another date.')
-    : (reason ?? '');
+  reason ? say(lang, reason, REASONS_EN[reason] ?? reason) : '';
+
+/** Notificação e email quando o quarto de uma proposta ativa é apagado. */
+export function roomRemovedText(roomTitle: string, hadVisit: boolean, lang: Lang = 'pt') {
+  return {
+    title: say(lang, 'Quarto já não disponível', 'Room no longer available'),
+    body: say(
+      lang,
+      `O senhorio retirou ${roomTitle}. A tua proposta fica sem efeito${hadVisit ? ' e a visita foi cancelada' : ''}.`,
+      `The landlord removed ${roomTitle}. Your request no longer applies${hadVisit ? ' and the viewing is cancelled' : ''}.`,
+    ),
+  };
+}

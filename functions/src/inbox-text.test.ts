@@ -4,7 +4,10 @@ import { test } from 'node:test';
 import {
   DATES_TAKEN_REASON,
   decisionFullBody,
+  declineReasonText,
+  ROOM_REMOVED_REASON,
   requestFullBody,
+  roomRemovedText,
   visitChangedFullBody,
 } from './inbox-text';
 import { buildMessage, inboxEntry } from './push-message';
@@ -92,4 +95,14 @@ test('textos completos em inglês', () => {
     body,
     "Your request for Arroios wasn't accepted.\n\nReason: These dates are already booked. You can send a request for another date.",
   );
+});
+
+test('quarto retirado: avisa também da visita e traduz o motivo', () => {
+  assert.equal(
+    roomRemovedText('Arroios', true).body,
+    'O senhorio retirou Arroios. A tua proposta fica sem efeito e a visita foi cancelada.',
+  );
+  assert.ok(!roomRemovedText('Arroios', false).body.includes('visita'));
+  assert.equal(declineReasonText(ROOM_REMOVED_REASON, 'en'), 'The landlord removed this room.');
+  assert.equal(declineReasonText('Já arrendado', 'en'), 'Já arrendado');
 });

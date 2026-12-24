@@ -65,7 +65,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <PersistQueryClientProvider
         client={queryClient}
-        persistOptions={{ persister, maxAge: PERSIST_MAX_AGE }}
+        // Mudar o `buster` quando muda a forma dos dados guardados (2: moradores).
+        persistOptions={{ persister, maxAge: PERSIST_MAX_AGE, buster: '2' }}
       >
         <ThemeProvider value={lightTheme}>
           <GluestackUIProvider mode="light">
@@ -128,10 +129,10 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             <Stack.Screen name="publish/index" />
             <Stack.Screen name="booking/[roomId]" />
             <Stack.Screen name="my-bookings" />
-            <Stack.Screen name="preferences" />
             <Stack.Screen name="match/index" />
             <Stack.Screen name="match/[roomId]" />
             <Stack.Screen name="profile/edit" />
+            <Stack.Screen name="profile/[uid]" />
             <Stack.Screen name="conversations/[id]" />
             <Stack.Screen name="requests/[id]" />
             <Stack.Screen name="reservation/[id]" />

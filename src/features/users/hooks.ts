@@ -3,7 +3,12 @@ import { updateProfile } from 'firebase/auth';
 import { useAuthUser } from '@/features/auth/hooks';
 import { t } from '@/i18n';
 import { auth } from '@/lib/firebase';
-import { profileIdentity, propagateProfileIdentity, saveUserProfile } from './api';
+import {
+  fetchUserProfile,
+  profileIdentity,
+  propagateProfileIdentity,
+  saveUserProfile,
+} from './api';
 import { userKeys, userQueries } from './queries';
 import type { UserProfile, UserProfileInput } from './schemas';
 
@@ -14,6 +19,16 @@ export function useMyProfile() {
   return useQuery({
     ...userQueries.detail(uid ?? ''),
     enabled: !!uid,
+  });
+}
+
+/** Perfil atual de outra pessoa (estudante de uma proposta, ou da conversa). */
+export function useUserProfile(uid: string | undefined) {
+  return useQuery({
+    queryKey: [...userKeys.all, 'profile', uid],
+    queryFn: () => fetchUserProfile(uid ?? ''),
+    enabled: !!uid,
+    staleTime: 10 * 60_000,
   });
 }
 

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { MessageCircle, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { ConversationRowSkeleton } from '@/components/feedback/skeletons';
 import { TAB_BAR_HEIGHT } from '@/components/navigation/TabBar';
 import { Box } from '@/components/ui/box';
@@ -17,7 +18,9 @@ import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useConversations } from '@/features/conversations/hooks';
 import { type Conversation, myUnread, otherParticipant } from '@/features/conversations/schemas';
+import { systemMessageText } from '@/features/conversations/system-messages';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 import { formatTimestamp } from '@/lib/format-time';
 
 function ConversationRow({
@@ -30,7 +33,7 @@ function ConversationRow({
   onPress: () => void;
 }) {
   const unreadCount = myUnread(conversation, uid);
-  const otherName = otherParticipant(conversation, uid)?.name ?? 'Conversa';
+  const otherName = otherParticipant(conversation, uid)?.name ?? t('Conversa');
   const unread = unreadCount > 0;
   return (
     <Pressable
@@ -64,7 +67,7 @@ function ConversationRow({
           className={cn('text-typography-500', unread && 'text-typography-700')}
           numberOfLines={2}
         >
-          {conversation.lastMessage?.text ?? ''}
+          {systemMessageText(conversation.lastMessage?.text ?? '')}
         </Text>
       </VStack>
 
@@ -84,7 +87,8 @@ export default function MessagesScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuthUser();
   const uid = user?.uid ?? '';
-  const { data: conversations, isPending, isError, refetch } = useConversations();
+  const conversationsQuery = useConversations();
+  const { data: conversations } = conversationsQuery;
   const { data: profile } = useMyProfile();
   const isLandlord = profile?.accountType === 'landlord';
   const [search, setSearch] = useState('');
@@ -99,47 +103,29 @@ export default function MessagesScreen() {
   const header = (
     <VStack className="gap-4 px-6 pb-2" style={{ paddingTop: insets.top + 12 }}>
       <Text size="2xl" bold className="text-typography-900">
-        Mensagens
+        {t('Mensagens')}
       </Text>
       <Input size="md" className="bg-background-200 h-12 rounded-2xl px-4">
         <InputIcon as={Search} className="text-typography-500" />
         <InputField
           value={search}
           onChangeText={setSearch}
-          placeholder="Pesquisar"
+          placeholder={t('Pesquisar')}
           className="placeholder:text-typography-500"
         />
       </Input>
     </VStack>
   );
 
-  if (isPending) {
+  if (!conversations) {
     return (
       <Box className="flex-1">
         {header}
         <VStack className="pt-2">
+          <LoadFailedNotice queries={[conversationsQuery]} />
           {[0, 1, 2, 3, 4].map((i) => (
             <ConversationRowSkeleton key={i} />
           ))}
-        </VStack>
-      </Box>
-    );
-  }
-
-  if (isError && !conversations) {
-    return (
-      <Box className="flex-1">
-        {header}
-        <VStack className="flex-1 items-center justify-center gap-3 px-8">
-          <Text bold size="lg" className="text-typography-900 text-center">
-            Não foi possível carregar
-          </Text>
-          <Text size="sm" className="text-typography-500 text-center">
-            Verifique a sua ligação e tente de novo.
-          </Text>
-          <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
-            <ButtonText>Tentar de novo</ButtonText>
-          </Button>
         </VStack>
       </Box>
     );
@@ -154,23 +140,23 @@ export default function MessagesScreen() {
             <Icon as={MessageCircle} size="xl" className="text-primary-600" />
           </Box>
           <Text bold size="lg" className="text-typography-900 text-center">
-            Ainda não tem conversas
+            {t('Ainda não tem conversas')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
             {isLandlord
-              ? 'As conversas com estudantes interessados nos seus quartos aparecem aqui.'
-              : 'Fale com um senhorio a partir de um quarto.'}
+              ? t('As conversas com estudantes interessados nos seus quartos aparecem aqui.')
+              : t('Fale com um senhorio a partir de um quarto.')}
           </Text>
           {isLandlord ? (
             <Button
               onPress={() => router.push('/(tabs)/requests')}
               className="mt-2 h-12 rounded-2xl px-6"
             >
-              <ButtonText>Ver propostas</ButtonText>
+              <ButtonText>{t('Ver propostas')}</ButtonText>
             </Button>
           ) : (
             <Button onPress={() => router.push('/')} className="mt-2 h-12 rounded-2xl px-6">
-              <ButtonText>Procurar quartos</ButtonText>
+              <ButtonText>{t('Procurar quartos')}</ButtonText>
             </Button>
           )}
         </VStack>
@@ -195,10 +181,10 @@ export default function MessagesScreen() {
         ListEmptyComponent={
           <VStack className="items-center gap-2 px-8 pt-12">
             <Text bold className="text-typography-900 text-center">
-              Sem resultados
+              {t('Sem resultados')}
             </Text>
             <Text size="sm" className="text-typography-500 text-center">
-              Não há conversas que correspondam à pesquisa.
+              {t('Não há conversas que correspondam à pesquisa.')}
             </Text>
           </VStack>
         }

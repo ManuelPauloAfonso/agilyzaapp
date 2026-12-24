@@ -1,4 +1,5 @@
 import { reload, type User } from 'firebase/auth';
+import { t } from '@/i18n';
 
 import { auth } from '@/lib/firebase';
 
@@ -20,7 +21,7 @@ export async function sendConfirmationEmail(user: User): Promise<boolean> {
     useAuthStore.getState().setVerificationSent({ uid: user.uid, at: Date.now() });
     return true;
   } catch (error) {
-    void showAuthError(error, { title: 'Não foi possível enviar o email', hideReset: true });
+    void showAuthError(error, { title: t('Não foi possível enviar o email'), hideReset: true });
     return false;
   }
 }

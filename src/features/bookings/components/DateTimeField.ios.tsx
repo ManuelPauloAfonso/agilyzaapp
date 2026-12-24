@@ -1,6 +1,6 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-
 import { HStack } from '@/components/ui/hstack';
+import { locale } from '@/i18n';
 
 /** Dia e hora com o seletor compacto do iOS (abre o calendário e a hora ao tocar). */
 export function DateTimeField({
@@ -16,7 +16,7 @@ export function DateTimeField({
         value={value}
         mode="datetime"
         display="compact"
-        locale="pt-PT"
+        locale={locale()}
         minuteInterval={5}
         minimumDate={new Date()}
         accentColor="#E30A14"

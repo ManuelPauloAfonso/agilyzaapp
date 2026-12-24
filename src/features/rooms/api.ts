@@ -3,7 +3,7 @@ import {
   type DocumentData,
   doc,
   getDoc,
-  getDocs,
+  getDocsFromServer,
   limit,
   orderBy,
   type QueryConstraint,
@@ -16,6 +16,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { t } from '@/i18n';
 import { db } from '@/lib/firebase';
 import type { RoomFilters } from './queries';
 import { type Room, type RoomForm, type RoomPhoto, roomSchema } from './schemas';
@@ -47,7 +48,7 @@ export async function searchRooms(f: RoomFilters, cursor: RoomCursor) {
 
   constraints.push(...(cursor ? [startAfter(cursor)] : []), limit(PAGE));
 
-  const snap = await getDocs(query(collection(db, 'rooms'), ...constraints));
+  const snap = await getDocsFromServer(query(collection(db, 'rooms'), ...constraints));
   const rooms = snap.docs.map(toRoom);
   const last = snap.docs.at(-1);
 
@@ -59,12 +60,14 @@ export async function searchRooms(f: RoomFilters, cursor: RoomCursor) {
 
 export async function fetchRoom(id: string): Promise<Room> {
   const snap = await getDoc(doc(db, 'rooms', id));
-  if (!snap.exists()) throw new Error('Quarto não encontrado');
+  if (!snap.exists()) {
+    throw Object.assign(new Error(t('Quarto não encontrado')), { code: 'not-found' });
+  }
   return toRoom(snap);
 }
 
 export async function fetchMyRooms(ownerId: string): Promise<Room[]> {
-  const snap = await getDocs(
+  const snap = await getDocsFromServer(
     query(collection(db, 'rooms'), where('ownerId', '==', ownerId), orderBy('createdAt', 'desc')),
   );
   return snap.docs.map(toRoom);

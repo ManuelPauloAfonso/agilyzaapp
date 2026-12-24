@@ -15,9 +15,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
 import { AppImage } from '@/components/feedback/AppImage';
+import { DetailLoading } from '@/components/feedback/LoadFailedNotice';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
 import { Box } from '@/components/ui/box';
@@ -56,8 +56,10 @@ import { PhoneField } from '@/features/phone/PhoneField';
 import { formatPrice, photoSource } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { locale, t } from '@/i18n';
+import { isFinalError } from '@/lib/errors';
 
-const DATE_FORMAT = new Intl.DateTimeFormat('pt-PT', {
+const DATE_FORMAT = new Intl.DateTimeFormat(locale(), {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
@@ -84,7 +86,8 @@ export default function BookingScreen() {
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data: room, isPending, isError } = useRoom(roomId);
+  const roomQuery = useRoom(roomId);
+  const { data: room, error: roomError } = roomQuery;
   const createBooking = useCreateBooking();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
@@ -144,17 +147,18 @@ export default function BookingScreen() {
         onSuccess: async () => {
           const toBookings = await dialog.success({
             icon: Send,
-            title: 'Proposta enviada',
-            message:
+            title: t('Proposta enviada'),
+            message: t(
               'O senhorio já pode ver a sua proposta e o seu perfil. Se aceitar, recebe uma notificação com o dia da visita.',
-            primaryLabel: 'Ver propostas',
-            secondaryLabel: 'Voltar ao início',
+            ),
+            primaryLabel: t('Ver propostas'),
+            secondaryLabel: t('Voltar ao início'),
           });
           router.replace(toBookings ? '/my-bookings' : '/');
         },
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível enviar a proposta',
+            title: t('Não foi possível enviar a proposta'),
             onRetry: () => void onSubmit(data),
           }),
       },
@@ -167,22 +171,26 @@ export default function BookingScreen() {
   const location = [student?.city?.trim(), student?.country?.trim()].filter(Boolean).join(', ');
   const incomplete = !student?.university || !student.course || !student.aboutMe;
 
-  if (isPending || activePending) {
-    return <BookingSkeleton />;
+  if ((!room && !isFinalError(roomError)) || activePending) {
+    return (
+      <DetailLoading queries={[roomQuery]}>
+        <BookingSkeleton />
+      </DetailLoading>
+    );
   }
 
-  if (isError || !room) {
+  if (!room) {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
         <Text bold size="lg" className="text-typography-900">
-          Quarto não encontrado
+          {t('Quarto não encontrado')}
         </Text>
         <Pressable
           onPress={() => router.back()}
           className="bg-primary-500 mt-2 rounded-2xl px-6 py-3"
         >
           <Text bold className="text-typography-0">
-            Voltar
+            {t('Voltar')}
           </Text>
         </Pressable>
       </Box>
@@ -197,19 +205,21 @@ export default function BookingScreen() {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
         <Text bold size="lg" className="text-typography-900 text-center">
-          {isOwnRoom ? 'Este quarto é seu' : 'Só estudantes podem enviar propostas'}
+          {isOwnRoom ? t('Este quarto é seu') : t('Só estudantes podem enviar propostas')}
         </Text>
         <Text size="sm" className="text-typography-500 text-center">
           {isOwnRoom
-            ? 'Não pode enviar uma proposta para o seu próprio quarto.'
-            : 'Esta conta é de senhorio. Para enviar uma proposta precisa de uma conta de estudante.'}
+            ? t('Não pode enviar uma proposta para o seu próprio quarto.')
+            : t(
+                'Esta conta é de senhorio. Para enviar uma proposta precisa de uma conta de estudante.',
+              )}
         </Text>
         <Pressable
           onPress={() => router.back()}
           className="bg-primary-500 mt-2 rounded-2xl px-6 py-3"
         >
           <Text bold className="text-typography-0">
-            Voltar
+            {t('Voltar')}
           </Text>
         </Pressable>
       </Box>
@@ -224,16 +234,19 @@ export default function BookingScreen() {
           <Icon as={CalendarCheck} size="xl" className="text-primary-600" />
         </Box>
         <Text bold size="lg" className="text-typography-900 text-center">
-          Já enviou uma proposta para este quarto
+          {t('Já enviou uma proposta para este quarto')}
         </Text>
         <Text size="sm" className="text-typography-500 text-center">
-          {`Indicou a entrada a ${formatDay(activeBooking.moveInDate)}. Para escolher outra data, cancele esta em "Propostas de reserva" e envie uma nova.`}
+          {t(
+            'Indicou a entrada a {{moveInDate}}. Para escolher outra data, cancele esta em "Propostas de reserva" e envie uma nova.',
+            { moveInDate: formatDay(activeBooking.moveInDate) },
+          )}
         </Text>
         <Button
           onPress={() => router.replace('/my-bookings')}
           className="mt-2 h-12 rounded-2xl px-6"
         >
-          <ButtonText>Ver propostas</ButtonText>
+          <ButtonText>{t('Ver propostas')}</ButtonText>
         </Button>
       </Box>
     );
@@ -245,7 +258,7 @@ export default function BookingScreen() {
         <Pressable onPress={() => router.back()} className="-ml-2 p-2">
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium">Proposta de reserva</Text>
+        <Text className="text-typography-600 font-body-medium">{t('Proposta de reserva')}</Text>
       </HStack>
 
       <KeyboardAvoidingView
@@ -289,7 +302,7 @@ export default function BookingScreen() {
             <SectionCard>
               <HStack className="items-center justify-between gap-2">
                 <Text size="sm" className="text-typography-400">
-                  O perfil que o senhorio vai ver
+                  {t('O perfil que o senhorio vai ver')}
                 </Text>
                 <Pressable
                   onPress={() => router.push('/profile/edit')}
@@ -297,7 +310,7 @@ export default function BookingScreen() {
                   className="py-1"
                 >
                   <Text size="sm" className="text-primary-600 font-body-medium">
-                    Editar
+                    {t('Editar')}
                   </Text>
                 </Pressable>
               </HStack>
@@ -323,8 +336,9 @@ export default function BookingScreen() {
               <StudentDetails profile={profile} />
               {incomplete ? (
                 <Text size="sm" className="text-typography-400">
-                  Com a universidade, o curso e uma apresentação, o senhorio fica a conhecê-lo
-                  melhor.
+                  {t(
+                    'Com a universidade, o curso e uma apresentação, o senhorio fica a conhecê-lo melhor.',
+                  )}
                 </Text>
               ) : null}
             </SectionCard>
@@ -338,7 +352,7 @@ export default function BookingScreen() {
                   render={({ field }) => (
                     <Box className="flex-1">
                       <Text size="sm" className="text-typography-400 mb-2">
-                        Data de entrada
+                        {t('Data de entrada')}
                       </Text>
                       <DateField value={field.value} onChange={field.onChange} />
                     </Box>
@@ -351,7 +365,7 @@ export default function BookingScreen() {
                   render={({ field }) => (
                     <Box className="flex-1">
                       <Text size="sm" className="text-typography-400 mb-2">
-                        Duração
+                        {t('Duração')}
                       </Text>
                       <View ref={durationAnchor} collapsable={false}>
                         <Pressable
@@ -361,7 +375,7 @@ export default function BookingScreen() {
                           <HStack className="items-center gap-2">
                             <Icon as={CalendarClock} size="sm" className="text-typography-400" />
                             <Text className="text-typography-700">
-                              {field.value} {field.value === 1 ? 'mês' : 'meses'}
+                              {field.value} {field.value === 1 ? t('mês') : t('meses')}
                             </Text>
                           </HStack>
                           <Icon as={ChevronDown} size="sm" className="text-typography-400" />
@@ -373,7 +387,7 @@ export default function BookingScreen() {
                         anchorRef={durationAnchor}
                         options={DURATION_OPTIONS.map((m) => ({
                           key: m,
-                          label: `${m} meses`,
+                          label: t('{{m}} meses', { m }),
                         }))}
                         selected={field.value}
                         onSelect={field.onChange}
@@ -390,7 +404,7 @@ export default function BookingScreen() {
                   <HStack className="items-center gap-2">
                     <Icon as={CalendarX} size="sm" className="text-typography-500" />
                     <Text size="sm" className="text-typography-700 font-body-medium">
-                      Datas já reservadas
+                      {t('Datas já reservadas')}
                     </Text>
                   </HStack>
                   {reserved.map((period) => (
@@ -404,14 +418,25 @@ export default function BookingScreen() {
               {conflict && suggestion && (
                 <VStack className="bg-warning-50 gap-3 rounded-2xl p-4">
                   <Text size="sm" className="text-warning-700">
-                    {`Estas datas chocam com uma reserva (${formatDay(conflict.start)} – ${formatDay(conflict.end)}). A primeira data livre para ${durationMonths} ${durationMonths === 1 ? 'mês' : 'meses'} é ${formatDay(suggestion)}.`}
+                    {t(
+                      'Estas datas chocam com uma reserva ({{start}} – {{end}}). A primeira data livre para {{durationMonths}} {{unit}} é {{suggestion}}.',
+                      {
+                        start: formatDay(conflict.start),
+                        end: formatDay(conflict.end),
+                        durationMonths,
+                        unit: durationMonths === 1 ? t('mês') : t('meses'),
+                        suggestion: formatDay(suggestion),
+                      },
+                    )}
                   </Text>
                   <Button
                     variant="outline"
                     onPress={() => setValue('moveInDate', suggestion, { shouldValidate: true })}
                     className="h-12 self-start rounded-2xl px-6"
                   >
-                    <ButtonText>{`Entrar a ${formatDay(suggestion)}`}</ButtonText>
+                    <ButtonText>
+                      {t('Entrar a {{suggestion}}', { suggestion: formatDay(suggestion) })}
+                    </ButtonText>
                   </Button>
                 </VStack>
               )}
@@ -423,7 +448,7 @@ export default function BookingScreen() {
                   <FormControl isInvalid={!!errors.fullName}>
                     <FormControlLabel>
                       <FormControlLabelText className="text-typography-400 font-body text-sm">
-                        Nome completo
+                        {t('Nome completo')}
                       </FormControlLabelText>
                     </FormControlLabel>
                     <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
@@ -431,7 +456,7 @@ export default function BookingScreen() {
                         value={value}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        placeholder="ex: João Silva"
+                        placeholder={t('ex: João Silva')}
                         autoCapitalize="words"
                         className="placeholder:text-typography-400"
                       />
@@ -448,7 +473,7 @@ export default function BookingScreen() {
                 name="phone"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <PhoneField
-                    label="Telemóvel"
+                    label={t('Telemóvel')}
                     value={value}
                     onChange={onChange}
                     onBlur={onBlur}
@@ -464,7 +489,7 @@ export default function BookingScreen() {
                   <FormControl isInvalid={!!errors.message}>
                     <FormControlLabel>
                       <FormControlLabelText className="text-typography-400 font-body text-sm">
-                        Mensagem para o senhorio
+                        {t('Mensagem para o senhorio')}
                       </FormControlLabelText>
                     </FormControlLabel>
                     <Input
@@ -475,7 +500,7 @@ export default function BookingScreen() {
                         value={value ?? ''}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        placeholder="Escreva aqui..."
+                        placeholder={t('Escreva aqui...')}
                         multiline
                         textAlignVertical="top"
                         className="placeholder:text-typography-400"
@@ -501,7 +526,7 @@ export default function BookingScreen() {
             className="h-14 rounded-2xl"
           >
             {sending && <ButtonSpinner color="white" />}
-            <ButtonText>Enviar proposta</ButtonText>
+            <ButtonText>{t('Enviar proposta')}</ButtonText>
           </Button>
         </Box>
       </KeyboardAvoidingView>

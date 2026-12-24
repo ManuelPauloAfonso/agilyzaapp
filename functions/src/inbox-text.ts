@@ -1,3 +1,4 @@
+import { type Lang, say } from './lang';
 import { formatDate, formatVisit, months } from './templates';
 
 /**
@@ -5,42 +6,90 @@ import { formatDate, formatVisit, months } from './templates';
  * app (a push leva só a primeira frase, cortada a 180 caracteres).
  */
 
-export function requestFullBody(input: {
-  studentName: string;
-  roomTitle: string;
-  moveInDate: Date;
-  durationMonths: number;
-  message?: string;
-}): string {
+export function requestFullBody(
+  input: {
+    studentName: string;
+    roomTitle: string;
+    moveInDate: Date;
+    durationMonths: number;
+    message?: string;
+  },
+  lang: Lang = 'pt',
+): string {
+  const date = formatDate(input.moveInDate, lang);
+  const stay = months(input.durationMonths, lang);
   const lines = [
-    `${input.studentName} enviou uma proposta para ${input.roomTitle}.`,
-    `Entrada a ${formatDate(input.moveInDate)}, por ${months(input.durationMonths)}.`,
+    say(
+      lang,
+      `${input.studentName} enviou uma proposta para ${input.roomTitle}.`,
+      `${input.studentName} sent a request for ${input.roomTitle}.`,
+    ),
+    say(lang, `Entrada a ${date}, por ${stay}.`, `Moving in on ${date}, for ${stay}.`),
   ];
   const message = input.message?.trim();
-  if (message) lines.push(`Mensagem: “${message}”`);
+  if (message) lines.push(say(lang, `Mensagem: “${message}”`, `Message: “${message}”`));
   return lines.join('\n\n');
 }
 
-export function decisionFullBody(input: {
-  accepted: boolean;
-  roomTitle: string;
-  moveInDate: Date;
-  declineReason?: string;
-  visitAt?: Date;
-}): string {
+export function decisionFullBody(
+  input: {
+    accepted: boolean;
+    roomTitle: string;
+    moveInDate: Date;
+    declineReason?: string;
+    visitAt?: Date;
+  },
+  lang: Lang = 'pt',
+): string {
   if (input.accepted) {
+    const date = formatDate(input.moveInDate, lang);
+    const visit = input.visitAt ? formatVisit(input.visitAt, lang) : '';
     return [
-      `A tua proposta para ${input.roomTitle}, com entrada a ${formatDate(input.moveInDate)}, foi aceite.`,
-      ...(input.visitAt ? [`Visita marcada para ${formatVisit(input.visitAt)}.`] : []),
-      'Combina a morada e os detalhes com o senhorio na conversa. Se não puderes nesse dia, pede-lhe outra data.',
+      say(
+        lang,
+        `A tua proposta para ${input.roomTitle}, com entrada a ${date}, foi aceite.`,
+        `Your request for ${input.roomTitle}, moving in on ${date}, was accepted.`,
+      ),
+      ...(visit
+        ? [say(lang, `Visita marcada para ${visit}.`, `Viewing booked for ${visit}.`)]
+        : []),
+      say(
+        lang,
+        'Combina a morada e os detalhes com o senhorio na conversa. Se não puderes nesse dia, pede-lhe outra data.',
+        "Agree on the address and details with the landlord in the conversation. If you can't make it that day, ask for another date.",
+      ),
     ].join('\n\n');
   }
-  const lines = [`A tua proposta para ${input.roomTitle} não foi aceite.`];
-  const reason = input.declineReason?.trim();
-  if (reason) lines.push(`Motivo: ${reason}`);
+  const lines = [
+    say(
+      lang,
+      `A tua proposta para ${input.roomTitle} não foi aceite.`,
+      `Your request for ${input.roomTitle} wasn't accepted.`,
+    ),
+  ];
+  const reason = declineReasonText(input.declineReason?.trim(), lang);
+  if (reason) lines.push(say(lang, `Motivo: ${reason}`, `Reason: ${reason}`));
   return lines.join('\n\n');
 }
 
-export function visitChangedFullBody(input: { roomTitle: string; visitAt: Date }): string {
-  return `A visita a ${input.roomTitle} ficou marcada para ${formatVisit(input.visitAt)}.\n\nSe não puderes nesse dia, pede outra data ao senhorio na conversa.`;
+export function visitChangedFullBody(
+  input: { roomTitle: string; visitAt: Date },
+  lang: Lang = 'pt',
+): string {
+  const visit = formatVisit(input.visitAt, lang);
+  return say(
+    lang,
+    `A visita a ${input.roomTitle} ficou marcada para ${visit}.\n\nSe não puderes nesse dia, pede outra data ao senhorio na conversa.`,
+    `The viewing of ${input.roomTitle} is booked for ${visit}.\n\nIf you can't make it that day, ask the landlord for another date in the conversation.`,
+  );
 }
+
+/** Motivo automático quando as datas já estão reservadas (guardado em português). */
+export const DATES_TAKEN_REASON =
+  'Estas datas já estão reservadas. Pode enviar uma proposta para outra data.';
+
+/** Traduz só o motivo automático; o que o senhorio escreveu fica igual. */
+export const declineReasonText = (reason: string | undefined, lang: Lang): string =>
+  reason === DATES_TAKEN_REASON
+    ? say(lang, reason, 'These dates are already booked. You can send a request for another date.')
+    : (reason ?? '');

@@ -32,6 +32,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { DetailLoading } from '@/components/feedback/LoadFailedNotice';
 import { RoomDetailSkeleton } from '@/components/feedback/skeletons';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
@@ -47,7 +48,14 @@ import { RoomAreaMap } from '@/features/rooms/components/RoomAreaMap';
 import { bathroomLabel, floorLabel, formatPrice, roomTypeLabels } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
 import { hasMapLocation } from '@/features/rooms/map';
-import { isRulePreset, type RoomRulePreset, roomRuleLabel } from '@/features/rooms/rules';
+import {
+  groupRules,
+  isRulePreset,
+  type RoomRulePreset,
+  roomRuleLabel,
+} from '@/features/rooms/rules';
+import { t } from '@/i18n';
+import { isFinalError } from '@/lib/errors';
 import { durations } from '@/theme/motion';
 
 const RULE_ICONS: Record<RoomRulePreset, React.ElementType> = {
@@ -62,6 +70,24 @@ const RULE_ICONS: Record<RoomRulePreset, React.ElementType> = {
   quiet_hours: Moon,
   clean_common: Sparkles,
 };
+
+function RulesSection({ title, rules }: { title: string; rules: string[] }) {
+  if (rules.length === 0) return null;
+  return (
+    <VStack className="gap-1">
+      <Text bold className="text-typography-900">
+        {title}
+      </Text>
+      <HStack space="sm" className="flex-wrap">
+        {rules.map((rule) => (
+          <SpecChip key={rule} icon={isRulePreset(rule) ? RULE_ICONS[rule] : ScrollText}>
+            {roomRuleLabel(rule)}
+          </SpecChip>
+        ))}
+      </HStack>
+    </VStack>
+  );
+}
 
 function SpecChip({ icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
   return (
@@ -83,7 +109,8 @@ export default function RoomDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data: room, isPending, isError } = useRoom(id);
+  const roomQuery = useRoom(id);
+  const { data: room, error } = roomQuery;
 
   const [expanded, setExpanded] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -142,30 +169,36 @@ export default function RoomDetailScreen() {
     }, [hasRoom]),
   );
 
-  if (isPending) {
-    return <RoomDetailSkeleton />;
+  if (!room && !isFinalError(error)) {
+    return (
+      <DetailLoading queries={[roomQuery]}>
+        <RoomDetailSkeleton />
+      </DetailLoading>
+    );
   }
 
-  if (isError || !room) {
+  if (!room) {
     return (
       <Box className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
         <Text bold size="lg" className="text-typography-900">
-          Quarto não encontrado
+          {t('Quarto não encontrado')}
         </Text>
         <Text size="sm" className="text-typography-500 text-center">
-          Este quarto pode já não estar disponível.
+          {t('Este quarto pode já não estar disponível.')}
         </Text>
         <Pressable
           onPress={() => router.back()}
           className="bg-primary-500 mt-2 rounded-2xl px-6 py-3"
         >
           <Text bold className="text-typography-0">
-            Voltar
+            {t('Voltar')}
           </Text>
         </Pressable>
       </Box>
     );
   }
+
+  const { prohibitions, conditions } = groupRules(room.rules);
 
   return (
     <Box className="bg-background-0 flex-1">
@@ -190,7 +223,9 @@ export default function RoomDetailScreen() {
             <Pressable onPress={() => router.back()} className="-ml-2 p-2">
               <Icon as={ChevronLeft} size="xl" className="text-typography-0" />
             </Pressable>
-            <Text className="text-typography-0 font-body-medium flex-1">Detalhe do quarto</Text>
+            <Text className="text-typography-0 font-body-medium flex-1">
+              {t('Detalhe do quarto')}
+            </Text>
             <FavoriteButton
               roomId={room.id}
               className="bg-background-0/80 -mr-2 rounded-full p-2"
@@ -230,33 +265,21 @@ export default function RoomDetailScreen() {
           ) : null}
 
           <HStack space="sm" className="flex-wrap">
-            <SpecChip icon={Sofa}>{room.furnished ? 'Mobilado' : 'Não mobilado'}</SpecChip>
+            <SpecChip icon={Sofa}>{room.furnished ? t('Mobilado') : t('Não mobilado')}</SpecChip>
             <SpecChip icon={BedDouble}>{roomTypeLabels[room.roomType]}</SpecChip>
             <SpecChip icon={Bath}>{bathroomLabel(room.privateBathroom)}</SpecChip>
             <SpecChip icon={CircleCheck}>
-              {room.billsIncluded ? 'Despesas incluídas' : 'Despesas não incluídas'}
+              {room.billsIncluded ? t('Despesas incluídas') : t('Despesas não incluídas')}
             </SpecChip>
             <SpecChip icon={Building2}>{floorLabel(room.floor)}</SpecChip>
           </HStack>
 
-          {room.rules.length > 0 ? (
-            <VStack className="gap-1">
-              <Text bold className="text-typography-900">
-                Regras da casa
-              </Text>
-              <HStack space="sm" className="flex-wrap">
-                {room.rules.map((rule) => (
-                  <SpecChip key={rule} icon={isRulePreset(rule) ? RULE_ICONS[rule] : ScrollText}>
-                    {roomRuleLabel(rule)}
-                  </SpecChip>
-                ))}
-              </HStack>
-            </VStack>
-          ) : null}
+          <RulesSection title={t('Proibições')} rules={prohibitions} />
+          <RulesSection title={t('Outras condições')} rules={conditions} />
 
           <VStack className="gap-1">
             <Text bold className="text-typography-900">
-              Descrição
+              {t('Descrição')}
             </Text>
             <Text className="text-typography-500" numberOfLines={expanded ? undefined : 4}>
               {room.description}
@@ -265,7 +288,7 @@ export default function RoomDetailScreen() {
             {(room.description?.length ?? 0) > 180 ? (
               <Pressable onPress={() => setExpanded((v) => !v)} className="py-1">
                 <Text className="text-primary-600 font-body-medium">
-                  {expanded ? 'Ver menos' : 'Ver mais'}
+                  {expanded ? t('Ver menos') : t('Ver mais')}
                 </Text>
               </Pressable>
             ) : null}

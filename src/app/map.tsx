@@ -11,10 +11,10 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { AppImage } from '@/components/feedback/AppImage';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
+import { CompactRoomItemSkeleton } from '@/components/feedback/skeletons';
 import { Box } from '@/components/ui/box';
-import { Button, ButtonText } from '@/components/ui/button';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -23,7 +23,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { formatPrice, photoSource } from '@/features/rooms/format';
-import { useRoomSearch } from '@/features/rooms/hooks';
+import { useRoom, useRoomSearch } from '@/features/rooms/hooks';
 import { initialCamera, type MapRoom, mapRooms, roomCoordinates } from '@/features/rooms/map';
 import {
   parseQueryParam,
@@ -31,6 +31,8 @@ import {
   type SearchRouteParams,
 } from '@/features/rooms/search/params';
 import { filterRooms } from '@/features/rooms/search/schemas';
+import { t } from '@/i18n';
+import { isFinalError } from '@/lib/errors';
 import { SHADOW } from '@/lib/shadows';
 
 /** Páginas da pesquisa a carregar para o mapa (cada uma tem ~20 quartos). */
@@ -41,7 +43,8 @@ const PRIMARY = '#E30A14';
 
 /**
  * Mapa dos quartos (Apple Maps). Recebe os mesmos parâmetros da pesquisa
- * (filtros e `q`) e, opcionalmente, `focus` com o id de um quarto. Os quartos
+ * (filtros e `q`) ou `focus` com o id de um quarto; com `focus` mostra só esse
+ * quarto (mesmo arrendado ou em pausa), sem os outros à volta. Os quartos
  * aparecem como pinos na zona aproximada; em baixo há uma fila de cartões: ao
  * deslizar, o mapa vai até ao quarto; tocar no cartão abre o detalhe. Tocar num
  * pino (iOS 18+) escolhe o cartão.
@@ -59,8 +62,9 @@ export default function MapScreen() {
   const query = parseQueryParam(params.q);
   const focusId = parseQueryParam(params.focus) || undefined;
 
-  const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useRoomSearch(filters);
+  const search = useRoomSearch(filters, { enabled: !focusId });
+  const focused = useRoom(focusId);
+  const { data, hasNextPage, isFetchingNextPage, fetchNextPage } = search;
   const pages = data?.pages.length ?? 0;
 
   // O mapa mostra todos os resultados, não só a primeira página.
@@ -69,10 +73,13 @@ export default function MapScreen() {
   }, [hasNextPage, isFetchingNextPage, pages, fetchNextPage]);
 
   const rooms = useMemo(
-    () => mapRooms(filterRooms(data?.pages.flatMap((page) => page.rooms) ?? [], filters, query)),
-    [data, filters, query],
+    () =>
+      focusId
+        ? mapRooms(focused.data ? [focused.data] : [])
+        : mapRooms(filterRooms(data?.pages.flatMap((page) => page.rooms) ?? [], filters, query)),
+    [focusId, focused.data, data, filters, query],
   );
-  const [camera] = useState(() => initialCamera([], focusId));
+  const [camera] = useState(() => initialCamera(rooms, focusId));
   const [selectedId, setSelectedId] = useState<string | undefined>(focusId);
   const positioned = useRef(false);
 
@@ -81,10 +88,6 @@ export default function MapScreen() {
     if (positioned.current || rooms.length === 0) return;
     positioned.current = true;
     void mapRef.current?.setCameraPosition(initialCamera(rooms, focusId));
-    const index = focusId ? rooms.findIndex((room) => room.id === focusId) : -1;
-    if (index > 0) {
-      setTimeout(() => listRef.current?.scrollToIndex({ index, animated: false }), 0);
-    }
   }, [rooms, focusId]);
 
   // "A minha localização" só se a permissão já foi dada (não pede aqui).
@@ -122,7 +125,9 @@ export default function MapScreen() {
     [rooms],
   );
 
-  const loading = isPending || (isFetchingNextPage && rooms.length === 0);
+  const source = focusId ? focused : search;
+  const loading =
+    (!source.data && !isFinalError(source.error)) || (isFetchingNextPage && rooms.length === 0);
 
   return (
     <Box className="bg-background-0 flex-1">
@@ -148,7 +153,7 @@ export default function MapScreen() {
       >
         <Pressable
           onPress={() => router.back()}
-          accessibilityLabel="Voltar"
+          accessibilityLabel={t('Voltar')}
           style={SHADOW.soft2}
           className="bg-background-0 rounded-full p-3"
         >
@@ -157,8 +162,11 @@ export default function MapScreen() {
         <Box style={SHADOW.soft2} className="bg-background-0 rounded-full px-4 py-3">
           <Text className="text-typography-900 font-body-medium">
             {loading
-              ? 'A carregar quartos…'
-              : `${rooms.length} ${rooms.length === 1 ? 'quarto' : 'quartos'} no mapa`}
+              ? t('A carregar quartos…')
+              : t('{{length}} {{unit}} no mapa', {
+                  length: rooms.length,
+                  unit: rooms.length === 1 ? t('quarto') : t('quartos'),
+                })}
           </Text>
         </Box>
         {isFetchingNextPage ? <Spinner color={PRIMARY} /> : null}
@@ -171,28 +179,24 @@ export default function MapScreen() {
         style={{ paddingBottom: insets.bottom + 16 }}
       >
         {loading ? (
-          <StateCard>
-            <Spinner color={PRIMARY} />
-          </StateCard>
-        ) : isError && rooms.length === 0 ? (
-          <StateCard>
-            <Text bold className="text-typography-900 text-center">
-              Não foi possível carregar os quartos
-            </Text>
-            <Button onPress={() => refetch()} className="h-12 rounded-2xl px-6">
-              <ButtonText>Tentar de novo</ButtonText>
-            </Button>
-          </StateCard>
+          <VStack className="gap-3">
+            <LoadFailedNotice queries={[source]} />
+            <Box style={SHADOW.soft2} className="bg-background-0 mx-6 rounded-2xl p-3">
+              <CompactRoomItemSkeleton />
+            </Box>
+          </VStack>
         ) : rooms.length === 0 ? (
           <StateCard>
             <Box className="bg-primary-50 h-12 w-12 items-center justify-center rounded-full">
               <Icon as={MapPinOff} size="lg" className="text-primary-600" />
             </Box>
             <Text bold className="text-typography-900 text-center">
-              Sem quartos no mapa
+              {t('Sem quartos no mapa')}
             </Text>
             <Text size="sm" className="text-typography-500 text-center">
-              Nenhum quarto desta pesquisa tem a zona marcada no mapa.
+              {focusId
+                ? t('Este quarto não tem a zona marcada no mapa.')
+                : t('Nenhum quarto desta pesquisa tem a zona marcada no mapa.')}
             </Text>
           </StateCard>
         ) : (

@@ -1,10 +1,10 @@
 import { History } from 'lucide-react-native';
-
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 
 export function RecentSearches({
   searches,
@@ -21,11 +21,11 @@ export function RecentSearches({
     <VStack className="gap-2">
       <HStack className="items-center justify-between">
         <Text bold size="lg" className="text-typography-900">
-          Pesquisas recentes
+          {t('Pesquisas recentes')}
         </Text>
         <Pressable onPress={onClear} className="p-1">
           <Text size="sm" className="text-primary-600 font-body-medium">
-            Limpar
+            {t('Limpar')}
           </Text>
         </Pressable>
       </HStack>

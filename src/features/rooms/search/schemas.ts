@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { t } from '@/i18n';
 
 import { type Room, roomTypeSchema } from '../schemas';
 
@@ -14,8 +15,8 @@ const optionalPrice = z.preprocess((value) => {
   return value;
 }, z
   .number()
-  .min(0, 'O preço não pode ser negativo.')
-  .max(10000, 'O preço máximo é 10 000 €.')
+  .min(0, t('O preço não pode ser negativo.'))
+  .max(10000, t('O preço máximo é 10 000 €.'))
   .optional());
 
 /** Preço individual (usado também para validar parâmetros de rota um a um). */
@@ -37,7 +38,7 @@ export const searchFiltersSchema = z
     (filters) =>
       filters.minPrice == null || filters.maxPrice == null || filters.minPrice <= filters.maxPrice,
     {
-      message: 'O preço máximo deve ser igual ou superior ao mínimo.',
+      message: t('O preço máximo deve ser igual ou superior ao mínimo.'),
       path: ['maxPrice'],
     },
   );

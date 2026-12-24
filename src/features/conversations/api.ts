@@ -3,7 +3,7 @@ import {
   type DocumentData,
   doc,
   getDoc,
-  getDocs,
+  getDocsFromServer,
   increment,
   limit,
   onSnapshot,
@@ -17,7 +17,9 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
+import { t } from '@/i18n';
 import { db } from '@/lib/firebase';
+import { isUnknownEmpty, isUnknownMissing } from '@/lib/firestore-read';
 import { type Conversation, conversationSchema, type Message, messageSchema } from './schemas';
 
 const MESSAGES_PAGE = 50;
@@ -44,7 +46,7 @@ export async function fetchConversation(id: string): Promise<Conversation | null
 }
 
 export async function fetchConversations(uid: string): Promise<Conversation[]> {
-  const snap = await getDocs(conversationsQuery(uid));
+  const snap = await getDocsFromServer(conversationsQuery(uid));
   return snap.docs.map(toConversation);
 }
 
@@ -56,7 +58,9 @@ export function subscribeConversation(
 ) {
   return onSnapshot(
     doc(db, 'conversations', id),
-    (snap) => onNext(snap.exists() ? toConversation(snap) : null),
+    (snap) => {
+      if (!isUnknownMissing(snap)) onNext(snap.exists() ? toConversation(snap) : null);
+    },
     onError,
   );
 }
@@ -66,6 +70,7 @@ export function subscribeConversations(
   onNext: (conversations: Conversation[]) => void,
 ) {
   return onSnapshot(conversationsQuery(uid), (snap) => {
+    if (isUnknownEmpty(snap)) return;
     onNext(snap.docs.map(toConversation));
   });
 }
@@ -84,7 +89,7 @@ export async function fetchMessagesPage(
     ...(cursor ? [startAfter(cursor)] : []),
     limit(MESSAGES_PAGE),
   );
-  const snap = await getDocs(q);
+  const snap = await getDocsFromServer(q);
   const messages = snap.docs.map(toMessage);
   const last = snap.docs.at(-1);
   return {
@@ -103,6 +108,7 @@ export function subscribeLatestMessages(
     limit(MESSAGES_PAGE),
   );
   return onSnapshot(q, (snap) => {
+    if (isUnknownEmpty(snap)) return;
     onNext(snap.docs.map(toMessage));
   });
 }
@@ -165,7 +171,7 @@ export async function sendMessage(
   const convSnap = await getDoc(convRef);
   const members = (convSnap.data()?.members as string[] | undefined) ?? [];
   const otherUid = members.find((m) => m !== senderId);
-  if (!otherUid) throw new Error('Não foi possível identificar o destinatário');
+  if (!otherUid) throw new Error(t('Não foi possível identificar o destinatário'));
 
   const batch = writeBatch(db);
   batch.set(doc(db, 'conversations', conversationId, 'messages', messageId), {

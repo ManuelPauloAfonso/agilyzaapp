@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { Heart, HeartOff, PartyPopper } from 'lucide-react-native';
-
 import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import { t } from '@/i18n';
 
 import { useInviteStudent, useSetRoomInterest } from './hooks';
 
@@ -12,10 +12,10 @@ function useCelebrate() {
   return async (matchId: string, message: string) => {
     const open = await dialog.success({
       icon: PartyPopper,
-      title: 'É um match!',
+      title: t('É um match!'),
       message,
-      primaryLabel: 'Abrir conversa',
-      secondaryLabel: 'Agora não',
+      primaryLabel: t('Abrir conversa'),
+      secondaryLabel: t('Agora não'),
     });
     if (open) router.push(`/conversations/${matchId}`);
   };
@@ -35,15 +35,15 @@ export function useRoomInterest(roomId: string, studentId: string | undefined) {
           if (status === 'matched') {
             void celebrate(
               `${roomId}_${studentId}`,
-              'O senhorio também tem interesse em si. A conversa já está aberta.',
+              t('O senhorio também tem interesse em si. A conversa já está aberta.'),
             );
           } else {
-            toast.success('Interesse enviado');
+            toast.success(t('Interesse enviado'));
           }
         },
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível enviar o interesse',
+            title: t('Não foi possível enviar o interesse'),
             onRetry: send,
           }),
       },
@@ -52,10 +52,11 @@ export function useRoomInterest(roomId: string, studentId: string | undefined) {
   const show = async () => {
     const r = await dialog.confirm({
       icon: Heart,
-      title: 'Mostrar interesse?',
-      message:
+      title: t('Mostrar interesse?'),
+      message: t(
         'O senhorio vê o seu primeiro nome, a foto e a universidade. Se também tiver interesse, é um match e a conversa abre logo.',
-      confirmLabel: 'Tenho interesse',
+      ),
+      confirmLabel: t('Tenho interesse'),
     });
     if (r.ok) send();
   };
@@ -63,20 +64,20 @@ export function useRoomInterest(roomId: string, studentId: string | undefined) {
   const withdraw = async (invited: boolean) => {
     const r = await dialog.confirm({
       icon: HeartOff,
-      title: invited ? 'Recusar convite?' : 'Retirar interesse?',
+      title: invited ? t('Recusar convite?') : t('Retirar interesse?'),
       message: invited
-        ? 'O senhorio não o volta a convidar para este quarto. Pode mudar de ideias mais tarde.'
-        : 'O senhorio deixa de o ver na lista de interessados.',
-      confirmLabel: invited ? 'Recusar convite' : 'Retirar interesse',
+        ? t('O senhorio não o volta a convidar para este quarto. Pode mudar de ideias mais tarde.')
+        : t('O senhorio deixa de o ver na lista de interessados.'),
+      confirmLabel: invited ? t('Recusar convite') : t('Retirar interesse'),
       destructive: true,
     });
     if (!r.ok) return;
     mutate(
       { roomId, interested: false },
       {
-        onSuccess: () => toast.success(invited ? 'Convite recusado' : 'Interesse retirado'),
+        onSuccess: () => toast.success(invited ? t('Convite recusado') : t('Interesse retirado')),
         onError: (error) =>
-          void dialog.fromError(error, { title: 'Não foi possível guardar a resposta' }),
+          void dialog.fromError(error, { title: t('Não foi possível guardar a resposta') }),
       },
     );
   };
@@ -98,15 +99,15 @@ export function useInvite(roomId: string) {
           if (status === 'matched') {
             void celebrate(
               `${roomId}_${studentId}`,
-              'O estudante também tem interesse no quarto. A conversa já está aberta.',
+              t('O estudante também tem interesse no quarto. A conversa já está aberta.'),
             );
           } else {
-            toast.success('Convite enviado');
+            toast.success(t('Convite enviado'));
           }
         },
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível enviar o convite',
+            title: t('Não foi possível enviar o convite'),
             onRetry: () => invite(studentId),
           }),
       },

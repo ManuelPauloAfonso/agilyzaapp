@@ -5,6 +5,7 @@ import { type Firestore, getFirestore } from 'firebase/firestore';
 import { type Functions, getFunctions } from 'firebase/functions';
 import { type FirebaseStorage, getStorage } from 'firebase/storage';
 import { Platform } from 'react-native';
+import { getLanguage } from '@/i18n';
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -24,7 +25,7 @@ const auth: Auth =
     : initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
 
 // Idioma dos emails do Firebase (confirmar conta, repor palavra-passe).
-auth.languageCode = 'pt-PT';
+auth.languageCode = getLanguage() === 'pt' ? 'pt-PT' : 'en';
 
 const db: Firestore = getFirestore(app);
 const storage: FirebaseStorage = getStorage(app);

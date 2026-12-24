@@ -6,6 +6,7 @@ import { REGION } from './config';
 
 setGlobalOptions({ region: REGION, maxInstances: 10 });
 
+export { onAnnouncementCreated } from './announcements';
 export { requestEmailChange, sendPasswordResetEmail, sendVerificationEmail } from './auth-emails';
 export { onBookingWritten } from './booking-emails';
 export {

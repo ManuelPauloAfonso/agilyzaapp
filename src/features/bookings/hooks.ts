@@ -7,7 +7,9 @@ import { roomKeys } from '@/features/rooms/queries';
 import type { Room } from '@/features/rooms/schemas';
 import { fetchUserProfile } from '@/features/users/api';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 import { db } from '@/lib/firebase';
+import { isUnknownEmpty } from '@/lib/firestore-read';
 import {
   cancelBooking,
   createBooking,
@@ -38,6 +40,7 @@ export function useMyBookings() {
     const unsub = onSnapshot(
       q,
       (snap) => {
+        if (isUnknownEmpty(snap)) return;
         queryClient.setQueryData(
           options.queryKey,
           snap.docs.map((d) => toBooking(d.id, d.data())),
@@ -71,6 +74,7 @@ export function useReceivedRequests() {
     const unsub = onSnapshot(
       q,
       (snap) => {
+        if (isUnknownEmpty(snap)) return;
         queryClient.setQueryData(
           options.queryKey,
           snap.docs.map((d) => toBooking(d.id, d.data())),
@@ -116,7 +120,7 @@ export function useCreateBooking() {
       phone: string;
       message?: string;
     }) => {
-      if (!user) throw new Error('Sessão necessária');
+      if (!user) throw new Error(t('Sessão necessária'));
       const studentProfile = profile?.accountType === 'student' ? profile : undefined;
       return createBooking(
         user.uid,
@@ -188,7 +192,8 @@ export function useScheduleVisit() {
   return useMutation({
     mutationFn: async ({ booking, visitAt }: { booking: Booking; visitAt: Date }) => {
       await scheduleVisit(booking.id, visitAt);
-      const visit = formatVisit(visitAt);
+      // Guardada em português; `systemMessageText` traduz ao mostrar.
+      const visit = formatVisit(visitAt, 'pt');
       await writeSystemMessage(
         seed(booking),
         booking.status === 'pending'
@@ -217,11 +222,12 @@ export const isActiveBooking = (booking: Booking) =>
 
 /** O pedido ativo do estudante para este quarto, se houver. */
 export function useMyActiveBooking(roomId: string | undefined) {
-  const { data: bookings, isPending } = useMyBookings();
+  const { data: bookings, isPending, errorUpdateCount } = useMyBookings();
   const booking = roomId
     ? bookings?.find((b) => b.roomId === roomId && isActiveBooking(b))
     : undefined;
-  return { booking, isPending };
+  // Depois de falhar já não bloqueia o ecrã, mesmo enquanto volta a tentar.
+  return { booking, isPending: isPending && errorUpdateCount === 0 };
 }
 
 /** Senhorio reserva ou liberta as datas de um pedido aceite. */

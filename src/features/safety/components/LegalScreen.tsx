@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { ChevronLeft, ExternalLink } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
 import { HStack } from '@/components/ui/hstack';
@@ -10,6 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 import { LEGAL_TITLES, type LegalKind, openLegal } from '@/lib/legal';
 
 /**
@@ -37,13 +37,13 @@ export function LegalScreen({ kind }: { kind: LegalKind }) {
       <VStack className="flex-1 items-center justify-center gap-4 px-8">
         <Icon as={ExternalLink} size="xl" className="text-primary-600" />
         <Text bold size="lg" className="text-typography-900 text-center">
-          A abrir no navegador...
+          {t('A abrir no navegador...')}
         </Text>
         <Text size="sm" className="text-typography-500 text-center">
-          Se o navegador não abrir automaticamente, toque no botão abaixo.
+          {t('Se o navegador não abrir automaticamente, toque no botão abaixo.')}
         </Text>
         <Button onPress={() => void openLegal(kind)} className="mt-2 h-12 rounded-2xl px-6">
-          <ButtonText>Abrir no navegador</ButtonText>
+          <ButtonText>{t('Abrir no navegador')}</ButtonText>
         </Button>
       </VStack>
     </Box>

@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Bell, Menu, User } from 'lucide-react-native';
 import { useState } from 'react';
-
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -12,6 +11,7 @@ import { useAuthUser } from '@/features/auth/hooks';
 import { useUnreadNotificationsCount } from '@/features/notifications/useInbox';
 import { avatarUrl } from '@/features/users/avatar-url';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 
 import { HomeMenuSheet } from './HomeMenuSheet';
 
@@ -32,7 +32,7 @@ export function HomeHeader() {
       <Pressable
         onPress={() => router.push(user ? '/profile' : '/login')}
         accessibilityRole="button"
-        accessibilityLabel={user ? 'Abrir perfil' : 'Entrar'}
+        accessibilityLabel={user ? t('Abrir perfil') : t('Entrar')}
         className="flex-row items-center gap-3 py-1"
       >
         {user && photoURL ? (
@@ -47,7 +47,7 @@ export function HomeHeader() {
           </Box>
         )}
         <Text className="text-typography-600 font-body-medium">
-          {firstName ? `Olá, ${firstName}` : 'Olá!'}
+          {firstName ? t('Olá, {{firstName}}', { firstName }) : t('Olá!')}
         </Text>
       </Pressable>
 
@@ -56,7 +56,9 @@ export function HomeHeader() {
           <Pressable
             onPress={() => router.push('/notifications')}
             accessibilityRole="button"
-            accessibilityLabel={unread > 0 ? `Notificações, ${unread} por ler` : 'Notificações'}
+            accessibilityLabel={
+              unread > 0 ? t('Notificações, {{unread}} por ler', { unread }) : t('Notificações')
+            }
             className="relative p-2"
           >
             <Icon as={Bell} size="md" className="text-typography-700" />
@@ -72,7 +74,7 @@ export function HomeHeader() {
         <Pressable
           onPress={() => setMenuOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel="Abrir menu"
+          accessibilityLabel={t('Abrir menu')}
           className="p-2"
         >
           <Icon as={Menu} size="md" className="text-typography-700" />

@@ -5,7 +5,6 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { Box } from '@/components/ui/box';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
@@ -16,6 +15,7 @@ import { useConversations } from '@/features/conversations/hooks';
 import { isConversationUnread } from '@/features/conversations/schemas';
 import { useMyProfile } from '@/features/users/hooks';
 import { useWidgetSync } from '@/features/widget/useWidgetSync';
+import { t } from '@/i18n';
 import { SHADOW } from '@/lib/shadows';
 import { TEXT_SCALE } from '@/theme/text-scale';
 
@@ -31,13 +31,13 @@ type TabBarProps = {
 };
 
 const TAB_CONFIG: Record<TabName, { label: string; icon: React.ElementType }> = {
-  index: { label: 'Início', icon: Home },
-  saved: { label: 'Guardados', icon: Bookmark },
-  messages: { label: 'Mensagens', icon: MessageCircle },
-  profile: { label: 'Perfil', icon: User },
-  'my-rooms': { label: 'Os meus quartos', icon: Building2 },
-  requests: { label: 'Propostas', icon: Inbox },
-  login: { label: 'Entrar', icon: LogIn },
+  index: { label: t('Início'), icon: Home },
+  saved: { label: t('Guardados'), icon: Bookmark },
+  messages: { label: t('Mensagens'), icon: MessageCircle },
+  profile: { label: t('Perfil'), icon: User },
+  'my-rooms': { label: t('Os meus quartos'), icon: Building2 },
+  requests: { label: t('Propostas'), icon: Inbox },
+  login: { label: t('Entrar'), icon: LogIn },
 };
 
 function tabsFor(accountType: 'student' | 'landlord' | null): TabName[] {

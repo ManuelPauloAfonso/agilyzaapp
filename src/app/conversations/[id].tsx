@@ -13,8 +13,8 @@ import {
 import { useEffect, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { MessageSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import {
@@ -41,8 +41,10 @@ import {
 } from '@/features/conversations/hooks';
 import { messageReceipts, type Receipt } from '@/features/conversations/receipts';
 import { type Message, otherParticipant } from '@/features/conversations/schemas';
+import { systemMessageText } from '@/features/conversations/system-messages';
 import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockedUserIds, useBlockUser } from '@/features/safety/hooks';
+import { t } from '@/i18n';
 import { waitForModalClose } from '@/lib/modal';
 import { useKeyboardVisible } from '@/lib/useKeyboardVisible';
 
@@ -68,7 +70,7 @@ function MessageBubble({
     return (
       <Box className="items-center px-6 py-2">
         <Text size="xs" className="text-typography-400 text-center">
-          {message.text}
+          {systemMessageText(message.text)}
         </Text>
       </Box>
     );
@@ -88,7 +90,7 @@ function MessageBubble({
       </Box>
       {failed ? (
         <Text size="xs" className="text-error-600 font-body-medium">
-          Falhou — tocar para reenviar
+          {t('Falhou — tocar para reenviar')}
         </Text>
       ) : null}
       {receipt ? (
@@ -99,7 +101,7 @@ function MessageBubble({
             className={receipt === 'read' ? 'text-primary-600' : 'text-typography-400'}
           />
           <Text size="xs" className="text-typography-500">
-            {receipt === 'read' ? 'Lida' : 'Enviada'}
+            {receipt === 'read' ? t('Lida') : t('Enviada')}
           </Text>
         </HStack>
       ) : null}
@@ -150,13 +152,8 @@ export default function ConversationScreen() {
   const uid = user?.uid ?? '';
 
   const { data: conversation } = useConversation(id);
-  const {
-    data,
-    isPending: messagesPending,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-  } = useMessages(id);
+  const messagesQuery = useMessages(id);
+  const { data, hasNextPage, isFetchingNextPage, fetchNextPage } = messagesQuery;
   const sendMessage = useSendMessage(id ?? '');
   const markAsRead = useMarkAsRead(id ?? '');
   const blockUser = useBlockUser();
@@ -242,17 +239,17 @@ export default function ConversationScreen() {
     await waitForModalClose();
     const r = await dialog.confirm({
       icon: Ban,
-      title: 'Bloquear utilizador?',
-      message: 'Deixará de ver as mensagens deste utilizador e não poderão voltar a falar.',
-      confirmLabel: 'Bloquear',
+      title: t('Bloquear utilizador?'),
+      message: t('Deixará de ver as mensagens deste utilizador e não poderão voltar a falar.'),
+      confirmLabel: t('Bloquear'),
       destructive: true,
     });
     if (!r.ok) return;
     blockUser.mutate(
       { uid: other.uid, name: other.name, photoURL: other.photoURL },
       {
-        onSuccess: () => toast.success('Utilizador bloqueado'),
-        onError: (error) => void dialog.fromError(error, { title: 'Não foi possível bloquear' }),
+        onSuccess: () => toast.success(t('Utilizador bloqueado')),
+        onError: (error) => void dialog.fromError(error, { title: t('Não foi possível bloquear') }),
       },
     );
   };
@@ -268,7 +265,7 @@ export default function ConversationScreen() {
         </Pressable>
         <VStack className="flex-1 gap-0.5">
           <Text bold className="text-typography-700">
-            {other?.name ?? 'Conversa'}
+            {other?.name ?? t('Conversa')}
           </Text>
           {conversation && (
             <Text size="xs" className="text-typography-400" numberOfLines={1}>
@@ -287,8 +284,9 @@ export default function ConversationScreen() {
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {messagesPending ? (
+        {!data ? (
           <Box className="flex-1 justify-end">
+            <LoadFailedNotice queries={[messagesQuery]} className="mx-4" />
             <MessageSkeleton />
           </Box>
         ) : (
@@ -326,7 +324,7 @@ export default function ConversationScreen() {
             style={{ paddingBottom: insets.bottom + 8 }}
           >
             <Text className="text-typography-500 text-center">
-              Utilizador bloqueado. Desbloqueie-o no Perfil para voltar a falar.
+              {t('Utilizador bloqueado. Desbloqueie-o no Perfil para voltar a falar.')}
             </Text>
           </Box>
         ) : (
@@ -339,7 +337,7 @@ export default function ConversationScreen() {
               <InputField
                 value={text}
                 onChangeText={setText}
-                placeholder="Escreva uma mensagem..."
+                placeholder={t('Escreva uma mensagem...')}
                 multiline
                 maxLength={2000}
                 textAlignVertical="center"
@@ -349,7 +347,7 @@ export default function ConversationScreen() {
             <Pressable
               onPress={handleSend}
               disabled={!text.trim()}
-              accessibilityLabel="Enviar"
+              accessibilityLabel={t('Enviar')}
               className={cn(
                 'bg-primary-500 h-12 w-12 items-center justify-center rounded-2xl',
                 !text.trim() && 'opacity-40',
@@ -368,8 +366,13 @@ export default function ConversationScreen() {
             <ActionsheetDragIndicator />
           </ActionsheetDragIndicatorWrapper>
           <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
-            <MenuRow icon={Flag} label="Denunciar utilizador" onPress={handleReport} />
-            <MenuRow icon={Ban} label="Bloquear utilizador" onPress={handleBlock} destructive />
+            <MenuRow icon={Flag} label={t('Denunciar utilizador')} onPress={handleReport} />
+            <MenuRow
+              icon={Ban}
+              label={t('Bloquear utilizador')}
+              onPress={handleBlock}
+              destructive
+            />
           </VStack>
         </ActionsheetContent>
       </Actionsheet>

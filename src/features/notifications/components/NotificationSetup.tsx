@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BellRing } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-
 import { dialog } from '@/components/dialog';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { getLanguage, t } from '@/i18n';
 
-import { registerPushToken } from '../api';
+import { registerPushToken, saveLanguage } from '../api';
 import {
   ensureAndroidChannel,
   getNotificationPermission,
@@ -44,6 +44,11 @@ export function NotificationSetup() {
   const promptedUidRef = useRef<string | null>(null);
 
   useEffect(() => {
+    // Sem rede fica para a próxima abertura.
+    if (uid && profileComplete) saveLanguage(uid, getLanguage()).catch(() => {});
+  }, [uid, profileComplete]);
+
+  useEffect(() => {
     if (!uid || !profileComplete) return;
 
     let cancelled = false;
@@ -73,11 +78,12 @@ export function NotificationSetup() {
         if (!(await shouldAsk(uid))) return;
         const accepted = await dialog.info({
           icon: BellRing,
-          title: 'Receba avisos de mensagens e propostas',
-          message:
+          title: t('Receba avisos de mensagens e propostas'),
+          message: t(
             'Ative as notificações para saber quando recebe mensagens novas ou quando há novidades nas propostas de reserva.',
-          primaryLabel: 'Ativar notificações',
-          secondaryLabel: 'Agora não',
+          ),
+          primaryLabel: t('Ativar notificações'),
+          secondaryLabel: t('Agora não'),
         });
         if (accepted && !cancelled && (await requestNotificationPermission())) await register();
       }

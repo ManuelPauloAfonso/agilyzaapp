@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-
 import { useAuthUser } from '@/features/auth/hooks';
+import { t } from '@/i18n';
+import { isUnknownEmpty } from '@/lib/firestore-read';
 
 import type { InboxNotification } from './inbox';
 import { toInboxNotification } from './inbox';
@@ -27,6 +28,7 @@ export function useInbox() {
     return onSnapshot(
       inboxQuery(uid),
       (snap) => {
+        if (isUnknownEmpty(snap)) return;
         queryClient.setQueryData<InboxNotification[]>(
           inboxKey(uid),
           snap.docs.map((d) => toInboxNotification(d.id, d.data())),
@@ -74,7 +76,7 @@ export function useMarkNotificationRead() {
   const uid = user?.uid;
   return useMutation({
     mutationFn: (id: string) => {
-      if (!uid) throw new Error('Sessão necessária');
+      if (!uid) throw new Error(t('Sessão necessária'));
       return markNotificationRead(uid, id);
     },
     onMutate: (id) => {
@@ -91,7 +93,7 @@ export function useMarkAllNotificationsRead() {
   const uid = user?.uid;
   return useMutation({
     mutationFn: () => {
-      if (!uid) throw new Error('Sessão necessária');
+      if (!uid) throw new Error(t('Sessão necessária'));
       return markAllNotificationsRead(uid);
     },
   });

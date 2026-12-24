@@ -3,7 +3,6 @@ import { Check, ChevronDown, Search, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import {
   Actionsheet,
   ActionsheetBackdrop,
@@ -25,6 +24,7 @@ import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 
 import {
   type Country,
@@ -96,7 +96,7 @@ export function PhoneField({
       <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
         <InputSlot
           onPress={() => setPickerOpen(true)}
-          accessibilityLabel={`País: ${selected.name}. Mudar país`}
+          accessibilityLabel={t('País: {{name}}. Mudar país', { name: selected.name })}
           className="border-outline-100 h-full flex-row items-center gap-1 border-r pr-3 pl-3"
         >
           <Text size="lg">{selected.flag}</Text>
@@ -107,7 +107,7 @@ export function PhoneField({
           value={national}
           onChangeText={changeNumber}
           onBlur={onBlur}
-          placeholder={country === DEFAULT_COUNTRY ? '912 345 678' : 'Número de telemóvel'}
+          placeholder={country === DEFAULT_COUNTRY ? '912 345 678' : t('Número de telemóvel')}
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
@@ -158,14 +158,14 @@ function CountrySheet({
         </ActionsheetDragIndicatorWrapper>
         <VStack className="w-full gap-3 px-2 pt-2">
           <Text bold size="lg" className="text-typography-900">
-            País do telemóvel
+            {t('País do telemóvel')}
           </Text>
           <Input size="md" className="bg-background-200 h-12 rounded-2xl px-4">
             <InputIcon as={Search} className="text-typography-500" />
             <InputField
               value={query}
               onChangeText={setQuery}
-              placeholder="Pesquisar país ou indicativo"
+              placeholder={t('Pesquisar país ou indicativo')}
               autoCorrect={false}
               className="placeholder:text-typography-500"
             />
@@ -184,7 +184,7 @@ function CountrySheet({
           contentContainerStyle={{ paddingBottom: insets.bottom + 16, paddingTop: 8 }}
           ListEmptyComponent={
             <Text size="sm" className="text-typography-500 px-4 py-6 text-center">
-              Nenhum país encontrado.
+              {t('Nenhum país encontrado.')}
             </Text>
           }
           renderItem={({ item: country }: { item: Country }) => {

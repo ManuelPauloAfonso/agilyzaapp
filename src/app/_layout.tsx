@@ -87,11 +87,12 @@ export default function RootLayout() {
 
 function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { user, loading: authLoading, emailPending } = useAuthUser();
-  const { data: profile, isPending: profileLoading } = useMyProfile();
+  const { data: profile, isPending: profileLoading, isPaused } = useMyProfile();
 
   // Sessão completa = email confirmado, documento users/{uid} e onboardingCompleted.
   const profileComplete = !!user && !emailPending && profile?.onboardingCompleted === true;
-  const waitingProfile = !!user && !emailPending && profileLoading;
+  // Sem rede (`isPaused`) não espera: a app abre com skeletons em vez de ficar presa.
+  const waitingProfile = !!user && !emailPending && profileLoading && !isPaused;
   const blockedBy = useSessionBlock();
 
   // O splash só termina quando já se sabe a sessão E o perfil (sem piscar).

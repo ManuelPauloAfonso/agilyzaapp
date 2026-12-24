@@ -1,6 +1,5 @@
 import { Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
-
 import { AppImage } from '@/components/feedback/AppImage';
 import { Box } from '@/components/ui/box';
 import { Icon } from '@/components/ui/icon';
@@ -9,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { PhotoSourceSheet } from '@/features/media/PhotoSourceSheet';
 import { type PhotoSource, pickImages } from '@/features/media/pick-images';
+import { t } from '@/i18n';
 import { imageUrl } from '@/lib/cloudinary';
 
 import type { PublishPhoto } from '../schemas';
@@ -70,7 +70,7 @@ export function PhotoGrid({
               {index === 0 ? (
                 <Box className="bg-primary-500 absolute bottom-1 left-1 rounded-md px-2 py-1">
                   <Text size="2xs" bold className="text-typography-0">
-                    Capa
+                    {t('Capa')}
                   </Text>
                 </Box>
               ) : null}
@@ -78,12 +78,12 @@ export function PhotoGrid({
             {index > 0 ? (
               <Pressable onPress={() => setCover(index)} className="items-center py-1">
                 <Text size="2xs" className="text-primary-600 font-body-medium">
-                  Definir como capa
+                  {t('Definir como capa')}
                 </Text>
               </Pressable>
             ) : (
               <Text size="2xs" className="text-typography-400 py-1 text-center">
-                Foto de capa
+                {t('Foto de capa')}
               </Text>
             )}
           </VStack>
@@ -92,13 +92,13 @@ export function PhotoGrid({
         {photos.length < MAX_PHOTOS ? (
           <Pressable
             onPress={() => setSourceOpen(true)}
-            accessibilityLabel="Adicionar fotos"
+            accessibilityLabel={t('Adicionar fotos')}
             className="w-[30%]"
           >
             <Box className="border-outline-200 bg-background-50 aspect-square items-center justify-center rounded-xl border border-dashed">
               <Icon as={Plus} size="lg" className="text-primary-600" />
               <Text size="2xs" className="text-typography-500 mt-1">
-                Adicionar
+                {t('Adicionar')}
               </Text>
             </Box>
           </Pressable>
@@ -109,7 +109,7 @@ export function PhotoGrid({
         isOpen={sourceOpen}
         onClose={() => setSourceOpen(false)}
         onPick={(source) => void pickPhotos(source)}
-        title="Adicionar fotos do quarto"
+        title={t('Adicionar fotos do quarto')}
       />
     </VStack>
   );

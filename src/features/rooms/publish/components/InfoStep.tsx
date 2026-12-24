@@ -1,7 +1,6 @@
 import { DoorOpen, Home, User, Users } from 'lucide-react-native';
 import type React from 'react';
 import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
-
 import {
   FormControl,
   FormControlError,
@@ -15,6 +14,7 @@ import { VStack } from '@/components/ui/vstack';
 import { SelectableCard } from '@/features/auth/components/selectable-card';
 import { DateField } from '@/features/bookings/components/DateField';
 import type { RoomType } from '@/features/rooms/schemas';
+import { t } from '@/i18n';
 
 import type { PublishFormValues } from '../schemas';
 import { ChoiceChips } from './chips';
@@ -26,10 +26,10 @@ const ROOM_TYPES: {
   title: string;
   subtitle: string;
 }[] = [
-  { key: 'single', icon: User, title: 'Individual', subtitle: 'Um quarto para uma pessoa' },
-  { key: 'double', icon: Users, title: 'Duplo', subtitle: 'Um quarto para duas pessoas' },
-  { key: 'studio', icon: DoorOpen, title: 'Estúdio', subtitle: 'Espaço independente' },
-  { key: 't1', icon: Home, title: 'T1', subtitle: 'Apartamento de um quarto' },
+  { key: 'single', icon: User, title: t('Individual'), subtitle: t('Um quarto para uma pessoa') },
+  { key: 'double', icon: Users, title: t('Duplo'), subtitle: t('Um quarto para duas pessoas') },
+  { key: 'studio', icon: DoorOpen, title: t('Estúdio'), subtitle: t('Espaço independente') },
+  { key: 't1', icon: Home, title: 'T1', subtitle: t('Apartamento de um quarto') },
 ];
 
 export function InfoStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
@@ -44,8 +44,8 @@ export function InfoStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
   return (
     <VStack className="gap-6">
       <StepHeading
-        title="Informação do anúncio"
-        subtitle="Estes dados aparecem nos cartões e na pesquisa."
+        title={t('Informação do anúncio')}
+        subtitle={t('Estes dados aparecem nos cartões e na pesquisa.')}
       />
 
       <Controller
@@ -55,7 +55,7 @@ export function InfoStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
           <FormControl isInvalid={!!errors.title}>
             <FormControlLabel>
               <FormControlLabelText className="text-typography-400 font-body text-sm">
-                Título do anúncio
+                {t('Título do anúncio')}
               </FormControlLabelText>
             </FormControlLabel>
             <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
@@ -63,7 +63,7 @@ export function InfoStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                placeholder="ex: Quarto mobilado perto da universidade"
+                placeholder={t('ex: Quarto mobilado perto da universidade')}
                 returnKeyType="next"
                 className="placeholder:text-typography-400"
               />
@@ -77,7 +77,7 @@ export function InfoStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
 
       <VStack className="gap-3">
         <Text size="sm" className="text-typography-400">
-          Tipo de quarto
+          {t('Tipo de quarto')}
         </Text>
         {ROOM_TYPES.map((option) => (
           <SelectableCard
@@ -105,7 +105,7 @@ export function InfoStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
           <FormControl isInvalid={!!errors.pricePerMonth}>
             <FormControlLabel>
               <FormControlLabelText className="text-typography-400 font-body text-sm">
-                Preço por mês (€)
+                {t('Preço por mês (€)')}
               </FormControlLabelText>
             </FormControlLabel>
             <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
@@ -116,7 +116,7 @@ export function InfoStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
                   onChange(digits === '' ? '' : Number(digits));
                 }}
                 onBlur={onBlur}
-                placeholder="ex: 350"
+                placeholder={t('ex: 350')}
                 keyboardType="number-pad"
                 returnKeyType="next"
                 className="placeholder:text-typography-400"
@@ -135,12 +135,12 @@ export function InfoStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
         render={({ field: { onChange, value } }) => (
           <VStack className="gap-3">
             <Text size="sm" className="text-typography-400">
-              Despesas incluídas no preço?
+              {t('Despesas incluídas no preço?')}
             </Text>
             <ChoiceChips
               options={[
-                { key: 'yes', label: 'Sim, incluídas' },
-                { key: 'no', label: 'Não, à parte' },
+                { key: 'yes', label: t('Sim, incluídas') },
+                { key: 'no', label: t('Não, à parte') },
               ]}
               value={value ? 'yes' : 'no'}
               onChange={(next) => onChange(next === 'yes')}
@@ -155,7 +155,7 @@ export function InfoStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
         render={({ field }) => (
           <VStack className="gap-2">
             <Text size="sm" className="text-typography-400">
-              Disponível a partir de
+              {t('Disponível a partir de')}
             </Text>
             <DateField value={field.value} onChange={field.onChange} />
             {errors.availableFrom ? (

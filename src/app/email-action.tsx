@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
@@ -32,6 +31,7 @@ import {
 } from '@/features/auth/email-action';
 import { type NewPasswordInput, newPasswordSchema } from '@/features/auth/schemas';
 import { type EmailActionMode, isEmailActionMode } from '@/features/linking/resolve';
+import { t } from '@/i18n';
 
 /**
  * Links de ação dos emails do Firebase (`https://agilyza.pt/app/auth/acao`,
@@ -51,17 +51,18 @@ const SUCCESS: Record<
   { title: string; message: string }
 > = {
   verifyEmail: {
-    title: 'Email confirmado',
-    message: 'A sua conta está ativa. Já pode usar a Agilyza.',
+    title: t('Email confirmado'),
+    message: t('A sua conta está ativa. Já pode usar a Agilyza.'),
   },
   verifyAndChangeEmail: {
-    title: 'Email alterado',
-    message: 'A partir de agora entra na Agilyza com o novo email.',
+    title: t('Email alterado'),
+    message: t('A partir de agora entra na Agilyza com o novo email.'),
   },
   recoverEmail: {
-    title: 'Email reposto',
-    message:
+    title: t('Email reposto'),
+    message: t(
       'A conta voltou a usar este email. Se não foi você que o mudou, escolha uma nova palavra-passe.',
+    ),
   },
 };
 
@@ -94,7 +95,7 @@ function ApplyAction({
       })
       .catch((error: unknown) => {
         setFailed(true);
-        void showAuthError(error, { title: 'Não foi possível confirmar', hideReset: true });
+        void showAuthError(error, { title: t('Não foi possível confirmar'), hideReset: true });
       });
   }, [mode, oobCode, router]);
 
@@ -103,7 +104,7 @@ function ApplyAction({
   return (
     <VStack className="bg-background-0 flex-1 items-center justify-center gap-4 px-8">
       <Spinner size="large" className="text-primary-500" />
-      <Text className="text-typography-500 text-center">A confirmar…</Text>
+      <Text className="text-typography-500 text-center">{t('A confirmar…')}</Text>
     </VStack>
   );
 }
@@ -123,7 +124,7 @@ function ResetPassword({ oobCode }: { oobCode: string }) {
       .catch((error: unknown) => {
         if (!active) return;
         setFailed(true);
-        void showAuthError(error, { title: 'Não foi possível abrir o link', hideReset: true });
+        void showAuthError(error, { title: t('Não foi possível abrir o link'), hideReset: true });
       });
     return () => {
       active = false;
@@ -149,12 +150,12 @@ function ResetPassword({ oobCode }: { oobCode: string }) {
         router.replace('/login');
         await dialog.success({
           icon: KeyRound,
-          title: 'Palavra-passe alterada',
-          message: 'Já pode entrar com a nova palavra-passe.',
+          title: t('Palavra-passe alterada'),
+          message: t('Já pode entrar com a nova palavra-passe.'),
           detail: email ? { icon: Mail, text: email } : undefined,
         });
       },
-      onError: (error) => void showAuthError(error, { title: 'Não foi possível guardar' }),
+      onError: (error) => void showAuthError(error, { title: t('Não foi possível guardar') }),
     });
   };
 
@@ -166,7 +167,7 @@ function ResetPassword({ oobCode }: { oobCode: string }) {
     return (
       <VStack className="bg-background-0 flex-1 items-center justify-center gap-4 px-8">
         <Spinner size="large" className="text-primary-500" />
-        <Text className="text-typography-500 text-center">A abrir o link…</Text>
+        <Text className="text-typography-500 text-center">{t('A abrir o link…')}</Text>
       </VStack>
     );
   }
@@ -191,10 +192,10 @@ function ResetPassword({ oobCode }: { oobCode: string }) {
 
           <VStack className="gap-2">
             <Text size="2xl" bold className="text-typography-900">
-              Nova palavra-passe
+              {t('Nova palavra-passe')}
             </Text>
             <Text className="text-typography-500">
-              Escolha uma nova palavra-passe para <Text bold>{email}</Text>.
+              {t('Escolha uma nova palavra-passe para')} <Text bold>{email}</Text>.
             </Text>
           </VStack>
 
@@ -206,7 +207,7 @@ function ResetPassword({ oobCode }: { oobCode: string }) {
                 <FormControl isInvalid={!!errors.password}>
                   <FormControlLabel>
                     <FormControlLabelText className="text-typography-400 font-body text-sm">
-                      Nova palavra-passe
+                      {t('Nova palavra-passe')}
                     </FormControlLabelText>
                   </FormControlLabel>
                   <PasswordInput
@@ -232,7 +233,7 @@ function ResetPassword({ oobCode }: { oobCode: string }) {
                 <FormControl isInvalid={!!errors.confirmPassword}>
                   <FormControlLabel>
                     <FormControlLabelText className="text-typography-400 font-body text-sm">
-                      Confirmar palavra-passe
+                      {t('Confirmar palavra-passe')}
                     </FormControlLabelText>
                   </FormControlLabel>
                   <PasswordInput
@@ -259,7 +260,7 @@ function ResetPassword({ oobCode }: { oobCode: string }) {
             className="h-14 rounded-2xl"
           >
             {save.isPending && <ButtonSpinner color="white" />}
-            <ButtonText>Guardar palavra-passe</ButtonText>
+            <ButtonText>{t('Guardar palavra-passe')}</ButtonText>
           </Button>
         </VStack>
       </ScrollView>
@@ -276,13 +277,13 @@ function InvalidLink() {
         <Icon as={Link2Off} size="xl" className="text-primary-600" />
       </Box>
       <Text bold size="lg" className="text-typography-900 text-center">
-        Link inválido
+        {t('Link inválido')}
       </Text>
       <Text size="sm" className="text-typography-500 text-center">
-        Este link expirou ou já foi usado. Peça um novo na app.
+        {t('Este link expirou ou já foi usado. Peça um novo na app.')}
       </Text>
       <Button onPress={() => router.replace('/')} className="mt-2 h-12 rounded-2xl px-6">
-        <ButtonText>Voltar ao início</ButtonText>
+        <ButtonText>{t('Voltar ao início')}</ButtonText>
       </Button>
     </Box>
   );

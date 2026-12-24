@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Checkbox, CheckboxIcon, CheckboxIndicator, CheckboxLabel } from '@/components/ui/checkbox';
 import {
@@ -27,6 +26,7 @@ import { PasswordInput } from '@/features/auth/components/password-input';
 import { SocialAuth } from '@/features/auth/components/social-auth';
 import { useLogin } from '@/features/auth/hooks';
 import { type LoginInput, loginSchema } from '@/features/auth/schemas';
+import { t } from '@/i18n';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -48,7 +48,7 @@ export default function LoginScreen() {
   const onSubmit = (data: LoginInput) => {
     login.mutate(data, {
       onError: (error) => {
-        void showAuthError(error, { title: 'Não foi possível entrar' });
+        void showAuthError(error, { title: t('Não foi possível entrar') });
       },
     });
   };
@@ -70,7 +70,7 @@ export default function LoginScreen() {
             <Pressable
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               accessibilityRole="button"
-              accessibilityLabel="Voltar"
+              accessibilityLabel={t('Voltar')}
               className="-ml-2 p-2"
             >
               <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
@@ -85,7 +85,7 @@ export default function LoginScreen() {
 
           <VStack className="w-full items-start">
             <Text size="2xl" className="text-typography-500">
-              Entrar
+              {t('Entrar')}
             </Text>
           </VStack>
 
@@ -106,7 +106,7 @@ export default function LoginScreen() {
                         value={value}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        placeholder="ex: nome@email.pt"
+                        placeholder={t('ex: nome@email.pt')}
                         autoCapitalize="none"
                         autoCorrect={false}
                         keyboardType="email-address"
@@ -128,7 +128,7 @@ export default function LoginScreen() {
                   <FormControl isInvalid={!!errors.password}>
                     <FormControlLabel>
                       <FormControlLabelText className="text-typography-400 font-body text-sm">
-                        Palavra-passe
+                        {t('Palavra-passe')}
                       </FormControlLabelText>
                     </FormControlLabel>
                     <PasswordInput
@@ -155,7 +155,7 @@ export default function LoginScreen() {
               className="h-14 rounded-2xl"
             >
               {login.isPending && <ButtonSpinner color="white" />}
-              <ButtonText>Entrar</ButtonText>
+              <ButtonText>{t('Entrar')}</ButtonText>
             </Button>
 
             <HStack className="w-full items-center justify-between gap-3">
@@ -163,23 +163,25 @@ export default function LoginScreen() {
                 <CheckboxIndicator>
                   <CheckboxIcon as={Check} />
                 </CheckboxIndicator>
-                <CheckboxLabel className="text-typography-500">Lembrar-me</CheckboxLabel>
+                <CheckboxLabel className="text-typography-500">{t('Lembrar-me')}</CheckboxLabel>
               </Checkbox>
 
               <Pressable
                 onPress={() => router.push('/forgot-password')}
                 className="shrink items-end"
               >
-                <Text className="text-primary-600 text-right">Esqueceu-se da palavra-passe?</Text>
+                <Text className="text-primary-600 text-right">
+                  {t('Esqueceu-se da palavra-passe?')}
+                </Text>
               </Pressable>
             </HStack>
 
             <SocialAuth />
 
             <HStack className="items-center justify-center">
-              <Text className="text-typography-500">Não tem conta? </Text>
+              <Text className="text-typography-500">{t('Não tem conta?')} </Text>
               <Pressable onPress={() => router.push('/register')}>
-                <Text className="text-primary-600 font-body-bold">Criar conta</Text>
+                <Text className="text-primary-600 font-body-bold">{t('Criar conta')}</Text>
               </Pressable>
             </HStack>
           </VStack>

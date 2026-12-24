@@ -1,7 +1,7 @@
 import { BookOpen, Globe, GraduationCap } from 'lucide-react-native';
-
 import { Text } from '@/components/ui/text';
 import type { UserProfile } from '@/features/users/schemas';
+import { t } from '@/i18n';
 
 import { InfoRow } from './InfoCard';
 
@@ -14,9 +14,11 @@ export function StudentDetails({ profile }: { profile: UserProfile | null | unde
   const aboutMe = profile.aboutMe?.trim();
   return (
     <>
-      {university ? <InfoRow icon={GraduationCap} label="Universidade" value={university} /> : null}
-      {course ? <InfoRow icon={BookOpen} label="Curso" value={course} /> : null}
-      {nationality ? <InfoRow icon={Globe} label="Nacionalidade" value={nationality} /> : null}
+      {university ? (
+        <InfoRow icon={GraduationCap} label={t('Universidade')} value={university} />
+      ) : null}
+      {course ? <InfoRow icon={BookOpen} label={t('Curso')} value={course} /> : null}
+      {nationality ? <InfoRow icon={Globe} label={t('Nacionalidade')} value={nationality} /> : null}
       {aboutMe ? <Text className="text-typography-700">{aboutMe}</Text> : null}
     </>
   );

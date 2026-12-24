@@ -4,6 +4,7 @@ import { logger } from 'firebase-functions/v2';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 
 import { db } from './firebase';
+import { type Lang, say, toLang } from './lang';
 import { buildMessage, inboxEntry, type Push, STALE_TOKEN_ERRORS } from './push-message';
 import { hasBlocked, type NotificationKind } from './recipients';
 
@@ -29,18 +30,25 @@ async function saveToInbox(uid: string, push: Push): Promise<void> {
   }
 }
 
+/** Notificação, ou como a escrever na língua de quem a recebe. */
+export type PushText = Push | ((lang: Lang) => Push);
+
 /**
  * Guarda no ecrã Notificações e envia a `uid` em todos os dispositivos. Respeita
  * `users/{uid}.notificationPrefs[kind]` (ligado por omissão) e apaga os tokens
  * inválidos. Nunca lança erro: uma push falhada não deve repetir o evento.
  */
-export async function sendPush(uid: string, kind: NotificationKind, push: Push): Promise<void> {
-  await saveToInbox(uid, push);
+export async function sendPush(uid: string, kind: NotificationKind, text: PushText): Promise<void> {
   try {
-    const [profile, tokensDoc] = await Promise.all([
-      db.doc(`users/${uid}`).get(),
-      db.doc(`pushTokens/${uid}`).get(),
-    ]);
+    // Se a leitura falhar, a notificação ainda fica guardada (em português).
+    const profile = await db
+      .doc(`users/${uid}`)
+      .get()
+      .catch(() => null);
+    const push = typeof text === 'function' ? text(toLang(profile?.get('lang'))) : text;
+    await saveToInbox(uid, push);
+    if (!profile) return;
+    const tokensDoc = await db.doc(`pushTokens/${uid}`).get();
     const prefs = profile.get('notificationPrefs') as
       | Partial<Record<NotificationKind, boolean>>
       | undefined;
@@ -85,13 +93,17 @@ export const onMessageCreated = onDocumentCreated(
     const to = conversation?.members?.find((uid) => uid !== message.senderId);
     if (!to || (await hasBlocked(to, message.senderId))) return;
 
-    const senderName = conversation?.participants?.[message.senderId]?.name?.trim() || 'Alguém';
-    await sendPush(to, 'messages', {
-      title: `Nova mensagem de ${senderName}`,
+    const senderName = conversation?.participants?.[message.senderId]?.name?.trim();
+    await sendPush(to, 'messages', (lang) => ({
+      title: say(
+        lang,
+        `Nova mensagem de ${senderName || 'Alguém'}`,
+        `New message from ${senderName || 'someone'}`,
+      ),
       body: message.text ?? '',
       path: `/chat/${conversationId}`,
       data: { type: 'message', conversationId },
       inbox: false,
-    });
+    }));
   },
 );

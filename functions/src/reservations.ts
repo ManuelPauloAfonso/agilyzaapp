@@ -2,6 +2,7 @@ import { type DocumentData, type Timestamp, Timestamp as TS } from 'firebase-adm
 import { logger } from 'firebase-functions/v2';
 
 import { db } from './firebase';
+import { DATES_TAKEN_REASON } from './inbox-text';
 import { bookingPeriod, conflictingPeriod, type Period } from './periods';
 
 /**
@@ -9,9 +10,6 @@ import { bookingPeriod, conflictingPeriod, type Period } from './periods';
  * reservados (`bookings.reserved`). Guardadas em `rooms/{id}.reservedPeriods`
  * (só datas, sem dados dos estudantes) para quem pede o quarto as poder ver.
  */
-
-export const DATES_TAKEN_REASON =
-  'Estas datas já estão reservadas. Pode enviar uma proposta para outra data.';
 
 type BookingDates = { moveInDate?: Timestamp; durationMonths?: number };
 

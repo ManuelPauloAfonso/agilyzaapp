@@ -4,6 +4,7 @@ import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
+import { t } from '@/i18n';
 import { addFavorite, removeFavorite } from './api';
 import { favoriteKeys, favoriteQueries } from './queries';
 
@@ -48,7 +49,7 @@ export function useToggleFavorite() {
 
   return useMutation({
     mutationFn: ({ roomId, add }: { roomId: string; add: boolean }) => {
-      if (!uid) throw new Error('Sessão necessária');
+      if (!uid) throw new Error(t('Sessão necessária'));
       return add ? addFavorite(uid, roomId) : removeFavorite(uid, roomId);
     },
     onMutate: async ({ roomId, add }) => {
@@ -92,11 +93,11 @@ export function useToggleSave() {
       { roomId, add },
       {
         onSuccess: () => {
-          toast.success(add ? 'Guardado' : 'Removido dos guardados');
+          toast.success(add ? t('Guardado') : t('Removido dos guardados'));
         },
         onError: (error) =>
           void dialog.fromError(error, {
-            title: add ? 'Não foi possível guardar' : 'Não foi possível remover',
+            title: add ? t('Não foi possível guardar') : t('Não foi possível remover'),
             onRetry: () => save(roomId, add),
           }),
       },
@@ -107,7 +108,7 @@ export function useToggleSave() {
     requireAuth(
       { pathname: '/room/[id]', params: { id: roomId } },
       {
-        reason: 'Para guardares quartos, precisas de ter conta.',
+        reason: t('Para guardares quartos, precisas de ter conta.'),
         onAuthorized: () => save(roomId, !saved),
       },
     );

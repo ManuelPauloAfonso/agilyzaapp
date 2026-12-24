@@ -7,9 +7,9 @@ import Animated, {
   withSequence,
   withSpring,
 } from 'react-native-reanimated';
-
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
+import { t } from '@/i18n';
 import { springs } from '@/theme/motion';
 
 import { useSaveRoom } from '../hooks';
@@ -48,7 +48,7 @@ export function FavoriteHeart({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={saved ? 'Remover dos guardados' : 'Guardar quarto'}
+      accessibilityLabel={saved ? t('Remover dos guardados') : t('Guardar quarto')}
       className={className}
     >
       <Animated.View style={animatedStyle}>

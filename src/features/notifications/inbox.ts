@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { notificationHref } from './routes';
 
 /** Notificação guardada em `users/{uid}/notifications` (escrita por `sendPush`). */
@@ -33,15 +34,15 @@ export function inboxAction(n: Pick<InboxNotification, 'path' | 'type'>) {
   if (!href) return undefined;
   const label =
     n.type === 'message' || n.type === 'match'
-      ? 'Abrir conversa'
+      ? t('Abrir conversa')
       : n.type === 'booking_decision'
-        ? 'Ver resposta'
+        ? t('Ver resposta')
         : n.type === 'match_interest'
-          ? 'Ver estudantes'
+          ? t('Ver estudantes')
           : n.type === 'match_invite'
-            ? 'Ver quarto'
+            ? t('Ver quarto')
             : n.type.startsWith('booking')
-              ? 'Ver proposta'
-              : 'Abrir';
+              ? t('Ver proposta')
+              : t('Abrir');
   return { href, label };
 }

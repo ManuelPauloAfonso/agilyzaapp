@@ -1,12 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState } from 'react';
-
 import { Box } from '@/components/ui/box';
 import { Spinner } from '@/components/ui/spinner';
 import { isAppleSignInAvailable, signInWithApple } from '@/features/auth/apple';
 import { showAuthError } from '@/features/auth/auth-dialogs';
 import { authErrorMessage } from '@/features/auth/errors';
+import { t } from '@/i18n';
 
 /**
  * Mesma altura (h-14) e raio (rounded-2xl) do botão "Continuar com Google". No
@@ -42,7 +42,7 @@ export function AppleSignInButton({ onSuccess }: { onSuccess?: () => void }) {
       onError: (error) => {
         // Fechar a janela do Google/Apple não é um erro: não mostra nada.
         if (authErrorMessage(error).endsWith('cancelado')) return;
-        void showAuthError(error, { title: 'Não foi possível entrar' });
+        void showAuthError(error, { title: t('Não foi possível entrar') });
       },
     });
   };

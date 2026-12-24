@@ -6,6 +6,7 @@ import {
   type UploadTask,
   uploadBytesResumable,
 } from 'firebase/storage';
+import { t } from '@/i18n';
 
 import { CancelledError, OfflineError } from './errors';
 import { storage } from './firebase';
@@ -31,7 +32,7 @@ function uploadError(error: StorageError): Error {
   if (error.code === 'storage/canceled') return new CancelledError();
   if (OFFLINE_CODES.has(error.code)) return new OfflineError();
   if (error.code === 'storage/unauthorized') {
-    return new Error('Não tem permissão para enviar esta imagem (máx. 5 MB, só fotos).');
+    return new Error(t('Não tem permissão para enviar esta imagem (máx. 5 MB, só fotos).'));
   }
   return error;
 }
@@ -54,7 +55,7 @@ export async function uploadFile(
   try {
     blob = await (await fetch(uri)).blob();
   } catch {
-    throw new Error('Não foi possível ler a imagem escolhida.');
+    throw new Error(t('Não foi possível ler a imagem escolhida.'));
   }
 
   const objectRef = ref(storage, path);
@@ -93,7 +94,7 @@ export async function uploadFile(
         if (timedOut) {
           reject(
             new Error(
-              'O envio da imagem demorou demasiado tempo. Verifique a ligação e tente de novo.',
+              t('O envio da imagem demorou demasiado tempo. Verifique a ligação e tente de novo.'),
             ),
           );
           return;

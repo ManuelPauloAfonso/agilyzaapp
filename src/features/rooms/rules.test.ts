@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addCustomRule, MAX_CUSTOM_RULES, roomRuleLabel, toggleRule } from './rules';
+import { addCustomRule, groupRules, MAX_CUSTOM_RULES, roomRuleLabel, toggleRule } from './rules';
 
 test('seleciona, tira e troca regras contrárias', () => {
   assert.deepEqual(toggleRule([], 'pets'), ['pets']);
@@ -29,4 +29,11 @@ test('limita as regras escritas', () => {
 test('mostra as regras antigas e as escritas', () => {
   assert.equal(roomRuleLabel('smoking'), 'Pode fumar');
   assert.equal(roomRuleLabel('Tirar os sapatos'), 'Tirar os sapatos');
+});
+
+test('separa proibições de outras condições', () => {
+  assert.deepEqual(groupRules(['pets', 'no_smoking', 'Sem velas', 'clean_common', 'quiet_hours']), {
+    prohibitions: ['no_smoking', 'Sem velas', 'quiet_hours'],
+    conditions: ['pets', 'clean_common'],
+  });
 });

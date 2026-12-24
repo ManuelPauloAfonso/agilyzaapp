@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
+import { t } from '@/i18n';
 
 const date = z.instanceof(Timestamp).transform((t) => t.toDate());
 
@@ -70,20 +71,20 @@ export const roomSchema = z.object({
 export type Room = z.infer<typeof roomSchema>;
 
 export const roomFormSchema = z.object({
-  title: z.string().min(10, 'Mínimo 10 caracteres').max(120, 'Máximo 120 caracteres'),
+  title: z.string().min(10, t('Mínimo 10 caracteres')).max(120, t('Máximo 120 caracteres')),
   description: z
     .string()
-    .min(50, 'Escreva pelo menos 50 caracteres')
-    .max(2000, 'Máximo 2000 caracteres'),
-  city: z.string().min(2, 'Indique a cidade'),
-  area: z.string().min(2, 'Indique a zona'),
+    .min(50, t('Escreva pelo menos 50 caracteres'))
+    .max(2000, t('Máximo 2000 caracteres')),
+  city: z.string().min(2, t('Indique a cidade')),
+  area: z.string().min(2, t('Indique a zona')),
   approxLocation: approxLocationSchema,
-  pricePerMonth: z.coerce.number().min(50, 'Mínimo 50 €').max(5000, 'Máximo 5000 €'),
+  pricePerMonth: z.coerce.number().min(50, t('Mínimo 50 €')).max(5000, t('Máximo 5000 €')),
   billsIncluded: z.boolean(),
   roomType: roomTypeSchema,
   furnished: z.boolean(),
   privateBathroom: z.boolean(),
-  floor: z.coerce.number().int().min(0, 'Mínimo 0').max(50, 'Máximo 50'),
+  floor: z.coerce.number().int().min(0, t('Mínimo 0')).max(50, t('Máximo 50')),
   availableFrom: z.date(),
   rules: z.array(roomRuleSchema),
 });

@@ -1,6 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
-
 import { WEB_ORIGIN } from '@/features/linking/resolve';
+import { t } from '@/i18n';
 
 /** Documentos legais no site (agilyza.pt, repositório `agilyza`). */
 export const LEGAL_URLS = {
@@ -12,9 +12,9 @@ export const LEGAL_URLS = {
 export type LegalKind = keyof typeof LEGAL_URLS;
 
 export const LEGAL_TITLES: Record<LegalKind, string> = {
-  terms: 'Termos de Uso',
-  privacy: 'Política de Privacidade',
-  cookies: 'Política de Cookies',
+  terms: t('Termos de Uso'),
+  privacy: t('Política de Privacidade'),
+  cookies: t('Política de Cookies'),
 };
 
 export const CONTACT_EMAIL = 'hello@agilyza.pt';

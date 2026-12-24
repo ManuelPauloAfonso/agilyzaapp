@@ -1,9 +1,9 @@
 import { AppleMaps } from 'expo-maps';
 import { StyleSheet } from 'react-native';
-
 import { Box } from '@/components/ui/box';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
+import { t } from '@/i18n';
 
 import { AREA_RADIUS_M, type MapRoom, roomCoordinates } from '../map';
 
@@ -36,12 +36,12 @@ export function RoomAreaMap({ room, onPress }: { room: MapRoom; onPress: () => v
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
-          accessibilityLabel="Ver no mapa"
+          accessibilityLabel={t('Ver no mapa')}
           style={StyleSheet.absoluteFill}
         />
       </Box>
       <Text size="sm" className="text-typography-500">
-        Zona aproximada. A morada exata é combinada com o senhorio.
+        {t('Zona aproximada. A morada exata é combinada com o senhorio.')}
       </Text>
     </Box>
   );

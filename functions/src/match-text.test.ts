@@ -19,3 +19,8 @@ test('o aviso de interesse abre os estudantes do quarto', () => {
   assert.equal(buildMessage(push).data.url, '/app/match/q1');
   assert.equal(inboxEntry(push).type, 'match_interest');
 });
+
+test('notificações do match em inglês', () => {
+  assert.equal(interestPush('', 'Arroios', 'en').body, 'A student is interested in Arroios.');
+  assert.equal(matchPush('Rui', 'Arroios', 'en').title, "It's a match!");
+});

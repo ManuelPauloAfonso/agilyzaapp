@@ -16,7 +16,6 @@ import {
 import type React from 'react';
 import { Linking, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
 import {
   Actionsheet,
@@ -31,6 +30,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser, useSignOut } from '@/features/auth/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 import { CONTACT_EMAIL, openLegal } from '@/lib/legal';
 import { afterModalClose } from '@/lib/modal';
 
@@ -74,15 +74,15 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
   const handleSignOut = async () => {
     const r = await dialog.confirm({
       icon: LogOut,
-      title: 'Terminar sessão?',
-      message: 'Para ver mensagens e propostas, terá de voltar a entrar.',
-      confirmLabel: 'Terminar sessão',
+      title: t('Terminar sessão?'),
+      message: t('Para ver mensagens e propostas, terá de voltar a entrar.'),
+      confirmLabel: t('Terminar sessão'),
       destructive: true,
     });
     if (!r.ok) return;
     signOut.mutate(undefined, {
       onError: (error) =>
-        void dialog.fromError(error, { title: 'Não foi possível terminar a sessão' }),
+        void dialog.fromError(error, { title: t('Não foi possível terminar a sessão') }),
     });
   };
 
@@ -91,51 +91,61 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
       () =>
         void dialog.info({
           icon: Mail,
-          title: 'Contacto',
-          message: `Escreva-nos para ${CONTACT_EMAIL}.`,
+          title: t('Contacto'),
+          message: t('Escreva-nos para {{CONTACT_EMAIL}}.', { CONTACT_EMAIL }),
         }),
     );
   };
 
   const items: MenuItem[] = [];
   if (user) {
-    items.push({ key: 'profile', label: 'Perfil', icon: User, run: go('/profile') });
+    items.push({ key: 'profile', label: t('Perfil'), icon: User, run: go('/profile') });
     if (accountType === 'landlord') {
       items.push(
-        { key: 'my-rooms', label: 'Os meus quartos', icon: Building2, run: go('/my-rooms') },
-        { key: 'requests', label: 'Propostas de reserva', icon: Inbox, run: go('/requests') },
+        { key: 'my-rooms', label: t('Os meus quartos'), icon: Building2, run: go('/my-rooms') },
+        { key: 'requests', label: t('Propostas de reserva'), icon: Inbox, run: go('/requests') },
       );
     }
     if (accountType === 'student') {
       items.push(
         { key: 'match', label: 'Match', icon: HeartHandshake, run: go('/match') },
-        { key: 'bookings', label: 'Propostas de reserva', icon: FileText, run: go('/my-bookings') },
-        { key: 'saved', label: 'Guardados', icon: Bookmark, run: go('/saved') },
+        {
+          key: 'bookings',
+          label: t('Propostas de reserva'),
+          icon: FileText,
+          run: go('/my-bookings'),
+        },
+        { key: 'saved', label: t('Guardados'), icon: Bookmark, run: go('/saved') },
       );
     }
   }
   items.push(
-    { key: 'terms', label: 'Termos de Uso', icon: ScrollText, run: () => void openLegal('terms') },
+    {
+      key: 'terms',
+      label: t('Termos de Uso'),
+      icon: ScrollText,
+      run: () => void openLegal('terms'),
+    },
     {
       key: 'privacy',
-      label: 'Política de Privacidade',
+      label: t('Política de Privacidade'),
       icon: ShieldCheck,
       run: () => void openLegal('privacy'),
     },
-    { key: 'contact', label: 'Contacto', icon: Mail, run: handleContact },
+    { key: 'contact', label: t('Contacto'), icon: Mail, run: handleContact },
   );
   if (user) {
     items.push({
       key: 'sign-out',
-      label: 'Terminar sessão',
+      label: t('Terminar sessão'),
       icon: LogOut,
       destructive: true,
       run: handleSignOut,
     });
   } else {
     items.push(
-      { key: 'login', label: 'Entrar', icon: LogIn, run: go('/login') },
-      { key: 'register', label: 'Criar conta', icon: UserPlus, run: go('/register') },
+      { key: 'login', label: t('Entrar'), icon: LogIn, run: go('/login') },
+      { key: 'register', label: t('Criar conta'), icon: UserPlus, run: go('/register') },
     );
   }
 

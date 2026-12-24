@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isValidPhone } from '@/features/phone/phone';
+import { t } from '@/i18n';
 
 // ---------------------------------------------------------------------------
 // Foto de perfil: Firebase Storage `{ publicId: null, url }` ou, nas antigas,
@@ -38,8 +39,8 @@ export function isValidPortugueseNif(nif: string): boolean {
 // ---------------------------------------------------------------------------
 
 const commonFields = {
-  name: z.string().min(2, 'O nome deve ter pelo menos 2 caracteres'),
-  email: z.string().email('Introduza um email válido'),
+  name: z.string().min(2, t('O nome deve ter pelo menos 2 caracteres')),
+  email: z.string().email(t('Introduza um email válido')),
   photo: userPhotoSchema.nullable().optional(),
   photoURL: z.string().url().nullable().optional(),
   phone: z.string().optional(),
@@ -48,7 +49,10 @@ const commonFields = {
   acceptedTermsAt: z.date().optional(),
 };
 
-const aboutMeField = z.string().max(300, 'O texto não pode ter mais de 300 caracteres').optional();
+const aboutMeField = z
+  .string()
+  .max(300, t('O texto não pode ter mais de 300 caracteres'))
+  .optional();
 
 const studentFields = {
   ...commonFields,
@@ -78,12 +82,12 @@ export const userProfileInputSchema = z
       if (!data.companyName?.trim()) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Indique o nome da empresa',
+          message: t('Indique o nome da empresa'),
           path: ['companyName'],
         });
       }
       if (!data.nif || !/^\d{9}$/.test(data.nif)) {
-        ctx.addIssue({ code: 'custom', message: 'O NIF deve ter 9 dígitos', path: ['nif'] });
+        ctx.addIssue({ code: 'custom', message: t('O NIF deve ter 9 dígitos'), path: ['nif'] });
       }
     }
   });
@@ -124,11 +128,11 @@ export type ProfileEditValues = {
 // Telemóvel opcional: vazio conta como "sem telemóvel"; caso contrário tem de
 // ser válido para o país escolhido (PhoneField emite E.164).
 const editPhone = z.string().refine((value) => value.trim() === '' || isValidPhone(value), {
-  message: 'Número inválido para o país escolhido',
+  message: t('Número inválido para o país escolhido'),
 });
 
-const editName = z.string().min(2, 'O nome deve ter pelo menos 2 caracteres');
-const editCity = z.string().min(2, 'Indique a cidade');
+const editName = z.string().min(2, t('O nome deve ter pelo menos 2 caracteres'));
+const editCity = z.string().min(2, t('Indique a cidade'));
 
 export function makeProfileEditSchema(params: {
   accountType: 'student' | 'landlord';
@@ -142,8 +146,8 @@ export function makeProfileEditSchema(params: {
         name: editName,
         phone: editPhone,
         city: editCity,
-        university: z.string().min(2, 'Indique a universidade'),
-        course: z.string().min(2, 'Indique o curso'),
+        university: z.string().min(2, t('Indique a universidade')),
+        course: z.string().min(2, t('Indique o curso')),
         nationality: z.string().optional(),
         aboutMe: aboutMeField,
       }),
@@ -162,17 +166,17 @@ export function makeProfileEditSchema(params: {
         if (!data.companyName?.trim()) {
           ctx.addIssue({
             code: 'custom',
-            message: 'Indique o nome da empresa',
+            message: t('Indique o nome da empresa'),
             path: ['companyName'],
           });
         }
         const nif = data.nif?.trim();
         if (!nif) {
-          ctx.addIssue({ code: 'custom', message: 'Indique o NIF', path: ['nif'] });
+          ctx.addIssue({ code: 'custom', message: t('Indique o NIF'), path: ['nif'] });
         } else if (!/^\d{9}$/.test(nif)) {
-          ctx.addIssue({ code: 'custom', message: 'O NIF deve ter 9 dígitos', path: ['nif'] });
+          ctx.addIssue({ code: 'custom', message: t('O NIF deve ter 9 dígitos'), path: ['nif'] });
         } else if (!isValidPortugueseNif(nif)) {
-          ctx.addIssue({ code: 'custom', message: 'NIF inválido', path: ['nif'] });
+          ctx.addIssue({ code: 'custom', message: t('NIF inválido'), path: ['nif'] });
         }
       }
 
@@ -180,7 +184,7 @@ export function makeProfileEditSchema(params: {
         if (!data.nationality?.trim()) {
           ctx.addIssue({
             code: 'custom',
-            message: 'Indique a nacionalidade',
+            message: t('Indique a nacionalidade'),
             path: ['nationality'],
           });
         }

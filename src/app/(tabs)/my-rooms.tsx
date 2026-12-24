@@ -15,6 +15,7 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { RoomCardSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
@@ -38,15 +39,16 @@ import { useMyMatches } from '@/features/match/hooks';
 import { RoomCard } from '@/features/rooms/components/RoomCard';
 import { useDeleteRoom, useMyRooms, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
+import { t } from '@/i18n';
 import { waitForModalClose } from '@/lib/modal';
 
 type StatusFilter = 'all' | 'available' | 'paused' | 'rented';
 
 const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
-  { key: 'all', label: 'Todos' },
-  { key: 'available', label: 'Disponíveis' },
-  { key: 'paused', label: 'Pausados' },
-  { key: 'rented', label: 'Arrendados' },
+  { key: 'all', label: t('Todos') },
+  { key: 'available', label: t('Disponíveis') },
+  { key: 'paused', label: t('Pausados') },
+  { key: 'rented', label: t('Arrendados') },
 ];
 
 function ActionRow({
@@ -78,7 +80,8 @@ export default function MyRoomsScreen() {
   const router = useRouter();
   const toast = useFeedbackToast();
   const insets = useSafeAreaInsets();
-  const { data: rooms, isPending, isError, refetch } = useMyRooms();
+  const roomsQuery = useMyRooms();
+  const { data: rooms } = roomsQuery;
   const updateStatus = useUpdateRoomStatus();
   const deleteRoom = useDeleteRoom();
 
@@ -93,8 +96,10 @@ export default function MyRoomsScreen() {
     const waiting = (matches ?? []).filter(
       (m) => m.roomId === roomId && m.status === 'interested',
     ).length;
-    if (waiting === 0) return 'Estudantes compatíveis';
-    return waiting === 1 ? '1 estudante interessado' : `${waiting} estudantes interessados`;
+    if (waiting === 0) return t('Estudantes compatíveis');
+    return waiting === 1
+      ? t('1 estudante interessado')
+      : t('{{waiting}} estudantes interessados', { waiting });
   };
 
   const list = rooms ?? [];
@@ -128,9 +133,10 @@ export default function MyRoomsScreen() {
     updateStatus.mutate(
       { roomId: room.id, status: next },
       {
-        onSuccess: () => toast.success(next === 'paused' ? 'Quarto pausado' : 'Quarto reativado'),
+        onSuccess: () =>
+          toast.success(next === 'paused' ? t('Quarto pausado') : t('Quarto reativado')),
         onError: (error) =>
-          void dialog.fromError(error, { title: 'Não foi possível atualizar o quarto' }),
+          void dialog.fromError(error, { title: t('Não foi possível atualizar o quarto') }),
       },
     );
   };
@@ -143,19 +149,19 @@ export default function MyRoomsScreen() {
     await waitForModalClose();
     const r = await dialog.confirm({
       icon: KeyRound,
-      title: 'Marcar como arrendado?',
-      message: 'O quarto deixará de aparecer nas pesquisas.',
-      confirmLabel: 'Marcar como arrendado',
+      title: t('Marcar como arrendado?'),
+      message: t('O quarto deixará de aparecer nas pesquisas.'),
+      confirmLabel: t('Marcar como arrendado'),
     });
     if (!r.ok) return;
     const markRented = () =>
       updateStatus.mutate(
         { roomId: room.id, status: 'rented' },
         {
-          onSuccess: () => toast.success('Quarto marcado como arrendado'),
+          onSuccess: () => toast.success(t('Quarto marcado como arrendado')),
           onError: (error) =>
             void dialog.fromError(error, {
-              title: 'Não foi possível atualizar o quarto',
+              title: t('Não foi possível atualizar o quarto'),
               onRetry: markRented,
             }),
         },
@@ -171,18 +177,18 @@ export default function MyRoomsScreen() {
     await waitForModalClose();
     const r = await dialog.confirm({
       icon: Trash2,
-      title: 'Apagar quarto?',
-      message: 'Esta ação é permanente e não pode ser revertida.',
-      confirmLabel: 'Apagar',
+      title: t('Apagar quarto?'),
+      message: t('Esta ação é permanente e não pode ser revertida.'),
+      confirmLabel: t('Apagar'),
       destructive: true,
     });
     if (!r.ok) return;
     const remove = () =>
       deleteRoom.mutate(room.id, {
-        onSuccess: () => toast.success('Quarto apagado'),
+        onSuccess: () => toast.success(t('Quarto apagado')),
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível apagar o quarto',
+            title: t('Não foi possível apagar o quarto'),
             onRetry: remove,
           }),
       });
@@ -193,10 +199,10 @@ export default function MyRoomsScreen() {
     <VStack className="gap-2 px-6" style={{ paddingTop: insets.top + 12 }}>
       <HStack className="items-center justify-between">
         <Text size="2xl" bold className="text-typography-900">
-          Os meus quartos
+          {t('Os meus quartos')}
         </Text>
         <Button onPress={() => router.push('/publish')} className="h-11 rounded-2xl px-4">
-          <ButtonText>Publicar quarto</ButtonText>
+          <ButtonText>{t('Publicar quarto')}</ButtonText>
         </Button>
       </HStack>
     </VStack>
@@ -210,7 +216,7 @@ export default function MyRoomsScreen() {
       <View ref={filterAnchor} collapsable={false}>
         <Pressable
           onPress={() => setFilterOpen((v) => !v)}
-          accessibilityLabel="Filtrar por estado"
+          accessibilityLabel={t('Filtrar por estado')}
           className="bg-primary-500 items-center justify-center rounded-2xl p-4"
         >
           <Icon as={ListFilter} size={20} className="text-typography-0" />
@@ -231,34 +237,23 @@ export default function MyRoomsScreen() {
     <Box className="bg-background-0 flex-1">
       {header}
 
-      {isPending ? (
+      {!rooms ? (
         <VStack className="gap-6 px-6 pt-6">
+          <LoadFailedNotice queries={[roomsQuery]} className="" />
           {[0, 1, 2].map((i) => (
             <RoomCardSkeleton key={i} fullWidth />
           ))}
         </VStack>
-      ) : isError ? (
-        <VStack className="flex-1 items-center justify-center gap-3 px-8">
-          <Text bold size="lg" className="text-typography-900 text-center">
-            Não foi possível carregar
-          </Text>
-          <Text size="sm" className="text-typography-500 text-center">
-            Verifique a sua ligação e tente de novo.
-          </Text>
-          <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
-            <ButtonText>Tentar de novo</ButtonText>
-          </Button>
-        </VStack>
       ) : list.length === 0 ? (
         <VStack className="flex-1 items-center justify-center gap-3 px-8">
           <Text bold size="lg" className="text-typography-900 text-center">
-            Ainda não publicou quartos
+            {t('Ainda não publicou quartos')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Publique o seu primeiro quarto para começar a receber propostas de estudantes.
+            {t('Publique o seu primeiro quarto para começar a receber propostas de estudantes.')}
           </Text>
           <Button onPress={() => router.push('/publish')} className="mt-2 h-12 rounded-2xl px-6">
-            <ButtonText>Publicar o primeiro quarto</ButtonText>
+            <ButtonText>{t('Publicar o primeiro quarto')}</ButtonText>
           </Button>
         </VStack>
       ) : (
@@ -292,10 +287,10 @@ export default function MyRoomsScreen() {
           ListEmptyComponent={
             <VStack className="items-center gap-2 px-8 pt-12">
               <Text bold className="text-typography-900 text-center">
-                Sem resultados
+                {t('Sem resultados')}
               </Text>
               <Text size="sm" className="text-typography-500 text-center">
-                Não há quartos que correspondam ao filtro.
+                {t('Não há quartos que correspondam ao filtro.')}
               </Text>
             </VStack>
           }
@@ -314,22 +309,22 @@ export default function MyRoomsScreen() {
             <ActionsheetDragIndicator />
           </ActionsheetDragIndicatorWrapper>
           <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
-            <ActionRow icon={Eye} label="Ver anúncio" onPress={handleView} />
-            <ActionRow icon={Pencil} label="Editar" onPress={handleEdit} />
+            <ActionRow icon={Eye} label={t('Ver anúncio')} onPress={handleView} />
+            <ActionRow icon={Pencil} label={t('Editar')} onPress={handleEdit} />
             {selected?.status === 'available' && (
-              <ActionRow icon={Pause} label="Pausar" onPress={handleTogglePause} />
+              <ActionRow icon={Pause} label={t('Pausar')} onPress={handleTogglePause} />
             )}
             {selected?.status === 'paused' && (
-              <ActionRow icon={Play} label="Reativar" onPress={handleTogglePause} />
+              <ActionRow icon={Play} label={t('Reativar')} onPress={handleTogglePause} />
             )}
             {selected?.status !== 'rented' && (
               <ActionRow
                 icon={CircleCheck}
-                label="Marcar como arrendado"
+                label={t('Marcar como arrendado')}
                 onPress={handleMarkRented}
               />
             )}
-            <ActionRow icon={Trash2} label="Apagar" onPress={handleDelete} destructive />
+            <ActionRow icon={Trash2} label={t('Apagar')} onPress={handleDelete} destructive />
           </VStack>
         </ActionsheetContent>
       </Actionsheet>

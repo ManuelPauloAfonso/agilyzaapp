@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "A Agyliza usa a câmara para tirar fotos do quarto que vai publicar e para a sua foto de perfil.",
+    "NSPhotoLibraryUsageDescription": "A Agyliza acede às suas fotos para as publicar no anúncio do quarto e na foto de perfil.",
+    "NSLocationWhenInUseUsageDescription": "A Agyliza usa a sua localização, apenas enquanto a app está aberta, para indicar a zona aproximada do quarto no anúncio.",
+    "NSFaceIDUsageDescription": "A Agyliza usa o Face ID para confirmar a sua identidade."
+  }
+}

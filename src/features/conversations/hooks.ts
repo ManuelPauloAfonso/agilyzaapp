@@ -11,6 +11,7 @@ import { photoSource } from '@/features/rooms/format';
 import type { Room } from '@/features/rooms/schemas';
 import { useBlockedUserIds } from '@/features/safety/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 import {
   type ConversationSeed,
   ensureConversation,
@@ -111,7 +112,7 @@ export function useStartConversation() {
   const { data: profile } = useMyProfile();
   return useMutation({
     mutationFn: (room: Room) => {
-      if (!user) throw new Error('Sessão necessária');
+      if (!user) throw new Error(t('Sessão necessária'));
       return ensureConversation({
         roomId: room.id,
         room: {
@@ -135,7 +136,7 @@ export function useSendMessage(conversationId: string) {
   const { user } = useAuthUser();
   return useMutation({
     mutationFn: ({ id, text }: { id: string; text: string }) => {
-      if (!user) throw new Error('Sessão necessária');
+      if (!user) throw new Error(t('Sessão necessária'));
       return sendMessage(conversationId, user.uid, text, id);
     },
   });
@@ -145,7 +146,7 @@ export function useMarkAsRead(conversationId: string) {
   const { user } = useAuthUser();
   return useMutation({
     mutationFn: () => {
-      if (!user) throw new Error('Sessão necessária');
+      if (!user) throw new Error(t('Sessão necessária'));
       return markAsRead(conversationId, user.uid);
     },
   });

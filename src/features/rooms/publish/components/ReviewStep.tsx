@@ -1,6 +1,5 @@
 import type React from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-
 import { HStack } from '@/components/ui/hstack';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -15,6 +14,7 @@ import {
 } from '@/features/rooms/format';
 import { roomRuleLabel } from '@/features/rooms/rules';
 import type { Room } from '@/features/rooms/schemas';
+import { t } from '@/i18n';
 
 import type { PublishFormValues } from '../schemas';
 import { StepHeading } from './StepHeading';
@@ -42,7 +42,7 @@ function Section({
           {title}
         </Text>
         <Pressable onPress={onEdit}>
-          <Text className="text-primary-600 font-body-medium">Editar</Text>
+          <Text className="text-primary-600 font-body-medium">{t('Editar')}</Text>
         </Pressable>
       </HStack>
       {children}
@@ -96,25 +96,27 @@ export function ReviewStep({
   };
 
   const rulesLabel =
-    values.rules.length > 0 ? values.rules.map(roomRuleLabel).join(' · ') : 'Sem regras definidas';
+    values.rules.length > 0
+      ? values.rules.map(roomRuleLabel).join(' · ')
+      : t('Sem proibições nem condições');
 
   return (
     <VStack className="gap-6">
       <StepHeading
-        title="Rever anúncio"
-        subtitle="É assim que o seu quarto vai aparecer nos cartões."
+        title={t('Rever anúncio')}
+        subtitle={t('É assim que o seu quarto vai aparecer nos cartões.')}
       />
 
       <RoomCard room={preview} variant="preview" />
 
       <VStack className="gap-3">
-        <Section title="Fotos" onEdit={() => onEdit(1)}>
+        <Section title={t('Fotos')} onEdit={() => onEdit(1)}>
           <Text size="sm" className="text-typography-500">
-            {values.photos.length} fotos · a primeira é a capa
+            {t('{{length}} fotos · a primeira é a capa', { length: values.photos.length })}
           </Text>
         </Section>
 
-        <Section title="Informação" onEdit={() => onEdit(2)}>
+        <Section title={t('Informação')} onEdit={() => onEdit(2)}>
           <Text size="sm" className="text-typography-700">
             {values.title}
           </Text>
@@ -122,25 +124,27 @@ export function ReviewStep({
             {roomTypeLabels[values.roomType]} · {formatPrice(price)}
           </Text>
           <Text size="sm" className="text-typography-500">
-            {values.billsIncluded ? 'Despesas incluídas' : 'Despesas não incluídas'}
+            {values.billsIncluded ? t('Despesas incluídas') : t('Despesas não incluídas')}
           </Text>
           <Text size="sm" className="text-typography-500">
-            Disponível a partir de {formatAvailableFrom(availableFrom)}
+            {t('Disponível a partir de {{availableFrom}}', {
+              availableFrom: formatAvailableFrom(availableFrom),
+            })}
           </Text>
         </Section>
 
-        <Section title="Localização" onEdit={() => onEdit(3)}>
+        <Section title={t('Localização')} onEdit={() => onEdit(3)}>
           <Text size="sm" className="text-typography-500">
             {values.city} · {values.area}
           </Text>
           <Text size="sm" className="text-typography-400">
-            Localização aproximada (~100 m)
+            {t('Localização aproximada (~100 m)')}
           </Text>
         </Section>
 
-        <Section title="Detalhes" onEdit={() => onEdit(4)}>
+        <Section title={t('Detalhes')} onEdit={() => onEdit(4)}>
           <Text size="sm" className="text-typography-500">
-            {values.furnished ? 'Mobilado' : 'Não mobilado'} ·{' '}
+            {values.furnished ? t('Mobilado') : t('Não mobilado')} ·{' '}
             {bathroomLabel(values.privateBathroom)} · {floorLabel(floor)}
           </Text>
           <Text size="sm" className="text-typography-500" numberOfLines={3}>

@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { CalendarX } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import { DetailLoading } from '@/components/feedback/LoadFailedNotice';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
@@ -10,6 +10,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useBooking } from '@/features/bookings/hooks';
+import { t } from '@/i18n';
+import { isFinalError } from '@/lib/errors';
 
 /**
  * Destino de `https://agilyza.pt/app/reserva/<id>` (emails e notificações).
@@ -21,9 +23,10 @@ export default function ReservationLinkScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuthUser();
-  const { data: booking, isPending, isError, error, refetch } = useBooking(id);
+  const bookingQuery = useBooking(id);
+  const { data: booking, error } = bookingQuery;
   // As regras só deixam ler os pedidos de que se é parte: para os outros, "não encontrada".
-  const denied = (error as { code?: string } | null)?.code === 'permission-denied';
+  const denied = isFinalError(error);
 
   if (booking && user) {
     return booking.landlordId === user.uid ? (
@@ -33,31 +36,15 @@ export default function ReservationLinkScreen() {
     );
   }
 
-  if (isPending) {
+  if (booking === undefined && !denied) {
     return (
-      <Box className="bg-background-0 flex-1">
+      <DetailLoading queries={[bookingQuery]}>
         <VStack className="gap-6 px-6" style={{ paddingTop: insets.top + 64 }}>
           <Skeleton className="h-48 w-full rounded-2xl" />
           <Skeleton className="h-24 w-full rounded-2xl" />
           <Skeleton className="h-32 w-full rounded-2xl" />
         </VStack>
-      </Box>
-    );
-  }
-
-  if (isError && !denied) {
-    return (
-      <VStack className="bg-background-0 flex-1 items-center justify-center gap-3 px-8">
-        <Text bold size="lg" className="text-typography-900 text-center">
-          Não foi possível carregar
-        </Text>
-        <Text size="sm" className="text-typography-500 text-center">
-          Verifique a ligação e tente de novo.
-        </Text>
-        <Button onPress={() => void refetch()} className="mt-2 h-12 rounded-2xl px-6">
-          <ButtonText>Tentar de novo</ButtonText>
-        </Button>
-      </VStack>
+      </DetailLoading>
     );
   }
 
@@ -67,13 +54,13 @@ export default function ReservationLinkScreen() {
         <Icon as={CalendarX} size="xl" className="text-primary-600" />
       </Box>
       <Text bold size="lg" className="text-typography-900 text-center">
-        Proposta não encontrada
+        {t('Proposta não encontrada')}
       </Text>
       <Text size="sm" className="text-typography-500 text-center">
-        Esta proposta já não existe ou não pertence a esta conta.
+        {t('Esta proposta já não existe ou não pertence a esta conta.')}
       </Text>
       <Button onPress={() => router.replace('/')} className="mt-2 h-12 rounded-2xl px-6">
-        <ButtonText>Voltar ao início</ButtonText>
+        <ButtonText>{t('Voltar ao início')}</ButtonText>
       </Button>
     </Box>
   );

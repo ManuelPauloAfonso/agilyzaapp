@@ -4,6 +4,7 @@ import { HeartHandshake, MapPin } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { RefetchIndicator } from '@/components/feedback/RefetchIndicator';
 import { RecentRoomItemSkeleton, RoomCardSkeleton } from '@/components/feedback/skeletons';
 import { TAB_BAR_HEIGHT } from '@/components/navigation/TabBar';
@@ -30,6 +31,7 @@ import { useRoomSearch } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
 import { useDeviceLocation } from '@/features/rooms/useDeviceLocation';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 
 /** Máximo de cartões no carrossel de cima (não é virtualizado). */
 const CAROUSEL_LIMIT = 10;
@@ -43,17 +45,15 @@ export default function HomeScreen() {
   const { data: profile } = useMyProfile();
   const isLandlord = !!user && profile?.accountType === 'landlord';
 
+  const search = useRoomSearch({}, { enabled: !isLandlord });
   const {
     data,
-    isPending,
-    isError,
     isRefetching,
-    refetch,
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
-  } = useRoomSearch({}, { enabled: !isLandlord });
+  } = search;
   const rooms = data?.pages.flatMap((page) => page.rooms) ?? [];
 
   // Guardados lidos uma vez para a lista toda (em vez de uma query por cartão).
@@ -108,9 +108,9 @@ export default function HomeScreen() {
     return <Redirect href={'/my-rooms' as Href} />;
   }
 
-  const listData: (Room | null)[] = isPending ? [null, null, null] : recentList;
+  const listData: (Room | null)[] = !data ? [null, null, null] : recentList;
   const sectionLoading =
-    isPending ||
+    !data ||
     (section === 'nearby' && location.status === 'loading') ||
     (section === 'recommended' && !!prefs && compatible.isPending);
   // "Perto de si" sem localização nem cidade no perfil: convite a permitir.
@@ -120,6 +120,7 @@ export default function HomeScreen() {
   const header = (
     <VStack className="gap-6 px-6 pt-4">
       <SearchBar />
+      <LoadFailedNotice queries={[search]} className="" />
       <SectionTabs active={section} onChange={handleSection} />
       {section === 'recommended' && isStudent && prefsReady ? (
         <SectionCard>
@@ -129,12 +130,12 @@ export default function HomeScreen() {
             </Box>
             <VStack className="flex-1 gap-0.5">
               <Text bold className="text-typography-900">
-                {prefs ? 'Os seus matches' : 'Encontre o seu match'}
+                {prefs ? t('Os seus matches') : t('Encontre o seu match')}
               </Text>
               <Text size="sm" className="text-typography-500">
                 {prefs
-                  ? 'Quartos compatíveis, convites e matches.'
-                  : 'Diga o que procura e veja quanto cada quarto combina consigo.'}
+                  ? t('Quartos compatíveis, convites e matches.')
+                  : t('Diga o que procura e veja quanto cada quarto combina consigo.')}
               </Text>
             </VStack>
           </HStack>
@@ -143,7 +144,7 @@ export default function HomeScreen() {
             onPress={() => router.push(prefs ? '/match' : '/preferences')}
             className="h-12 rounded-2xl"
           >
-            <ButtonText>{prefs ? 'Ver todos' : 'Dizer o que procuro'}</ButtonText>
+            <ButtonText>{prefs ? t('Ver todos') : t('Dizer o que procuro')}</ButtonText>
           </Button>
         </SectionCard>
       ) : null}
@@ -153,13 +154,13 @@ export default function HomeScreen() {
             <Icon as={MapPin} size="lg" className="text-primary-600" />
           </Box>
           <Text bold className="text-typography-900 text-center">
-            Veja os quartos mais perto de si
+            {t('Veja os quartos mais perto de si')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Permita o acesso à localização ou indique a sua cidade no perfil.
+            {t('Permita o acesso à localização ou indique a sua cidade no perfil.')}
           </Text>
           <Button onPress={location.allow} className="mt-1 h-12 rounded-2xl px-6">
-            <ButtonText>Permitir localização</ButtonText>
+            <ButtonText>{t('Permitir localização')}</ButtonText>
           </Button>
         </VStack>
       ) : (
@@ -186,7 +187,7 @@ export default function HomeScreen() {
       <CategoryChips active={category} onChange={setCategory} />
       <HStack className="items-center gap-2">
         <Text size="2xl" bold className="text-typography-900">
-          Recentes
+          {t('Recentes')}
         </Text>
         <RefetchIndicator visible={isRefetching && rooms.length > 0} />
       </HStack>
@@ -225,37 +226,25 @@ export default function HomeScreen() {
         getItemType={(item) => (item ? 'room' : 'skeleton')}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          isError ? (
+          rooms.length > 0 ? (
             <VStack className="items-center gap-3 px-8 pt-8">
               <Text bold size="lg" className="text-typography-900 text-center">
-                Não foi possível carregar
+                {t('Sem quartos deste tipo')}
               </Text>
               <Text size="sm" className="text-typography-500 text-center">
-                Verifique a sua ligação e tente de novo.
-              </Text>
-              <Button onPress={() => refetch()} className="mt-2 h-12 rounded-2xl px-6">
-                <ButtonText>Tentar de novo</ButtonText>
-              </Button>
-            </VStack>
-          ) : rooms.length > 0 ? (
-            <VStack className="items-center gap-3 px-8 pt-8">
-              <Text bold size="lg" className="text-typography-900 text-center">
-                Sem quartos deste tipo
-              </Text>
-              <Text size="sm" className="text-typography-500 text-center">
-                Experimente outro tipo de quarto.
+                {t('Experimente outro tipo de quarto.')}
               </Text>
               <Button onPress={() => setCategory('all')} className="mt-2 h-12 rounded-2xl px-6">
-                <ButtonText>Ver todos</ButtonText>
+                <ButtonText>{t('Ver todos')}</ButtonText>
               </Button>
             </VStack>
           ) : (
             <VStack className="items-center gap-3 px-8 pt-8">
               <Text bold size="lg" className="text-typography-900 text-center">
-                Ainda não há quartos disponíveis
+                {t('Ainda não há quartos disponíveis')}
               </Text>
               <Text size="sm" className="text-typography-500 text-center">
-                Volte mais tarde: novos quartos são publicados todos os dias.
+                {t('Volte mais tarde: novos quartos são publicados todos os dias.')}
               </Text>
             </VStack>
           )
@@ -264,10 +253,10 @@ export default function HomeScreen() {
           isFetchNextPageError ? (
             <VStack className="items-center gap-3 px-8 pb-6">
               <Text size="sm" className="text-typography-500 text-center">
-                Não foi possível carregar mais quartos.
+                {t('Não foi possível carregar mais quartos.')}
               </Text>
               <Button onPress={() => fetchNextPage()} className="h-12 rounded-2xl px-6">
-                <ButtonText>Tentar de novo</ButtonText>
+                <ButtonText>{t('Tentar de novo')}</ButtonText>
               </Button>
             </VStack>
           ) : isFetchingNextPage ? (

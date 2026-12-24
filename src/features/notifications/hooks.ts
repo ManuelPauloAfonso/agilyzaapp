@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthUser } from '@/features/auth/hooks';
+import { t } from '@/i18n';
 import { fetchNotificationPrefs, saveNotificationPrefs } from './api';
 import { DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from './schemas';
 
@@ -19,7 +20,7 @@ export function useNotificationPrefs() {
 
   const mutation = useMutation({
     mutationFn: (prefs: NotificationPrefs) => {
-      if (!uid) throw new Error('Sessão necessária');
+      if (!uid) throw new Error(t('Sessão necessária'));
       return saveNotificationPrefs(uid, prefs);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),

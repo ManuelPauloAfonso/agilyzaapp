@@ -8,9 +8,10 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { Platform } from 'react-native';
+import { t } from '@/i18n';
 import { auth } from '@/lib/firebase';
 
-const CANCELLED = 'Início de sessão com Apple cancelado';
+const CANCELLED = t('Início de sessão com Apple cancelado');
 
 /** Sign in with Apple só existe no iOS (lançamento só iOS). */
 export async function isAppleSignInAvailable(): Promise<boolean> {
@@ -41,7 +42,7 @@ async function requestAppleCredential() {
       nonce: hashedNonce,
     });
     if (!credential.identityToken) {
-      throw new Error('A Apple não devolveu um token de sessão. Tente de novo');
+      throw new Error(t('A Apple não devolveu um token de sessão. Tente de novo'));
     }
     const firebaseCredential = new OAuthProvider('apple.com').credential({
       idToken: credential.identityToken,
@@ -83,7 +84,7 @@ export async function signInWithApple() {
  */
 export async function reauthenticateAndRevokeApple(): Promise<void> {
   const user = auth.currentUser;
-  if (!user) throw new Error('Sessão necessária');
+  if (!user) throw new Error(t('Sessão necessária'));
 
   const { apple, firebaseCredential } = await requestAppleCredential();
   await reauthenticateWithCredential(user, firebaseCredential);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { t } from '@/i18n';
 
 import { roomFormSchema } from '../schemas';
 
@@ -21,8 +22,8 @@ export type PublishPhoto = z.infer<typeof publishPhotoSchema>;
 export const publishFormSchema = roomFormSchema.extend({
   photos: z
     .array(publishPhotoSchema)
-    .min(3, 'Adicione pelo menos 3 fotos')
-    .max(8, 'Pode adicionar no máximo 8 fotos'),
+    .min(3, t('Adicione pelo menos 3 fotos'))
+    .max(8, t('Pode adicionar no máximo 8 fotos')),
   /** Regra que está a ser escrita e ainda não foi adicionada. Não vai para o quarto. */
   ruleDraft: z.string().optional(),
 });

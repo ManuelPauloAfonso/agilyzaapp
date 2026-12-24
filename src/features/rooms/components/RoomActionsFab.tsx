@@ -25,7 +25,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { Icon } from '@/components/ui/icon';
@@ -43,6 +42,7 @@ import type { Room } from '@/features/rooms/schemas';
 import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockUser } from '@/features/safety/hooks';
 import { useMyProfile } from '@/features/users/hooks';
+import { t } from '@/i18n';
 import { SHADOW } from '@/lib/shadows';
 
 /** Lado do FAB (56×56). O ecrã do quarto usa-o para reservar espaço em baixo. */
@@ -82,7 +82,7 @@ function FabButton({ open, onPress }: { open: boolean; onPress: () => void }) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={open ? 'Fechar ações' : 'Abrir ações'}
+      accessibilityLabel={open ? t('Fechar ações') : t('Abrir ações')}
       accessibilityState={{ expanded: open }}
       style={[SHADOW.soft2, styles.fab]}
       className="bg-primary-500 items-center justify-center rounded-2xl"
@@ -193,7 +193,11 @@ export function RoomActionsFab({ room }: { room: Room }) {
     try {
       await Share.share({
         title: room.title,
-        message: `${room.title} — ${formatPrice(room.pricePerMonth)}/mês\n${link}`,
+        message: t('{{title}} — {{pricePerMonth}}/mês\n{{link}}', {
+          title: room.title,
+          pricePerMonth: formatPrice(room.pricePerMonth),
+          link,
+        }),
       });
     } catch {
       // Partilha cancelada: não é um erro.
@@ -203,19 +207,19 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const save = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
-      { reason: 'Para guardares quartos, precisas de ter conta.', onAuthorized: toggleSave },
+      { reason: t('Para guardares quartos, precisas de ter conta.'), onAuthorized: toggleSave },
     );
 
   const contact = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
-        reason: 'Para contactares o senhorio, precisas de ter conta.',
+        reason: t('Para contactares o senhorio, precisas de ter conta.'),
         onAuthorized: () => {
           startConversation.mutate(room, {
             onSuccess: (conversationId) => router.push(`/conversations/${conversationId}`),
             onError: (error) =>
-              void dialog.fromError(error, { title: 'Não foi possível abrir a conversa' }),
+              void dialog.fromError(error, { title: t('Não foi possível abrir a conversa') }),
           });
         },
       },
@@ -229,14 +233,14 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const book = () =>
     requireAuth(
       { pathname: '/booking/[roomId]', params: { roomId: room.id } },
-      { reason: 'Para enviares uma proposta, precisas de ter conta.' },
+      { reason: t('Para enviares uma proposta, precisas de ter conta.') },
     );
 
   const report = () =>
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
-        reason: 'Para denunciares, precisas de ter conta.',
+        reason: t('Para denunciares, precisas de ter conta.'),
         onAuthorized: () => setReportTarget({ type: 'room', id: room.id, title: room.title }),
       },
     );
@@ -245,13 +249,13 @@ export function RoomActionsFab({ room }: { room: Room }) {
     requireAuth(
       { pathname: '/room/[id]', params: { id: room.id } },
       {
-        reason: 'Para bloqueares, precisas de ter conta.',
+        reason: t('Para bloqueares, precisas de ter conta.'),
         onAuthorized: async () => {
           const r = await dialog.confirm({
             icon: Ban,
-            title: 'Bloquear senhorio?',
-            message: 'Deixará de ver os quartos deste senhorio e não poderão trocar mensagens.',
-            confirmLabel: 'Bloquear',
+            title: t('Bloquear senhorio?'),
+            message: t('Deixará de ver os quartos deste senhorio e não poderão trocar mensagens.'),
+            confirmLabel: t('Bloquear'),
             destructive: true,
           });
           if (!r.ok) return;
@@ -259,11 +263,11 @@ export function RoomActionsFab({ room }: { room: Room }) {
             { uid: room.ownerId, name: room.ownerName, photoURL: room.ownerPhotoURL ?? null },
             {
               onSuccess: () => {
-                toast.success('Senhorio bloqueado');
+                toast.success(t('Senhorio bloqueado'));
                 router.back();
               },
               onError: (error) =>
-                void dialog.fromError(error, { title: 'Não foi possível bloquear' }),
+                void dialog.fromError(error, { title: t('Não foi possível bloquear') }),
             },
           );
         },
@@ -278,10 +282,12 @@ export function RoomActionsFab({ room }: { room: Room }) {
       { roomId: room.id, status: next },
       {
         onSuccess: () =>
-          toast.success(next === 'rented' ? 'Marcado como arrendado' : 'Marcado como disponível'),
+          toast.success(
+            next === 'rented' ? t('Marcado como arrendado') : t('Marcado como disponível'),
+          ),
         onError: (error) =>
           void dialog.fromError(error, {
-            title: 'Não foi possível atualizar o quarto',
+            title: t('Não foi possível atualizar o quarto'),
             onRetry: toggleRented,
           }),
       },
@@ -291,18 +297,18 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const remove = async () => {
     const r = await dialog.confirm({
       icon: Trash2,
-      title: 'Apagar quarto?',
-      message: 'Esta ação é permanente e não pode ser revertida.',
-      confirmLabel: 'Apagar',
+      title: t('Apagar quarto?'),
+      message: t('Esta ação é permanente e não pode ser revertida.'),
+      confirmLabel: t('Apagar'),
       destructive: true,
     });
     if (!r.ok) return;
     deleteRoom.mutate(room.id, {
       onSuccess: () => {
-        toast.success('Quarto apagado');
+        toast.success(t('Quarto apagado'));
         router.back();
       },
-      onError: (error) => void dialog.fromError(error, { title: 'Não foi possível apagar' }),
+      onError: (error) => void dialog.fromError(error, { title: t('Não foi possível apagar') }),
     });
   };
 
@@ -310,43 +316,53 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const actions: FabAction[] = (() => {
     if (isOwnRoom) {
       return [
-        { key: 'edit', label: 'Editar', icon: Pencil, tone: 'primary', run: edit },
+        { key: 'edit', label: t('Editar'), icon: Pencil, tone: 'primary', run: edit },
         room.status === 'rented'
-          ? { key: 'status', label: 'Marcar como disponível', icon: RotateCcw, run: toggleRented }
-          : { key: 'status', label: 'Marcar como arrendado', icon: CircleCheck, run: toggleRented },
-        { key: 'share', label: 'Partilhar', icon: Share2, run: share },
-        { key: 'delete', label: 'Apagar', icon: Trash2, tone: 'danger', run: remove },
+          ? {
+              key: 'status',
+              label: t('Marcar como disponível'),
+              icon: RotateCcw,
+              run: toggleRented,
+            }
+          : {
+              key: 'status',
+              label: t('Marcar como arrendado'),
+              icon: CircleCheck,
+              run: toggleRented,
+            },
+        { key: 'share', label: t('Partilhar'), icon: Share2, run: share },
+        { key: 'delete', label: t('Apagar'), icon: Trash2, tone: 'danger', run: remove },
       ];
     }
     if (isLandlord) {
       // Outro senhorio: não envia propostas, não guarda nem contacta.
       return [
-        { key: 'share', label: 'Partilhar', icon: Share2, run: share },
-        { key: 'block', label: 'Bloquear senhorio', icon: Ban, run: block },
-        { key: 'report', label: 'Denunciar', icon: Flag, tone: 'danger', run: report },
+        { key: 'share', label: t('Partilhar'), icon: Share2, run: share },
+        { key: 'block', label: t('Bloquear senhorio'), icon: Ban, run: block },
+        { key: 'report', label: t('Denunciar'), icon: Flag, tone: 'danger', run: report },
       ];
     }
     return [
       activeBooking
         ? {
             key: 'book',
-            label: 'Ver a proposta',
+            label: t('Ver a proposta'),
             icon: CalendarCheck,
             tone: 'primary',
             run: viewMyBooking,
           }
-        : { key: 'book', label: 'Proposta de reserva', icon: Send, tone: 'primary', run: book },
-      { key: 'contact', label: 'Contactar senhorio', icon: MessageCircle, run: contact },
+        : { key: 'book', label: t('Proposta de reserva'), icon: Send, tone: 'primary', run: book },
+      { key: 'contact', label: t('Contactar senhorio'), icon: MessageCircle, run: contact },
       {
         key: 'save',
-        label: saved ? 'Guardado' : 'Guardar',
+        label: saved ? t('Guardado') : t('Guardar'),
         icon: Heart,
         filled: saved,
         run: save,
       },
-      { key: 'share', label: 'Partilhar', icon: Share2, run: share },
-      { key: 'block', label: 'Bloquear senhorio', icon: Ban, run: block },
-      { key: 'report', label: 'Denunciar', icon: Flag, tone: 'danger', run: report },
+      { key: 'share', label: t('Partilhar'), icon: Share2, run: share },
+      { key: 'block', label: t('Bloquear senhorio'), icon: Ban, run: block },
+      { key: 'report', label: t('Denunciar'), icon: Flag, tone: 'danger', run: report },
     ];
   })();
 
@@ -363,7 +379,7 @@ export function RoomActionsFab({ room }: { room: Room }) {
             <RNPressable
               style={StyleSheet.absoluteFill}
               onPress={closeMenu}
-              accessibilityLabel="Fechar ações"
+              accessibilityLabel={t('Fechar ações')}
             >
               <View style={StyleSheet.absoluteFill} className="bg-background-0/80" />
             </RNPressable>

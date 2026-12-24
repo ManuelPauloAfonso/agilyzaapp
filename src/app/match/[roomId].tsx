@@ -3,8 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, User, Users } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { AppImage } from '@/components/feedback/AppImage';
+import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { RefetchIndicator } from '@/components/feedback/RefetchIndicator';
 import { ConversationRowSkeleton } from '@/components/feedback/skeletons';
 import { Box } from '@/components/ui/box';
@@ -21,6 +21,8 @@ import type { MatchStatus } from '@/features/match/schemas';
 import type { MatchReason } from '@/features/match/score';
 import { useInvite } from '@/features/match/useRoomInterest';
 import { useRoom } from '@/features/rooms/hooks';
+import { t } from '@/i18n';
+import { isFinalError } from '@/lib/errors';
 
 type StudentItem = {
   studentId: string;
@@ -59,7 +61,7 @@ function StudentCard({
         </Box>
         <VStack className="flex-1 gap-0.5">
           <Text bold className="text-typography-900">
-            {item.name || 'Estudante'}
+            {item.name || t('Estudante')}
           </Text>
           {item.university ? (
             <Text size="sm" className="text-typography-500" numberOfLines={2}>
@@ -75,11 +77,11 @@ function StudentCard({
       <MatchReasons reasons={item.reasons} />
       {item.status === 'matched' ? (
         <Button onPress={onChat} className="h-12 rounded-2xl">
-          <ButtonText>Abrir conversa</ButtonText>
+          <ButtonText>{t('Abrir conversa')}</ButtonText>
         </Button>
       ) : item.status === 'invited' ? (
         <Text size="sm" className="text-typography-500">
-          Se o estudante também tiver interesse, é um match e recebe uma notificação.
+          {t('Se o estudante também tiver interesse, é um match e recebe uma notificação.')}
         </Text>
       ) : (
         <Button
@@ -90,7 +92,7 @@ function StudentCard({
         >
           {inviting ? <ButtonSpinner /> : null}
           <ButtonText>
-            {item.status === 'interested' ? 'Também tenho interesse' : 'Convidar'}
+            {item.status === 'interested' ? t('Também tenho interesse') : t('Convidar')}
           </ButtonText>
         </Button>
       )}
@@ -128,37 +130,41 @@ export default function RoomStudentsScreen() {
     ].sort((a, b) => rank(a) - rank(b) || (b.score ?? 0) - (a.score ?? 0));
   }, [mine.data, candidates.data, roomId]);
 
-  const loading = list.length === 0 && (candidates.isPending || mine.isPending);
-  const error = candidates.error ?? mine.error;
+  // Recusado pelo servidor (ex.: demasiados pedidos): mostra o motivo.
+  const refused = isFinalError(candidates.error) ? candidates.error : null;
+  const loading = list.length === 0 && !refused && (!candidates.data || !mine.data);
 
   return (
     <Box className="bg-background-0 flex-1">
       <HStack className="items-center gap-2 px-4 py-3" style={{ paddingTop: insets.top + 8 }}>
         <Pressable
           onPress={() => router.back()}
-          accessibilityLabel="Voltar"
+          accessibilityLabel={t('Voltar')}
           accessibilityRole="button"
           className="-ml-2 p-2"
         >
           <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
         </Pressable>
-        <Text className="text-typography-600 font-body-medium flex-1">Estudantes compatíveis</Text>
+        <Text className="text-typography-600 font-body-medium flex-1">
+          {t('Estudantes compatíveis')}
+        </Text>
         <RefetchIndicator visible={candidates.isRefetching} />
       </HStack>
 
       {loading ? (
         <VStack>
+          <LoadFailedNotice queries={[candidates, mine]} />
           {[0, 1, 2].map((i) => (
             <ConversationRowSkeleton key={i} />
           ))}
         </VStack>
-      ) : list.length === 0 && error ? (
+      ) : list.length === 0 && refused ? (
         <VStack className="flex-1 items-center justify-center gap-3 px-8">
           <Text bold size="lg" className="text-typography-900 text-center">
-            Não foi possível carregar
+            {t('Não foi possível carregar')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            {error.message}
+            {refused.message}
           </Text>
           <Button
             onPress={() => {
@@ -167,7 +173,7 @@ export default function RoomStudentsScreen() {
             }}
             className="mt-2 h-12 rounded-2xl px-6"
           >
-            <ButtonText>Tentar de novo</ButtonText>
+            <ButtonText>{t('Tentar de novo')}</ButtonText>
           </Button>
         </VStack>
       ) : list.length === 0 ? (
@@ -176,10 +182,10 @@ export default function RoomStudentsScreen() {
             <Icon as={Users} size="xl" className="text-primary-600" />
           </Box>
           <Text bold size="lg" className="text-typography-900 text-center">
-            Ainda não há estudantes compatíveis
+            {t('Ainda não há estudantes compatíveis')}
           </Text>
           <Text size="sm" className="text-typography-500 text-center">
-            Quando um estudante mostrar interesse, recebe uma notificação.
+            {t('Quando um estudante mostrar interesse, recebe uma notificação.')}
           </Text>
         </VStack>
       ) : (
@@ -199,7 +205,9 @@ export default function RoomStudentsScreen() {
           extraData={pendingId}
           ListHeaderComponent={
             room ? (
-              <Text className="text-typography-500 px-6 pb-4">{`Para "${room.title}"`}</Text>
+              <Text className="text-typography-500 px-6 pb-4">
+                {t('Para "{{title}}"', { title: room.title })}
+              </Text>
             ) : null
           }
           contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 16 }}

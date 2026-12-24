@@ -3,7 +3,6 @@ import { Building2, Globe, GraduationCap, Home, MapPin, User } from 'lucide-reac
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { dialog } from '@/components/dialog';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { FadeInView } from '@/components/ui/FadeInView';
@@ -22,6 +21,7 @@ import { SelectableCard } from '@/features/auth/components/selectable-card';
 import { useAuthUser, useSignOut } from '@/features/auth/hooks';
 import { useSaveProfile } from '@/features/users/hooks';
 import type { UserProfileInput } from '@/features/users/schemas';
+import { t } from '@/i18n';
 
 type AccountType = 'student' | 'landlord';
 type StudentType = 'national' | 'international';
@@ -52,7 +52,7 @@ export default function AccountTypeScreen() {
     if (accountType === 'landlord' && landlordType === 'property_manager') {
       if (!companyName.trim()) return false;
       if (!/^\d{9}$/.test(nif)) {
-        setNifError('O NIF deve ter 9 dígitos');
+        setNifError(t('O NIF deve ter 9 dígitos'));
         return false;
       }
     }
@@ -92,7 +92,10 @@ export default function AccountTypeScreen() {
     const save = () =>
       saveProfile.mutate(profile, {
         onError: (error) =>
-          void dialog.fromError(error, { title: 'Não foi possível criar o perfil', onRetry: save }),
+          void dialog.fromError(error, {
+            title: t('Não foi possível criar o perfil'),
+            onRetry: save,
+          }),
       });
     save();
   };
@@ -115,10 +118,10 @@ export default function AccountTypeScreen() {
               <VStack className="gap-6">
                 <VStack className="gap-2">
                   <Text size="2xl" bold className="text-typography-900">
-                    Quem és?
+                    {t('Quem és?')}
                   </Text>
                   <Text className="text-typography-500">
-                    Escolhe o teu perfil para personalizarmos a tua conta.
+                    {t('Escolhe o teu perfil para personalizarmos a tua conta.')}
                   </Text>
                 </VStack>
 
@@ -126,15 +129,15 @@ export default function AccountTypeScreen() {
                   selected={accountType === 'student'}
                   onPress={() => setAccountType('student')}
                   icon={GraduationCap}
-                  title="Sou estudante"
-                  subtitle="Procuro quarto para arrendar"
+                  title={t('Sou estudante')}
+                  subtitle={t('Procuro quarto para arrendar')}
                 />
                 <SelectableCard
                   selected={accountType === 'landlord'}
                   onPress={() => setAccountType('landlord')}
                   icon={Home}
-                  title="Sou senhorio"
-                  subtitle="Tenho quartos para arrendar"
+                  title={t('Sou senhorio')}
+                  subtitle={t('Tenho quartos para arrendar')}
                 />
 
                 <Button
@@ -142,7 +145,7 @@ export default function AccountTypeScreen() {
                   disabled={!accountType}
                   className="h-14 rounded-2xl"
                 >
-                  <ButtonText>Continuar</ButtonText>
+                  <ButtonText>{t('Continuar')}</ButtonText>
                 </Button>
               </VStack>
             </FadeInView>
@@ -153,10 +156,10 @@ export default function AccountTypeScreen() {
               <VStack className="gap-6">
                 <VStack className="gap-2">
                   <Text size="2xl" bold className="text-typography-900">
-                    Tipo de estudante
+                    {t('Tipo de estudante')}
                   </Text>
                   <Text className="text-typography-500">
-                    Vais estudar em Portugal ou vens de outro país?
+                    {t('Vais estudar em Portugal ou vens de outro país?')}
                   </Text>
                 </VStack>
 
@@ -164,29 +167,29 @@ export default function AccountTypeScreen() {
                   selected={studentType === 'national'}
                   onPress={() => setStudentType('national')}
                   icon={MapPin}
-                  title="Nacional"
-                  subtitle="Estudo em Portugal"
+                  title={t('Nacional')}
+                  subtitle={t('Estudo em Portugal')}
                 />
                 <SelectableCard
                   selected={studentType === 'international'}
                   onPress={() => setStudentType('international')}
                   icon={Globe}
-                  title="Internacional"
-                  subtitle="Vou estudar vindo de outro país"
+                  title={t('Internacional')}
+                  subtitle={t('Vou estudar vindo de outro país')}
                 />
 
                 {studentType === 'international' && (
                   <FormControl>
                     <FormControlLabel>
                       <FormControlLabelText className="text-typography-400 font-body text-sm">
-                        País de origem
+                        {t('País de origem')}
                       </FormControlLabelText>
                     </FormControlLabel>
                     <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
                       <InputField
                         value={country}
                         onChangeText={setCountry}
-                        placeholder="ex: Brasil"
+                        placeholder={t('ex: Brasil')}
                         className="placeholder:text-typography-400"
                       />
                     </Input>
@@ -199,7 +202,7 @@ export default function AccountTypeScreen() {
                   className="h-14 rounded-2xl"
                 >
                   {saveProfile.isPending && <ButtonSpinner color="white" />}
-                  <ButtonText>Concluir</ButtonText>
+                  <ButtonText>{t('Concluir')}</ButtonText>
                 </Button>
               </VStack>
             </FadeInView>
@@ -210,10 +213,10 @@ export default function AccountTypeScreen() {
               <VStack className="gap-6">
                 <VStack className="gap-2">
                   <Text size="2xl" bold className="text-typography-900">
-                    Tipo de senhorio
+                    {t('Tipo de senhorio')}
                   </Text>
                   <Text className="text-typography-500">
-                    Arrendas os teus próprios quartos ou geres imóveis?
+                    {t('Arrendas os teus próprios quartos ou geres imóveis?')}
                   </Text>
                 </VStack>
 
@@ -221,15 +224,15 @@ export default function AccountTypeScreen() {
                   selected={landlordType === 'individual'}
                   onPress={() => setLandlordType('individual')}
                   icon={User}
-                  title="Em nome individual"
-                  subtitle="Arrendo quartos a título pessoal"
+                  title={t('Em nome individual')}
+                  subtitle={t('Arrendo quartos a título pessoal')}
                 />
                 <SelectableCard
                   selected={landlordType === 'property_manager'}
                   onPress={() => setLandlordType('property_manager')}
                   icon={Building2}
-                  title="Gestor de imóveis"
-                  subtitle="Giro imóveis para terceiros"
+                  title={t('Gestor de imóveis')}
+                  subtitle={t('Giro imóveis para terceiros')}
                 />
 
                 {landlordType === 'property_manager' && (
@@ -237,7 +240,7 @@ export default function AccountTypeScreen() {
                     <FormControl>
                       <FormControlLabel>
                         <FormControlLabelText className="text-typography-400 font-body text-sm">
-                          Nome da empresa
+                          {t('Nome da empresa')}
                         </FormControlLabelText>
                       </FormControlLabel>
                       <Input
@@ -247,7 +250,7 @@ export default function AccountTypeScreen() {
                         <InputField
                           value={companyName}
                           onChangeText={setCompanyName}
-                          placeholder="ex: Agyliza Imobiliária, Lda."
+                          placeholder={t('ex: Agyliza Imobiliária, Lda.')}
                           className="placeholder:text-typography-400"
                         />
                       </Input>
@@ -256,7 +259,7 @@ export default function AccountTypeScreen() {
                     <FormControl isInvalid={!!nifError}>
                       <FormControlLabel>
                         <FormControlLabelText className="text-typography-400 font-body text-sm">
-                          NIF
+                          {t('NIF')}
                         </FormControlLabelText>
                       </FormControlLabel>
                       <Input
@@ -269,7 +272,7 @@ export default function AccountTypeScreen() {
                             setNif(v);
                             if (nifError) setNifError(null);
                           }}
-                          placeholder="ex: 123456789"
+                          placeholder={t('ex: 123456789')}
                           keyboardType="number-pad"
                           maxLength={9}
                           className="placeholder:text-typography-400"
@@ -288,14 +291,14 @@ export default function AccountTypeScreen() {
                   className="h-14 rounded-2xl"
                 >
                   {saveProfile.isPending && <ButtonSpinner color="white" />}
-                  <ButtonText>Concluir</ButtonText>
+                  <ButtonText>{t('Concluir')}</ButtonText>
                 </Button>
               </VStack>
             </FadeInView>
           )}
 
           <Pressable onPress={() => signOut.mutate()} className="items-center py-2">
-            <Text className="text-typography-500">Terminar sessão</Text>
+            <Text className="text-typography-500">{t('Terminar sessão')}</Text>
           </Pressable>
         </VStack>
       </ScrollView>

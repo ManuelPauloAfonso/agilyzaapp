@@ -1,6 +1,5 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { Bath, BedDouble, MapPin, MoreHorizontal } from 'lucide-react-native';
-
 import { AppImage } from '@/components/feedback/AppImage';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
@@ -12,13 +11,14 @@ import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton, FavoriteHeart } from '@/features/favorites/components/FavoriteButton';
 import { MatchBadge } from '@/features/match/components/MatchBadge';
 import type { Room } from '@/features/rooms/schemas';
+import { t } from '@/i18n';
 
 import { bathroomLabel, formatPrice, photoSource, roomTypeLabels } from '../format';
 
 const STATUS_CONFIG: Record<Room['status'], { label: string; bg: string; text: string }> = {
-  available: { label: 'Disponível', bg: 'bg-success-100', text: 'text-success-700' },
-  paused: { label: 'Pausado', bg: 'bg-warning-100', text: 'text-warning-700' },
-  rented: { label: 'Arrendado', bg: 'bg-background-100', text: 'text-typography-500' },
+  available: { label: t('Disponível'), bg: 'bg-success-100', text: 'text-success-700' },
+  paused: { label: t('Pausado'), bg: 'bg-warning-100', text: 'text-warning-700' },
+  rented: { label: t('Arrendado'), bg: 'bg-background-100', text: 'text-typography-500' },
 };
 
 function RoomStatusBadge({ status }: { status: Room['status'] }) {

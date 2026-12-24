@@ -19,7 +19,12 @@ const AgilyzaWidget = (props: WidgetSummary, environment: WidgetEnvironment) => 
   const background = '#FFFFFF';
   const medium = environment.widgetFamily === 'systemMedium';
 
-  const pendingLabel = props.role === 'landlord' ? 'Propostas pendentes' : 'Propostas enviadas';
+  // O runtime do widget não tem o dicionário da app (`@/i18n`).
+  const text = (pt: string, en: string) => (props.lang === 'en' ? en : pt);
+  const pendingLabel =
+    props.role === 'landlord'
+      ? text('Propostas pendentes', 'Pending requests')
+      : text('Propostas enviadas', 'Requests sent');
 
   const stat = (value: number, label: string, color: string) => (
     <VStack alignment="leading" spacing={0}>
@@ -43,19 +48,22 @@ const AgilyzaWidget = (props: WidgetSummary, environment: WidgetEnvironment) => 
       <Spacer />
       {props.role === 'guest' ? (
         <Text modifiers={[font({ size: 13, weight: 'medium' }), foregroundStyle(muted)]}>
-          Inicie sessão para ver as suas propostas e mensagens.
+          {text(
+            'Inicie sessão para ver as suas propostas e mensagens.',
+            'Log in to see your requests and messages.',
+          )}
         </Text>
       ) : medium ? (
         <HStack spacing={24}>
           {stat(props.pending, pendingLabel, primary)}
-          {stat(props.unread, 'Mensagens por ler', ink)}
+          {stat(props.unread, text('Mensagens por ler', 'Unread messages'), ink)}
           <Spacer />
         </HStack>
       ) : (
         <VStack alignment="leading" spacing={4}>
           {stat(props.pending, pendingLabel, primary)}
           <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle(muted)]}>
-            {`${props.unread} ${props.unread === 1 ? 'mensagem por ler' : 'mensagens por ler'}`}
+            {`${props.unread} ${props.unread === 1 ? text('mensagem por ler', 'unread message') : text('mensagens por ler', 'unread messages')}`}
           </Text>
         </VStack>
       )}
@@ -65,6 +73,7 @@ const AgilyzaWidget = (props: WidgetSummary, environment: WidgetEnvironment) => 
 
 export default createWidget('AgilyzaResumo', AgilyzaWidget, {
   role: 'guest',
+  lang: 'pt',
   pending: 0,
   unread: 0,
 });

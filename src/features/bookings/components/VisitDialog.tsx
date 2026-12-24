@@ -1,8 +1,8 @@
 import { CalendarCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-
 import { AppDialog, dialog } from '@/components/dialog';
 import { Text } from '@/components/ui/text';
+import { t } from '@/i18n';
 import { waitForModalClose } from '@/lib/modal';
 
 import { useScheduleVisit } from '../hooks';
@@ -35,14 +35,17 @@ export function VisitDialog({ target, onClose }: { target: Booking | null; onClo
       await waitForModalClose();
       void dialog.success({
         icon: CalendarCheck,
-        title: accepted ? 'Proposta aceite' : 'Visita marcada',
-        message: `${booking.student.name} vai receber a data: ${formatVisit(visitAt)}. Se depois da visita ficar com o quarto, marque-o como arrendado em "Aceites".`,
+        title: accepted ? t('Proposta aceite') : t('Visita marcada'),
+        message: t(
+          '{{name}} vai receber a data: {{visitAt}}. Se depois da visita ficar com o quarto, marque-o como arrendado em "Aceites".',
+          { name: booking.student.name, visitAt: formatVisit(visitAt) },
+        ),
       });
     } catch (error) {
       onClose();
       await waitForModalClose();
       void dialog.fromError(error, {
-        title: accepted ? 'Não foi possível aceitar' : 'Não foi possível marcar a visita',
+        title: accepted ? t('Não foi possível aceitar') : t('Não foi possível marcar a visita'),
         onRetry: () => void submit(booking, visitAt),
       });
     }
@@ -53,26 +56,29 @@ export function VisitDialog({ target, onClose }: { target: Booking | null; onClo
       visible={!!target}
       onRequestClose={schedule.isPending ? undefined : onClose}
       icon={CalendarCheck}
-      title={accepting ? 'Aceitar proposta' : 'Marcar visita'}
+      title={accepting ? t('Aceitar proposta') : t('Marcar visita')}
       message={
         target
-          ? `Escolha quando ${target.student.name} pode visitar ${target.room.title}.`
+          ? t('Escolha quando {{name}} pode visitar {{title}}.', {
+              name: target.student.name,
+              title: target.room.title,
+            })
           : undefined
       }
       primary={{
-        label: accepting ? 'Aceitar e enviar data' : 'Enviar data',
+        label: accepting ? t('Aceitar e enviar data') : t('Enviar data'),
         onPress: () => {
           if (target) void submit(target, date);
         },
         disabled: !valid,
         loading: schedule.isPending,
       }}
-      secondary={{ label: 'Cancelar', onPress: onClose, disabled: schedule.isPending }}
+      secondary={{ label: t('Cancelar'), onPress: onClose, disabled: schedule.isPending }}
     >
       <DateTimeField value={date} onChange={setDate} />
       {valid ? null : (
         <Text size="sm" className="text-error-600 text-center">
-          Escolha uma data e hora no futuro.
+          {t('Escolha uma data e hora no futuro.')}
         </Text>
       )}
     </AppDialog>

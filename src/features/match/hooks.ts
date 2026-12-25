@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { yesNo } from '@/features/analytics/events';
+import { tracked } from '@/features/analytics/track';
 import { useAuthUser } from '@/features/auth/hooks';
 import { conversationKeys } from '@/features/conversations/queries';
 import { useMyProfile } from '@/features/users/hooks';
@@ -58,6 +60,9 @@ function useRefreshMatches() {
 export function useSetRoomInterest() {
   const refresh = useRefreshMatches();
   return useMutation({
+    meta: tracked<{ interested: boolean }>('room_interest', (v) => ({
+      interested: yesNo(v.interested),
+    })),
     mutationFn: ({ roomId, interested }: { roomId: string; interested: boolean }) =>
       setRoomInterest(roomId, interested),
     onSuccess: refresh,
@@ -67,6 +72,7 @@ export function useSetRoomInterest() {
 export function useInviteStudent() {
   const refresh = useRefreshMatches();
   return useMutation({
+    meta: tracked('landlord_interest'),
     mutationFn: ({ roomId, studentId }: { roomId: string; studentId: string }) =>
       inviteStudent(roomId, studentId),
     onSuccess: refresh,

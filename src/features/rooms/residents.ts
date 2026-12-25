@@ -8,6 +8,7 @@ import { t } from '@/i18n';
  * dados também são.
  *
  * - `rooms.residents`: pessoas sem conta, escritas pelo senhorio;
+ *   Os hábitos delas ficam em `residentHabits`, privados;
  * - `rooms.linkedResidents`: estudantes com conta que confirmaram. Só o servidor
  *   escreve (`functions/src/roommates.ts`).
  */
@@ -42,6 +43,8 @@ const genderSchema = z.enum(['female', 'male', 'other']);
 
 /** Morador válido para guardar. O zod tira qualquer campo que não esteja aqui. */
 export const residentSchema = z.object({
+  /** Ao acaso, só para ligar o cartão ao match. `null` nos anúncios antigos. */
+  key: z.string().min(1).max(12).nullable(),
   gender: genderSchema.nullable(),
   age: z.number().int().min(MIN_RESIDENT_AGE).max(MAX_RESIDENT_AGE).nullable(),
   occupation: z.string().min(1).max(OCCUPATION_MAX_LENGTH).nullable(),
@@ -62,6 +65,7 @@ const HOBBY_SEPARATOR = '|';
  * os campos previstos.
  */
 export const encodeResidents = (residents: Resident[]) => ({
+  keys: residents.map((r) => r.key ?? ''),
   genders: residents.map((r) => r.gender ?? ''),
   ages: residents.map((r) => r.age ?? 0),
   occupations: residents.map((r) => r.occupation ?? ''),
@@ -71,6 +75,7 @@ export const encodeResidents = (residents: Resident[]) => ({
 });
 
 const stored = z.object({
+  keys: z.array(z.unknown()).catch([]),
   genders: z.array(z.unknown()),
   ages: z.array(z.unknown()).catch([]),
   occupations: z.array(z.unknown()).catch([]),
@@ -89,9 +94,10 @@ export const storedResidentsSchema = z
   .transform((value): Resident[] => {
     const parsed = stored.safeParse(value);
     if (!parsed.success) return [];
-    const { genders, ages, occupations, details, hobbies } = parsed.data;
-    const { gender, age, occupation, detail } = residentSchema.shape;
+    const { keys, genders, ages, occupations, details, hobbies } = parsed.data;
+    const { key, gender, age, occupation, detail } = residentSchema.shape;
     return genders.slice(0, MAX_RESIDENTS).map((item, i) => ({
+      key: key.catch(null).parse(keys[i]),
       gender: gender.catch(null).parse(item),
       age: age.catch(null).parse(ages[i]),
       occupation: occupation.catch(null).parse(occupations[i]),
@@ -106,6 +112,7 @@ export const storedResidentsSchema = z
 /** Residente com conta, como o servidor o publica. */
 export const linkedResidentSchema = z
   .object({
+    key: residentSchema.shape.key.catch(null),
     gender: residentSchema.shape.gender.catch(null),
     age: residentSchema.shape.age.catch(null),
     occupation: residentSchema.shape.occupation.catch(null),
@@ -132,6 +139,8 @@ export function residentTitle({ gender, age }: Resident): string {
   ].filter((part) => part !== null);
   return parts.join(' · ') || t('Residente');
 }
+
+export const newResidentKey = (): string => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 
 export const residentsLabel = (count: number): string =>
   count === 1 ? t('1 pessoa vive aqui') : t('{{count}} pessoas vivem aqui', { count });
@@ -201,6 +210,7 @@ export function draftToResident(
 
   return {
     resident: {
+      key: null,
       gender: draft.gender,
       age,
       occupation: draft.occupation || null,
@@ -220,24 +230,18 @@ const isStudent = ({ occupation }: Resident): boolean =>
   /^(estudante|student)\b/.test(normalizeText(occupation ?? ''));
 
 /**
- * O que quem está a ver tem em comum com a casa, só com o que o anúncio mostra:
- * hobbies, e se há estudantes ou alguém do mesmo curso. Género e idade não contam.
+ * O que quem está a ver tem em comum com um residente, só com o que o anúncio
+ * mostra: hobbies, e se também estuda ou é do mesmo curso. Género e idade não contam.
  */
 export function inCommon(
   mine: { hobbies: string[]; course?: string },
-  residents: Resident[],
+  resident: Resident,
 ): { hobbies: string[]; points: string[] } {
   const course = normalizeText(mine.course ?? '');
-  const students = residents.filter(isStudent);
-  const sameCourse = !!course && students.some((r) => normalizeText(r.detail ?? '') === course);
+  const student = isStudent(resident);
+  const sameCourse = student && !!course && normalizeText(resident.detail ?? '') === course;
   return {
-    hobbies: commonHobbies(
-      mine.hobbies,
-      residents.flatMap((r) => r.hobbies),
-    ),
-    points: [
-      ...(sameCourse ? [t('Há quem estude o mesmo que tu')] : []),
-      ...(students.length > 0 && !sameCourse ? [t('Também vivem estudantes nesta casa')] : []),
-    ],
+    hobbies: commonHobbies(mine.hobbies, resident.hobbies),
+    points: sameCourse ? [t('Estuda o mesmo que tu')] : student ? [t('Também estuda')] : [],
   };
 }

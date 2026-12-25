@@ -11,16 +11,17 @@ import {
   type QueryDocumentSnapshot,
   query,
   serverTimestamp,
-  setDoc,
   startAfter,
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { t } from '@/i18n';
 import { db } from '@/lib/firebase';
 import { isUnknownEmpty, isUnknownMissing } from '@/lib/firestore-read';
 import type { RoomFilters } from './queries';
+import { encodeResidents, type Resident } from './residents';
 import { type Room, type RoomForm, type RoomPhoto, roomSchema } from './schemas';
 
 const PAGE = 20;
@@ -135,19 +136,25 @@ function roomContent(form: RoomForm) {
     furnished: form.furnished,
     privateBathroom: form.privateBathroom,
     floor: form.floor,
+    houseRooms: form.houseRooms,
     availableFrom: Timestamp.fromDate(form.availableFrom),
     rules: form.rules,
   };
 }
 
+/** Residente sem conta de um quarto novo, com os hábitos (privados). */
+export type NewResident = { resident: Resident; answers: Partial<Record<string, number>> };
+
 export async function createRoom(
   ownerId: string,
   owner: { name: string; photoURL: string | null; ownerType: Room['ownerType'] },
-  input: { form: RoomForm; photos: RoomPhotoInput[] },
+  input: { form: RoomForm; photos: RoomPhotoInput[]; residents: NewResident[] },
 ): Promise<Room> {
   const ref = doc(collection(db, 'rooms'));
+  const { residents } = input;
 
-  await setDoc(ref, {
+  const batch = writeBatch(db);
+  batch.set(ref, {
     ownerId,
     ownerName: owner.name,
     ownerPhotoURL: owner.photoURL,
@@ -155,11 +162,22 @@ export async function createRoom(
     ...roomContent(input.form),
     // A ordem escolhida é a ordem guardada; a 1.ª foto é a capa.
     photos: input.photos,
+    ...(residents.length > 0
+      ? { residents: encodeResidents(residents.map((r) => r.resident)) }
+      : {}),
     status: 'available',
     // `Timestamp.now()` (em vez de `serverTimestamp()`) para a leitura
     // imediata abaixo já devolver uma data concreta.
     createdAt: Timestamp.now(),
   });
+  if (residents.length > 0) {
+    // À parte: o anúncio é público e os hábitos não.
+    batch.set(doc(db, 'residentHabits', ref.id), {
+      ownerId,
+      answers: Object.fromEntries(residents.map((r) => [r.resident.key, r.answers])),
+    });
+  }
+  await batch.commit();
 
   const snap = await getDoc(ref);
   return toRoom(snap);

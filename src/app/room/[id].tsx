@@ -8,6 +8,7 @@ import {
   Cigarette,
   CigaretteOff,
   CircleCheck,
+  House,
   MapPin,
   Moon,
   PartyPopper,
@@ -46,7 +47,13 @@ import { ResidentsSection } from '@/features/roommates/components/ResidentsSecti
 import { PhotoGallery } from '@/features/rooms/components/PhotoGallery';
 import { FAB_SIZE, RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
 import { RoomAreaMap } from '@/features/rooms/components/RoomAreaMap';
-import { bathroomLabel, floorLabel, formatPrice, roomTypeLabels } from '@/features/rooms/format';
+import {
+  bathroomLabel,
+  floorLabel,
+  formatPrice,
+  houseRoomsLabel,
+  roomTypeLabels,
+} from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
 import { hasMapLocation } from '@/features/rooms/map';
 import {
@@ -273,6 +280,9 @@ export default function RoomDetailScreen() {
               {room.billsIncluded ? t('Despesas incluídas') : t('Despesas não incluídas')}
             </SpecChip>
             <SpecChip icon={Building2}>{floorLabel(room.floor)}</SpecChip>
+            {room.houseRooms ? (
+              <SpecChip icon={House}>{houseRoomsLabel(room.houseRooms)}</SpecChip>
+            ) : null}
           </HStack>
 
           <ResidentsSection room={room} />

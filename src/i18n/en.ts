@@ -542,7 +542,6 @@ export const en: Record<string, string> = {
   'Quarto inválido': 'Invalid room',
   'A data de entrada não pode ser no passado': "The move-in date can't be in the past",
   'Selecione uma duração válida': 'Select a valid length of stay',
-  'Indique o seu telemóvel': 'Enter your mobile phone',
   'Número inválido para o país escolhido': 'Invalid number for the chosen country',
   'A mensagem não pode ter mais de 500 caracteres':
     "The message can't have more than 500 characters",
@@ -925,7 +924,6 @@ export const en: Record<string, string> = {
   'ex: 22': 'e.g. 22',
   Ocupação: 'Occupation',
   'Esta pessoa autorizou mostrar estes dados': 'This person agreed to share these details',
-  'Ficam visíveis no anúncio para qualquer pessoa.': 'Anyone can see them on the listing.',
   Mulher: 'Woman',
   Homem: 'Man',
   'Outro género': 'Other gender',
@@ -938,7 +936,6 @@ export const en: Record<string, string> = {
   'Só maiores de 18 anos': 'Only people aged 18 or over',
   'Preencha pelo menos um campo': 'Fill in at least one field',
   'Confirme que a pessoa autorizou': 'Confirm that this person agreed',
-  'Também vivem estudantes nesta casa': 'Students live here too',
   'Quem vive nesta casa': 'Who lives here',
   // features/location: onde o estudante está
   'Nacionalidade (opcional)': 'Nationality (optional)',
@@ -986,8 +983,6 @@ export const en: Record<string, string> = {
   'Saíste da casa': 'You left this home',
   'Não foi possível sair': "Couldn't leave",
   'Vives nesta casa?': 'Do you live here?',
-  'O anúncio mostra só este perfil, sem nome, foto nem contacto. Os teus hábitos nunca aparecem: servem só para comparar.':
-    "The listing only shows this profile, with no name, photo or contact. Your habits are never shown: they're only used to compare.",
   '{{name}} indicou que vives aqui. Confirma se está certo.':
     "{{name}} says you live here. Confirm if that's right.",
   'O senhorio': 'The landlord',
@@ -1000,8 +995,6 @@ export const en: Record<string, string> = {
   'Sugestão guardada': 'Suggestion saved',
   'Residente guardado': 'Resident saved',
   'Sugerir dados': 'Suggest details',
-  'Novo residente': 'New resident',
-  'Editar residente': 'Edit resident',
   'Perfil anónimo': 'Anonymous profile',
   'Só preenche o que esta pessoa ainda não tem no perfil, e só depois de ela confirmar.':
     'It only fills in what this person is missing, and only once they confirm.',
@@ -1043,8 +1036,6 @@ export const en: Record<string, string> = {
   'Perfil de colega de casa': 'Housemate profile',
   'Perfil guardado': 'Profile saved',
   'Sobre ti': 'About you',
-  'As respostas são privadas: só servem para comparar hábitos.':
-    "Your answers are private: they're only used to compare habits.",
   'Se viveres numa casa da Agyliza, é isto que o anúncio mostra, sem o teu nome.':
     'If you live in an Agyliza home, this is what the listing shows, without your name.',
   'Colegas de casa': 'Housemates',
@@ -1096,29 +1087,17 @@ export const en: Record<string, string> = {
   'Limpeza e organização': 'Cleaning and tidiness',
   'Rotina e horários': 'Routine and schedule',
   'Convivência e ambiente': 'Living together',
-  'Combinas com esta casa?': 'Are you a good fit for this home?',
-  'Pontos de compatibilidade': 'What fits',
-  'Interesses em comum': 'Shared interests',
   'Hábitos parecidos': 'Similar habits',
   'Pode exigir adaptação': 'May take some adjusting',
-  'Responde a 9 perguntas sobre limpeza, horários e convívio para comparares hábitos.':
-    'Answer 9 questions about cleaning, schedules and social life to compare habits.',
   'Responder ao questionário': 'Answer the questions',
-  'Ainda não sabemos os hábitos de quem vive aqui.':
-    "We don't know the habits of the people living here yet.",
-  'Não encontrámos nada em comum, nem diferenças importantes.':
-    'We found nothing in common, and no major differences.',
   'É uma indicação, não uma garantia. Conversa com o senhorio e visita a casa.':
     'This is a guide, not a guarantee. Talk to the landlord and visit the home.',
   'perfis anónimos': 'anonymous profiles',
-  'Mostre quem já lá vive: os estudantes veem se combinam com a casa.':
-    "Show who already lives there: students can see if they're a good fit.",
   'Ver todos ({{count}})': 'See all ({{count}})',
   'Gerir residentes': 'Manage residents',
   'Adicionar residentes': 'Add residents',
   'Estudante de {{course}}': '{{course}} student',
   Residente: 'Resident',
-  'Há quem estude o mesmo que tu': 'Someone studies the same as you',
   Profissão: 'Profession',
   'Curso ou área de formação': 'Course or field of study',
   'ex: Enfermeira': 'e.g. Nurse',
@@ -1130,4 +1109,76 @@ export const en: Record<string, string> = {
     "You've reached the resident limit for this home.",
   'Este pedido já não existe.': 'This request no longer exists.',
   'Não pode alterar este residente.': "You can't change this resident.",
+
+  // match por residente
+  'O anúncio mostra só este perfil, sem nome, foto nem contacto. Quem procura quarto vê em que temas combina contigo, nunca as tuas respostas.':
+    'The listing shows only this profile, with no name, photo or contact. People looking for a room see which topics you match on, never your answers.',
+  'Residentes por adicionar': 'Residents not added',
+  'O quarto está publicado. Tente de novo em "Quem vive na casa": {{names}}.':
+    'Your room is live. Try again in "Who lives here": {{names}}.',
+  'Hábitos (opcional)': 'Habits (optional)',
+  'Responda como esta pessoa responderia. As respostas não aparecem no anúncio.':
+    "Answer as this person would. The answers don't appear on the listing.",
+  'O perfil fica visível no anúncio. Dos hábitos, cada estudante só vê em que temas combina com esta pessoa.':
+    'The profile is visible on the listing. For habits, each student only sees which topics they match on.',
+  'Casa com 1 quarto': 'Home with 1 bedroom',
+  'O anúncio só mostra residentes com 2 quartos ou mais. Mude o número em "Editar".':
+    'The listing only shows residents for homes with 2 or more bedrooms. Change the number in "Edit".',
+  'Ninguém vê as tuas respostas, só em que temas combinas com cada pessoa.':
+    'Nobody sees your answers, only which topics you match on with each person.',
+  'Recebe o pedido para confirmar quando publicar o quarto.':
+    'They get a request to confirm when you publish the room.',
+  'Não foi possível comparar os hábitos agora.': "Couldn't compare habits right now.",
+  'Ainda não sabemos os hábitos desta pessoa.': "We don't know this person's habits yet.",
+  'Nada em comum, nem diferenças importantes.': 'Nothing in common, and no major differences.',
+  'És tu.': 'This is you.',
+  'Match contigo': 'Your match',
+  'Em comum': 'In common',
+  'Mostre quem já lá vive: os estudantes veem se combinam com cada pessoa.':
+    'Show who already lives there: students see how they match with each person.',
+  'Responde a 9 perguntas sobre limpeza, horários e convívio para veres o match com cada pessoa.':
+    'Answer 9 questions about cleaning, schedules and socialising to see your match with each person.',
+  'Interesse no quarto': 'Interest in this room',
+  'Quem já vive na casa': 'Who already lives there',
+  '1 pessoa': '1 person',
+  '{{count}} pessoas': '{{count}} people',
+  'Opcional. No anúncio os perfis são anónimos e cada estudante vê o match com cada pessoa.':
+    'Optional. Profiles are anonymous on the listing and each student sees their match with each person.',
+  '6 ou mais': '6 or more',
+  'Quantos quartos tem a casa?': 'How many bedrooms does the home have?',
+  'Com 2 ou mais, pode mostrar no anúncio quem já lá vive.':
+    'With 2 or more, you can show who already lives there.',
+  'Indique quantos quartos tem a casa': 'Enter how many bedrooms the home has',
+  'Casa com 6 ou mais quartos': 'Home with 6 or more bedrooms',
+  'Casa com {{count}} quartos': 'Home with {{count}} bedrooms',
+  'Estuda o mesmo que tu': 'Studies the same as you',
+  'Também estuda': 'Also a student',
+
+  // features/analytics
+  'Ajuda-nos a melhorar a app?': 'Help us improve the app?',
+  'Com o Google Analytics, medimos os ecrãs que usa e o que falha. Sem publicidade. Pode mudar no menu.':
+    'With Google Analytics, we measure the screens you use and what fails. No ads. Change it in the menu.',
+  'Não aceitar': "Don't accept",
+  'Privacidade e dados': 'Privacy and data',
+  'O que medimos na app': 'What we measure in the app',
+  'A escolha é sua e a app funciona da mesma forma se não aceitar.':
+    "It's your choice, and the app works the same if you don't accept.",
+  'Ajudar a melhorar a app': 'Help improve the app',
+  'Estatísticas de utilização com o Google Analytics': 'Usage statistics with Google Analytics',
+  'Se aceitar, medimos': 'If you accept, we measure',
+  'Os ecrãs que abre, ações como publicar um quarto ou enviar uma proposta, os erros que aparecem, o tipo de conta e dados técnicos, como o modelo do telemóvel e o país.':
+    'The screens you open, actions such as publishing a room or sending a request, errors that appear, your account type and technical data, such as phone model and country.',
+  'Nunca medimos': 'We never measure',
+  'O que escreve nas mensagens, o seu nome, email ou telefone, os seus hábitos, nem o que faz noutras aplicações. Não usamos estes dados para publicidade.':
+    "What you write in messages, your name, email or phone, your habits, or what you do in other apps. We don't use this data for advertising.",
+
+  // lib/contact
+  'Não escreva contactos: combinem tudo no chat':
+    "Don't include contact details: arrange everything in the chat",
+  'Combinem tudo no chat da app: fica registado e protege os dois.':
+    "Arrange everything in the app chat: it's on record and protects you both.",
+  'Não escreva contactos: os estudantes falam consigo no chat':
+    "Don't include contact details: students message you in the chat",
+  'Por segurança, combine tudo aqui no chat e não partilhe contactos nem pagamentos.':
+    "To stay safe, arrange everything here in the chat and don't share contact or payment details.",
 };

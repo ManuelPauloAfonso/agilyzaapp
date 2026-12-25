@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { forgetDevice } from '@/features/analytics/client';
+import { tracked } from '@/features/analytics/track';
 import { reauthenticateAndRevokeApple } from '@/features/auth/apple';
 import { reauthenticateWithGoogle } from '@/features/auth/google-signin';
 import { useAuthUser } from '@/features/auth/hooks';
@@ -17,6 +19,7 @@ import type { ReportInput } from './schemas';
 export function useReport() {
   const { user } = useAuthUser();
   return useMutation({
+    meta: tracked('user_reported'),
     mutationFn: (input: ReportInput) => {
       if (!user) throw new Error(t('Sessão necessária'));
       return createReport(user.uid, input);
@@ -47,6 +50,7 @@ export function useBlockUser() {
   const queryClient = useQueryClient();
   const { user } = useAuthUser();
   return useMutation({
+    meta: tracked('user_blocked'),
     mutationFn: (other: { uid: string; name: string; photoURL: string | null }) => {
       if (!user) throw new Error(t('Sessão necessária'));
       return blockUser(user.uid, other);
@@ -84,7 +88,11 @@ export function useReauthenticateApple() {
 export function useDeleteAccount() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: tracked('account_deleted'),
     mutationFn: deleteUserAccount,
-    onSuccess: () => queryClient.clear(),
+    onSuccess: () => {
+      forgetDevice();
+      queryClient.clear();
+    },
   });
 }

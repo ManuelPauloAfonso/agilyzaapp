@@ -8,7 +8,6 @@ import {
   Clock,
   MapPin,
   MessageCircle,
-  Phone,
   User,
 } from 'lucide-react-native';
 import { useEffect } from 'react';
@@ -197,7 +196,6 @@ export default function RequestDetailScreen() {
               label={t('Duração')}
               value={`${booking.durationMonths} ${booking.durationMonths === 1 ? t('mês') : t('meses')}`}
             />
-            <InfoRow icon={Phone} label={t('Telemóvel')} value={booking.phone} />
             <InfoRow
               icon={CalendarClock}
               label={t('Proposta enviada a')}

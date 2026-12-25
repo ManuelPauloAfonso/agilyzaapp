@@ -33,6 +33,7 @@ function preview(
 ): Resident {
   const student = account?.accountType === 'student' ? account : undefined;
   return {
+    key: null,
     gender: mine?.gender ?? suggestion?.gender ?? null,
     age: mine?.age ?? suggestion?.age ?? null,
     occupation: mine?.occupation ?? suggestion?.occupation ?? 'student',
@@ -84,10 +85,17 @@ export default function MyHomeScreen() {
     answer.mutate(
       { id: residency.id, accept },
       {
-        onSuccess: () =>
-          accept
-            ? toast.success(t('Confirmado'), t('O teu perfil anónimo já aparece no anúncio.'))
-            : toast.success(t('Pedido recusado')),
+        onSuccess: () => {
+          if (!accept) {
+            toast.success(t('Pedido recusado'));
+            return;
+          }
+          toast.success(t('Confirmado'), t('O teu perfil anónimo já aparece no anúncio.'));
+          // Sem hábitos, quem procura quarto não vê o match com esta pessoa.
+          if (Object.keys(mineQuery.data?.answers ?? {}).length === 0) {
+            router.push('/roommate-profile');
+          }
+        },
         onError: (error) =>
           void dialog.fromError(error, { title: t('Não foi possível guardar a resposta') }),
       },
@@ -124,7 +132,7 @@ export default function MyHomeScreen() {
       title={title}
       heading={pending.length > 0 ? t('Vives nesta casa?') : t('A minha casa')}
       description={t(
-        'O anúncio mostra só este perfil, sem nome, foto nem contacto. Os teus hábitos nunca aparecem: servem só para comparar.',
+        'O anúncio mostra só este perfil, sem nome, foto nem contacto. Quem procura quarto vê em que temas combina contigo, nunca as tuas respostas.',
       )}
     >
       {pending.map((residency) => {

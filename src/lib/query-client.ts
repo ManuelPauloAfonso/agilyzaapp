@@ -7,6 +7,7 @@ import {
   QueryClient,
 } from '@tanstack/react-query';
 import { AppState, type AppStateStatus, Platform } from 'react-native';
+import { type TrackMeta, track, trackFailure } from '@/features/analytics/track';
 import { assertOnline, isFinalError } from './errors';
 import { restartFirestore } from './firestore-connection';
 
@@ -28,6 +29,9 @@ function onAppStateChange(status: AppStateStatus) {
 }
 AppState.addEventListener('change', onAppStateChange);
 
+const trackOf = (mutation: { meta?: Record<string, unknown> }) =>
+  mutation.meta?.track as TrackMeta | undefined;
+
 export const queryClient = new QueryClient({
   // O Firestore não chegou ao servidor: a próxima tentativa usa uma ligação nova.
   queryCache: new QueryCache({
@@ -42,6 +46,15 @@ export const queryClient = new QueryClient({
     // `meta: { offlineOk: true }` deixa passar (ex.: terminar sessão).
     onMutate: (_variables, mutation) => {
       if (!mutation.meta?.offlineOk) assertOnline();
+    },
+    // `meta: tracked('evento')`: medição, só com consentimento.
+    onSuccess: (_data, variables, _result, mutation) => {
+      const meta = trackOf(mutation);
+      if (meta) track(meta.event, meta.params?.(variables));
+    },
+    onError: (error, _variables, _result, mutation) => {
+      const meta = trackOf(mutation);
+      if (meta) trackFailure(meta.event, error);
     },
   }),
   defaultOptions: {

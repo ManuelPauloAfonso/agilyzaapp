@@ -15,6 +15,7 @@ export function emptyPublishValues(): PublishFormValues {
     furnished: true,
     privateBathroom: false,
     floor: 0,
+    houseRooms: null,
     availableFrom: new Date(),
     rules: [],
     photos: [],
@@ -35,6 +36,7 @@ export function roomToPublishValues(room: Room): PublishFormValues {
     furnished: room.furnished,
     privateBathroom: room.privateBathroom,
     floor: room.floor,
+    houseRooms: room.houseRooms,
     availableFrom: room.availableFrom,
     rules: room.rules,
     photos: room.photos.map(

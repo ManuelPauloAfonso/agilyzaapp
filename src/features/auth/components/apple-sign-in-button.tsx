@@ -3,6 +3,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState } from 'react';
 import { Box } from '@/components/ui/box';
 import { Spinner } from '@/components/ui/spinner';
+import { tracked } from '@/features/analytics/track';
 import { isAppleSignInAvailable, signInWithApple } from '@/features/auth/apple';
 import { showAuthError } from '@/features/auth/auth-dialogs';
 import { authErrorMessage } from '@/features/auth/errors';
@@ -21,7 +22,10 @@ const BUTTON_RADIUS = 14;
  */
 export function AppleSignInButton({ onSuccess }: { onSuccess?: () => void }) {
   const [available, setAvailable] = useState(false);
-  const apple = useMutation({ mutationFn: signInWithApple });
+  const apple = useMutation({
+    meta: tracked('login', () => ({ method: 'apple' })),
+    mutationFn: signInWithApple,
+  });
 
   useEffect(() => {
     let active = true;

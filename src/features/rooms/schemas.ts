@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
 import { t } from '@/i18n';
+import { sharesContact } from '@/lib/contact';
 import { linkedResidentSchema, storedResidentsSchema } from './residents';
 
 const date = z.instanceof(Timestamp).transform((t) => t.toDate());
@@ -41,6 +42,9 @@ export const roomPhotoSchema = z
     return { publicId: value.publicId, url: value.url, thumbUrl: value.thumbUrl };
   });
 
+/** Último valor de `houseRooms`: "6 ou mais". */
+export const MAX_HOUSE_ROOMS = 6;
+
 export const roomSchema = z.object({
   id: z.string(),
   ownerId: z.string(),
@@ -58,6 +62,8 @@ export const roomSchema = z.object({
   furnished: z.boolean(),
   privateBathroom: z.boolean(),
   floor: z.number().int(),
+  /** Quartos da casa; 6 é "6 ou mais". `null` nos anúncios antigos. */
+  houseRooms: z.number().int().min(1).max(MAX_HOUSE_ROOMS).nullable().catch(null),
   availableFrom: date,
   photos: z.array(roomPhotoSchema).catch([]),
   rules: z.array(roomRuleSchema).catch([]),
@@ -74,12 +80,23 @@ export const roomSchema = z.object({
 });
 export type Room = z.infer<typeof roomSchema>;
 
+/** Só há colegas de casa com 2 quartos ou mais. Sem número, vale o que lá estiver. */
+export const canHaveResidents = ({ houseRooms }: Pick<Room, 'houseRooms'>): boolean =>
+  houseRooms !== 1;
+
+const NO_CONTACT = t('Não escreva contactos: os estudantes falam consigo no chat');
+
 export const roomFormSchema = z.object({
-  title: z.string().min(10, t('Mínimo 10 caracteres')).max(120, t('Máximo 120 caracteres')),
+  title: z
+    .string()
+    .min(10, t('Mínimo 10 caracteres'))
+    .max(120, t('Máximo 120 caracteres'))
+    .refine((text) => !sharesContact(text), NO_CONTACT),
   description: z
     .string()
     .min(50, t('Escreva pelo menos 50 caracteres'))
-    .max(2000, t('Máximo 2000 caracteres')),
+    .max(2000, t('Máximo 2000 caracteres'))
+    .refine((text) => !sharesContact(text), NO_CONTACT),
   city: z.string().min(2, t('Indique a cidade')),
   area: z.string().min(2, t('Indique a zona')),
   approxLocation: approxLocationSchema,
@@ -89,6 +106,13 @@ export const roomFormSchema = z.object({
   furnished: z.boolean(),
   privateBathroom: z.boolean(),
   floor: z.coerce.number().int().min(0, t('Mínimo 0')).max(50, t('Máximo 50')),
+  houseRooms: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_HOUSE_ROOMS)
+    .nullable()
+    .refine((value): boolean => value !== null, t('Indique quantos quartos tem a casa')),
   availableFrom: z.date(),
   rules: z.array(roomRuleSchema),
 });

@@ -10,10 +10,11 @@ import {
   floorLabel,
   formatAvailableFrom,
   formatPrice,
+  houseRoomsLabel,
   roomTypeLabels,
 } from '@/features/rooms/format';
 import { roomRuleLabel } from '@/features/rooms/rules';
-import type { Room } from '@/features/rooms/schemas';
+import { canHaveResidents, type Room } from '@/features/rooms/schemas';
 import { t } from '@/i18n';
 
 import type { PublishFormValues } from '../schemas';
@@ -54,11 +55,14 @@ export function ReviewStep({
   form,
   room,
   owner,
+  residents,
   onEdit,
 }: {
   form: UseFormReturn<PublishFormValues>;
   room?: Room;
   owner: Owner;
+  /** Quantas pessoas já vivem na casa. */
+  residents: number;
   onEdit: (step: number) => void;
 }) {
   const values = form.getValues();
@@ -83,6 +87,7 @@ export function ReviewStep({
     furnished: values.furnished,
     privateBathroom: values.privateBathroom,
     floor,
+    houseRooms: values.houseRooms,
     availableFrom,
     photos: values.photos.map((photo) => ({
       publicId: photo.publicId,
@@ -155,7 +160,24 @@ export function ReviewStep({
           <Text size="sm" className="text-typography-500">
             {rulesLabel}
           </Text>
+          {values.houseRooms ? (
+            <Text size="sm" className="text-typography-500">
+              {houseRoomsLabel(values.houseRooms)}
+            </Text>
+          ) : null}
         </Section>
+
+        {canHaveResidents(values) ? (
+          <Section title={t('Quem já vive na casa')} onEdit={() => onEdit(5)}>
+            <Text size="sm" className="text-typography-500">
+              {residents === 0
+                ? t('Ainda não indicou quem vive na casa.')
+                : residents === 1
+                  ? t('1 pessoa')
+                  : t('{{count}} pessoas', { count: residents })}
+            </Text>
+          </Section>
+        ) : null}
       </VStack>
     </VStack>
   );

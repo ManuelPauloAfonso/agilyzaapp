@@ -2,6 +2,7 @@ import { type Href, useRouter } from 'expo-router';
 import {
   Bookmark,
   Building2,
+  ChartNoAxesColumn,
   FileText,
   HeartHandshake,
   Inbox,
@@ -124,6 +125,12 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
       label: t('Política de Privacidade'),
       icon: ShieldCheck,
       run: () => void openLegal('privacy'),
+    },
+    {
+      key: 'privacy-choices',
+      label: t('Privacidade e dados'),
+      icon: ChartNoAxesColumn,
+      run: go('/privacy-choices'),
     },
     { key: 'contact', label: t('Contacto'), icon: Mail, run: handleContact },
   );

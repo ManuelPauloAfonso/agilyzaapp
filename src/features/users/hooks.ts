@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { updateProfile } from 'firebase/auth';
+import { tracked } from '@/features/analytics/track';
 import { useAuthUser } from '@/features/auth/hooks';
 import { t } from '@/i18n';
 import { auth } from '@/lib/firebase';
 import {
-  fetchUserProfile,
+  fetchPublicProfile,
   profileIdentity,
   propagateProfileIdentity,
   saveUserProfile,
@@ -25,8 +26,8 @@ export function useMyProfile() {
 /** Perfil atual de outra pessoa (estudante de uma proposta, ou da conversa). */
 export function useUserProfile(uid: string | undefined) {
   return useQuery({
-    queryKey: [...userKeys.all, 'profile', uid],
-    queryFn: () => fetchUserProfile(uid ?? ''),
+    queryKey: [...userKeys.all, 'public', uid],
+    queryFn: () => fetchPublicProfile(uid ?? ''),
     enabled: !!uid,
     staleTime: 10 * 60_000,
   });
@@ -38,6 +39,7 @@ export function useSaveProfile() {
   const { user } = useAuthUser();
   const uid = user?.uid;
   return useMutation({
+    meta: tracked<UserProfileInput>('profile_created', (v) => ({ account_type: v.accountType })),
     mutationFn: async (input: UserProfileInput) => {
       if (!uid) throw new Error(t('Não autenticado'));
       return saveUserProfile(uid, input);
@@ -57,6 +59,7 @@ export function useUpdateProfile() {
   const { user } = useAuthUser();
   const uid = user?.uid;
   return useMutation({
+    meta: tracked('profile_updated'),
     mutationFn: async (input: UserProfileInput) => {
       if (!uid) throw new Error(t('Não autenticado'));
       await saveUserProfile(uid, input);

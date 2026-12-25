@@ -17,6 +17,7 @@ export {
   onUserDeleted,
   setRoomInterest,
 } from './match';
+export { onBookingContact, userProfile } from './profiles';
 export { onMessageCreated } from './push';
 export {
   addResident,

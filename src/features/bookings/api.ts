@@ -37,7 +37,6 @@ export type CreateBookingStudent = {
 export type CreateBookingInput = {
   moveInDate: Date;
   durationMonths: number;
-  phone: string;
   message?: string;
 };
 
@@ -79,7 +78,8 @@ export async function createBooking(
     },
     moveInDate: Timestamp.fromDate(input.moveInDate),
     durationMonths: input.durationMonths,
-    phone: input.phone,
+    // Já não se pede: combina-se no chat. As versões antigas da app exigem o campo.
+    phone: '',
     ...(input.message ? { message: input.message } : {}),
     status: 'pending',
     createdAt: serverTimestamp(),

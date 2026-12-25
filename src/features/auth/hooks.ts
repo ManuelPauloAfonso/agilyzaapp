@@ -6,6 +6,7 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { tracked } from '@/features/analytics/track';
 import { studentTypeFor } from '@/features/location/country';
 import { unregisterPushToken } from '@/features/notifications/api';
 import { getCurrentPushToken } from '@/features/notifications/token';
@@ -28,6 +29,7 @@ export { useAuthUser } from './session';
 
 export function useLogin() {
   return useMutation({
+    meta: tracked('login', () => ({ method: 'password' })),
     mutationFn: async (input: LoginInput) => {
       const cred = await signInWithEmailAndPassword(auth, input.email, input.password);
       return cred.user;
@@ -38,6 +40,10 @@ export function useLogin() {
 export function useRegister() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: tracked<RegisterInput>('sign_up', (v) => ({
+      method: 'password',
+      account_type: v.accountType,
+    })),
     mutationFn: async (input: RegisterInput) => {
       // A sessão começa logo no createUser, antes de o perfil existir. Enquanto
       // isto decorre, o layout não pode mandar o utilizador para o account-type.
@@ -112,6 +118,7 @@ export function useResetPassword() {
 
 export function useGoogleSignIn() {
   return useMutation({
+    meta: tracked('login', () => ({ method: 'google' })),
     mutationFn: signInWithGoogle,
   });
 }

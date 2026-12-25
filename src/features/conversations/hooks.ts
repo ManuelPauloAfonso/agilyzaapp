@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { tracked } from '@/features/analytics/track';
 import { useAuthUser } from '@/features/auth/hooks';
 import { photoSource } from '@/features/rooms/format';
 import type { Room } from '@/features/rooms/schemas';
@@ -111,6 +112,7 @@ export function useStartConversation() {
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
   return useMutation({
+    meta: tracked('conversation_started'),
     mutationFn: (room: Room) => {
       if (!user) throw new Error(t('Sessão necessária'));
       return ensureConversation({
@@ -135,6 +137,7 @@ export function useStartConversation() {
 export function useSendMessage(conversationId: string) {
   const { user } = useAuthUser();
   return useMutation({
+    meta: tracked('message_sent'),
     mutationFn: ({ id, text }: { id: string; text: string }) => {
       if (!user) throw new Error(t('Sessão necessária'));
       return sendMessage(conversationId, user.uid, text, id);

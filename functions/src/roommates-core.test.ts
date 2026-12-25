@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  cleanAnswers,
   cleanSuggestion,
   compareHabits,
+  comparePeople,
   isSearchable,
   matchesName,
   publicResident,
@@ -51,6 +53,19 @@ test('hábitos: iguais, opostos e meio-termo', () => {
   assert.deepEqual(compareHabits({ tidy: 0 }, [{ tidy: 0 }, { tidy: 2 }]).adapt, ['tidy']);
   assert.deepEqual(compareHabits(undefined, [{ tidy: 0 }]), { same: [], adapt: [] });
   assert.deepEqual(compareHabits(mine, []), { same: [], adapt: [] });
+});
+
+test('match por pessoa: só temas, nunca respostas', () => {
+  const house = [
+    { key: 'a', answers: { tidy: 0, sleep: 2, x: 1 } },
+    { key: 'b', answers: undefined },
+  ];
+  assert.deepEqual(comparePeople({ tidy: 0, sleep: 0 }, house), [
+    { key: 'a', known: true, same: ['tidy'], adapt: ['sleep'] },
+    { key: 'b', known: false, same: [], adapt: [] },
+  ]);
+  assert.deepEqual(cleanAnswers({ tidy: 3, sleep: '1', visits: 2 }), { visits: 2 });
+  assert.deepEqual(cleanAnswers(null), {});
 });
 
 test('pesquisa por nome sem acentos, pelo início das palavras', () => {

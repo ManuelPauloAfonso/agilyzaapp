@@ -14,8 +14,8 @@ export function addedPush(landlordName: string, roomTitle: string, lang: Lang = 
     body,
     fullBody: `${body} ${say(
       lang,
-      'Se confirmares, o anúncio mostra um perfil anónimo, sem nome, foto nem contacto.',
-      'If you confirm, the listing shows an anonymous profile, with no name, photo or contact.',
+      'Se confirmares, o anúncio mostra um perfil anónimo, sem nome, foto nem contacto, e quem procura quarto vê em que temas combina contigo.',
+      'If you confirm, the listing shows an anonymous profile, with no name, photo or contact, and people looking for a room see which topics you match on.',
     )}`,
   };
 }

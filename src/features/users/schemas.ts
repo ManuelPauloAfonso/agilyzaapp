@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { hasContact } from '@/features/hobbies/hobbies';
 import { isValidPhone } from '@/features/phone/phone';
 import { t } from '@/i18n';
+import { sharesContact } from '@/lib/contact';
 import { isValidPortugueseNif } from './nif';
 
 // ---------------------------------------------------------------------------
@@ -33,6 +34,13 @@ const commonFields = {
 const aboutMeField = z
   .string()
   .max(300, t('O texto não pode ter mais de 300 caracteres'))
+  .optional();
+
+/** No formulário: o perfil é visto por outras pessoas. */
+const editAboutMe = z
+  .string()
+  .max(300, t('O texto não pode ter mais de 300 caracteres'))
+  .refine((text) => !sharesContact(text), t('Não escreva contactos'))
   .optional();
 
 const studentFields = {
@@ -81,6 +89,19 @@ export const userProfileSchema = z.discriminatedUnion('accountType', [
   z.object({ ...studentFields, createdAt: z.date() }),
   z.object({ ...landlordFields, createdAt: z.date() }),
 ]);
+
+/** Perfil de outra pessoa, como o servidor o devolve: sem email, telemóvel nem NIF. */
+const privateFields = {
+  email: true,
+  phone: true,
+  onboardingCompleted: true,
+  acceptedTermsAt: true,
+} as const;
+export const publicProfileSchema = z.discriminatedUnion('accountType', [
+  z.object(studentFields).omit({ ...privateFields, hobbies: true }),
+  z.object(landlordFields).omit({ ...privateFields, nif: true }),
+]);
+export type PublicProfile = z.infer<typeof publicProfileSchema>;
 
 export type UserProfile = z.infer<typeof userProfileSchema>;
 export type UserProfileInput = z.infer<typeof userProfileInputSchema>;
@@ -138,7 +159,7 @@ export function makeProfileEditSchema(params: {
         university: z.string().min(2, t('Indique a universidade')),
         course: z.string().min(2, t('Indique o curso')),
         nationality: z.string().optional(),
-        aboutMe: aboutMeField,
+        aboutMe: editAboutMe,
         hobbies: z.array(z.string()).optional(),
         hobbyDraft: z
           .string()
@@ -150,7 +171,7 @@ export function makeProfileEditSchema(params: {
         name: editName,
         phone: editPhone,
         city: editCity,
-        aboutMe: aboutMeField,
+        aboutMe: editAboutMe,
         companyName: z.string().optional(),
         nif: z.string().optional(),
       }),

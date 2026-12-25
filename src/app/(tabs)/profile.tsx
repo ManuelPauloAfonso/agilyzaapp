@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { type Href, useRouter } from 'expo-router';
 import {
   Ban,
+  ChartNoAxesColumn,
   ChevronRight,
   Cookie,
   FileText,
@@ -291,6 +292,11 @@ export default function ProfileScreen() {
               icon={Cookie}
               label={t('Política de Cookies')}
               onPress={() => void openLegal('cookies')}
+            />
+            <MenuRow
+              icon={ChartNoAxesColumn}
+              label={t('Privacidade e dados')}
+              onPress={() => router.push('/privacy-choices')}
             />
             <MenuRow icon={Mail} label={t('Contacto')} onPress={handleContact} />
             <Text size="xs" className="text-typography-400 pt-1">

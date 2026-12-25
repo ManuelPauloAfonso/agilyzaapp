@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import { yesNo } from '@/features/analytics/events';
+import { tracked } from '@/features/analytics/track';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
 import { t } from '@/i18n';
@@ -48,6 +50,7 @@ export function useToggleFavorite() {
   const uid = user?.uid;
 
   return useMutation({
+    meta: tracked<{ add: boolean }>('favorite_changed', (v) => ({ added: yesNo(v.add) })),
     mutationFn: ({ roomId, add }: { roomId: string; add: boolean }) => {
       if (!uid) throw new Error(t('Sessão necessária'));
       return add ? addFavorite(uid, roomId) : removeFavorite(uid, roomId);

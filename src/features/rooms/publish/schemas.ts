@@ -47,6 +47,8 @@ export function toDraftValues(values: PublishFormValues): PublishDraftValues {
 export function fromDraftValues(values: PublishDraftValues): PublishFormValues {
   return {
     ...values,
+    // Os rascunhos guardados antes desta versão não o têm.
+    houseRooms: values.houseRooms ?? null,
     availableFrom: new Date(values.availableFrom),
   };
 }

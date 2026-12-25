@@ -7,14 +7,12 @@ import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { FormScreen } from '@/components/navigation/FormScreen';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { VStack } from '@/components/ui/vstack';
 import { addHobby } from '@/features/hobbies/hobbies';
 import type { RoommateProfile } from '@/features/roommates/api';
+import { HabitsFields } from '@/features/roommates/components/HabitsFields';
 import { useMyRoommateProfile, useSaveRoommateProfile } from '@/features/roommates/hooks';
-import { QUESTION_GROUPS, QUESTIONS } from '@/features/roommates/questions';
+import { QUESTION_GROUPS } from '@/features/roommates/questions';
 import { ResidentForm } from '@/features/rooms/components/ResidentForm';
-import { ChoiceChips } from '@/features/rooms/publish/components/chips';
 import {
   draftToResident,
   emptyResidentDraft,
@@ -93,7 +91,7 @@ function RoommateForm({
       heading={group ? group.title : t('Sobre ti')}
       description={
         group
-          ? t('As respostas são privadas: só servem para comparar hábitos.')
+          ? t('Ninguém vê as tuas respostas, só em que temas combinas com cada pessoa.')
           : t('Se viveres numa casa da Agyliza, é isto que o anúncio mostra, sem o teu nome.')
       }
       onBack={() => (step > 0 ? setStep(step - 1) : router.back())}
@@ -105,16 +103,7 @@ function RoommateForm({
       }
     >
       {group ? (
-        group.keys.map((key) => (
-          <VStack key={key} className="gap-3">
-            <Text className="text-typography-900 font-body-medium">{QUESTIONS[key].question}</Text>
-            <ChoiceChips
-              options={QUESTIONS[key].options.map((label, i) => ({ key: String(i), label }))}
-              value={answers[key] === undefined ? '' : String(answers[key])}
-              onChange={(value) => setAnswers((a) => ({ ...a, [key]: Number(value) }))}
-            />
-          </VStack>
-        ))
+        <HabitsFields ask="question" keys={group.keys} answers={answers} onChange={setAnswers} />
       ) : (
         <ResidentForm
           student

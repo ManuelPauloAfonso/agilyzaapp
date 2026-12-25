@@ -40,6 +40,7 @@ import { type Message, otherParticipant } from '@/features/conversations/schemas
 import { systemMessageText } from '@/features/conversations/system-messages';
 import { useBlockedUserIds, useBlockUser } from '@/features/safety/hooks';
 import { t } from '@/i18n';
+import { sharesContact } from '@/lib/contact';
 import { useKeyboardVisible } from '@/lib/useKeyboardVisible';
 
 type OutboxStatus = 'sending' | 'failed';
@@ -332,34 +333,46 @@ export default function ConversationScreen() {
             </Text>
           </Box>
         ) : (
-          <HStack
-            className="border-outline-100 items-end gap-3 border-t px-4 py-3"
-            // Com o teclado aberto a área segura de baixo fica por trás dele.
-            style={{ paddingBottom: keyboardVisible ? 12 : insets.bottom + 8 }}
-          >
-            <Input size="md" className="bg-background-200 h-auto min-h-12 flex-1 rounded-2xl px-4">
-              <InputField
-                value={text}
-                onChangeText={setText}
-                placeholder={t('Escreva uma mensagem...')}
-                multiline
-                maxLength={2000}
-                textAlignVertical="center"
-                className="placeholder:text-typography-500 max-h-32 py-3"
-              />
-            </Input>
-            <Pressable
-              onPress={handleSend}
-              disabled={!text.trim()}
-              accessibilityLabel={t('Enviar')}
-              className={cn(
-                'bg-primary-500 h-12 w-12 items-center justify-center rounded-2xl',
-                !text.trim() && 'opacity-40',
-              )}
+          <>
+            {sharesContact(text) ? (
+              <Text size="sm" className="bg-warning-50 text-warning-700 px-4 py-2">
+                {t(
+                  'Por segurança, combine tudo aqui no chat e não partilhe contactos nem pagamentos.',
+                )}
+              </Text>
+            ) : null}
+            <HStack
+              className="border-outline-100 items-end gap-3 border-t px-4 py-3"
+              // Com o teclado aberto a área segura de baixo fica por trás dele.
+              style={{ paddingBottom: keyboardVisible ? 12 : insets.bottom + 8 }}
             >
-              <Icon as={Send} size="md" className="text-typography-0" />
-            </Pressable>
-          </HStack>
+              <Input
+                size="md"
+                className="bg-background-200 h-auto min-h-12 flex-1 rounded-2xl px-4"
+              >
+                <InputField
+                  value={text}
+                  onChangeText={setText}
+                  placeholder={t('Escreva uma mensagem...')}
+                  multiline
+                  maxLength={2000}
+                  textAlignVertical="center"
+                  className="placeholder:text-typography-500 max-h-32 py-3"
+                />
+              </Input>
+              <Pressable
+                onPress={handleSend}
+                disabled={!text.trim()}
+                accessibilityLabel={t('Enviar')}
+                className={cn(
+                  'bg-primary-500 h-12 w-12 items-center justify-center rounded-2xl',
+                  !text.trim() && 'opacity-40',
+                )}
+              >
+                <Icon as={Send} size="md" className="text-typography-0" />
+              </Pressable>
+            </HStack>
+          </>
         )}
       </KeyboardAvoidingView>
 

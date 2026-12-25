@@ -71,6 +71,24 @@ export const cleanSuggestion = (value: unknown): PublicResident => {
   };
 };
 
+/** Respostas válidas (0 a 2) às perguntas que existem. */
+export const cleanAnswers = (value: unknown): Partial<Record<Question, number>> => {
+  const data = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    QUESTIONS.filter((q) => [0, 1, 2].includes(data[q] as number)).map((q) => [q, data[q]]),
+  );
+};
+
+/** Um residente para comparar: `key` é a do anúncio, nunca o uid. */
+export type HousePerson = { key: string; answers: unknown };
+
+/** O match com cada residente: só os temas, nunca as respostas. */
+export const comparePeople = (mine: Data, house: HousePerson[]) =>
+  house.map(({ key, answers }) => {
+    const clean = cleanAnswers(answers);
+    return { key, known: Object.keys(clean).length > 0, ...compareHabits(mine, [clean]) };
+  });
+
 /**
  * Compara os hábitos de quem procura com os de cada residente. Respostas de 0 a 2:
  * todos iguais, é um hábito parecido; alguém no extremo oposto, pode exigir

@@ -1,7 +1,10 @@
 import { useRouter } from 'expo-router';
-import { CircleAlert, LockKeyhole, ShieldCheck, Trash2, UserRoundX } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { AppDialog, DialogButton, dialog } from '@/components/dialog';
+import { CircleAlert, UserRoundX } from 'lucide-react-native';
+import { useState } from 'react';
+import { dialog } from '@/components/dialog';
+import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import { FormScreen } from '@/components/navigation/FormScreen';
+import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
@@ -18,7 +21,6 @@ import {
 } from '@/features/safety/hooks';
 import { t } from '@/i18n';
 import { isOfflineError, OFFLINE_DIALOG_MESSAGE } from '@/lib/errors';
-import { afterModalClose } from '@/lib/modal';
 
 const CONFIRM_TEXT = t('APAGAR');
 
@@ -37,8 +39,9 @@ function reauthErrorText(error: unknown): string | null {
  * Fluxo de apagar conta: confirmação a escrever "APAGAR" e reautenticação
  * (palavra-passe, Google ou Apple). No fim apaga tudo e volta para a Home.
  */
-export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function DeleteAccountScreen() {
   const router = useRouter();
+  const toast = useFeedbackToast();
   const { user } = useAuthUser();
   const deleteAccount = useDeleteAccount();
   const reauthPassword = useReauthenticatePassword();
@@ -56,27 +59,11 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   const hasGoogle = providerIds.includes('google.com');
   const hasApple = providerIds.includes('apple.com');
 
-  // Reinicia ao abrir.
-  useEffect(() => {
-    if (open) {
-      setStep('confirm');
-      setConfirmText('');
-      setPassword('');
-      setShowPassword(false);
-      setReauthError(null);
-    }
-  }, [open]);
-
   const busy =
     deleteAccount.isPending ||
     reauthPassword.isPending ||
     reauthGoogle.isPending ||
     reauthApple.isPending;
-
-  const close = () => {
-    if (busy) return;
-    onClose();
-  };
 
   const showError = (error: unknown) => {
     if (isOfflineError(error)) {
@@ -91,40 +78,31 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   };
 
   /**
-   * Depois da reautenticação: fecha este diálogo e mostra o "A apagar conta…"
-   * bloqueante. Usa promessas (não callbacks do `mutate`) porque o ecrã pode
-   * desmontar quando a sessão termina.
+   * Depois da reautenticação. Usa promessas (não callbacks do `mutate`) porque o
+   * ecrã desmonta quando a sessão termina.
    */
-  const runDelete = () => {
-    onClose();
-    // Espera o fecho deste Modal antes de abrir o diálogo de carregamento (iOS).
-    afterModalClose(async () => {
-      const loading = dialog.loading({
-        title: t('A apagar conta…'),
-        message: t('Isto pode demorar alguns segundos. Não feche a app.'),
-      });
-      try {
-        await deleteAccount.mutateAsync();
-        loading.close();
-        router.replace('/');
-        void dialog.success({
-          title: t('Conta apagada'),
-          message: t('Os seus dados foram apagados. Obrigado por ter usado a Agyliza.'),
-        });
-      } catch (error) {
-        loading.close();
-        showError(error);
-      }
+  const runDelete = async () => {
+    const loading = dialog.loading({
+      title: t('A apagar conta…'),
+      message: t('Isto pode demorar alguns segundos. Não feche a app.'),
     });
+    try {
+      await deleteAccount.mutateAsync();
+      loading.close();
+      router.replace('/');
+      toast.success(t('Conta apagada'), t('Os seus dados foram apagados.'));
+    } catch (error) {
+      loading.close();
+      showError(error);
+    }
   };
 
   const reauthThenDelete = async (reauth: () => Promise<void>) => {
     setReauthError(null);
     try {
       await reauth();
-      runDelete();
+      void runDelete();
     } catch (error) {
-      // No próprio diálogo: no iOS não se abre outro Modal por cima deste.
       setReauthError(reauthErrorText(error));
     }
   };
@@ -144,24 +122,24 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
 
   if (step === 'confirm') {
     return (
-      <AppDialog
-        visible={open}
-        onRequestClose={close}
-        tone="danger"
-        icon={Trash2}
+      <FormScreen
         title={t('Apagar conta')}
-        message={t(
+        heading={t('Apagar a sua conta?')}
+        description={t(
           'Esta ação é permanente. Vai apagar os seus favoritos, bloqueios, quartos e dados de conta, sem possibilidade de recuperação.',
         )}
-        primary={{
-          label: t('Continuar'),
-          action: 'negative',
-          onPress: () => setStep('reauth'),
-          disabled: confirmText.trim() !== CONFIRM_TEXT,
-        }}
-        secondary={{ label: t('Cancelar'), onPress: close }}
+        footer={
+          <Button
+            action="negative"
+            onPress={() => setStep('reauth')}
+            disabled={confirmText.trim() !== CONFIRM_TEXT}
+            className="h-14 rounded-2xl"
+          >
+            <ButtonText>{t('Continuar')}</ButtonText>
+          </Button>
+        }
       >
-        <Input size="md" className="border-outline-100 bg-background-0 h-12 rounded-lg">
+        <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
           <InputField
             value={confirmText}
             onChangeText={setConfirmText}
@@ -171,63 +149,61 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
             className="placeholder:text-typography-400"
           />
         </Input>
-      </AppDialog>
+      </FormScreen>
     );
   }
 
   return (
-    <AppDialog
-      visible={open}
-      onRequestClose={close}
-      tone="warning"
-      icon={hasPassword ? LockKeyhole : ShieldCheck}
-      title={t('Confirme a sua identidade')}
-      message={t('Por segurança, precisamos de saber que é mesmo você antes de apagar a conta.')}
-      primary={
-        hasPassword
-          ? {
-              label: t('Confirmar e apagar conta'),
-              action: 'negative',
-              onPress: handleReauthPassword,
-              disabled: !password || busy,
-              loading: reauthPassword.isPending,
-            }
-          : undefined
-      }
+    <FormScreen
+      title={t('Apagar conta')}
+      heading={t('Confirme a sua identidade')}
+      description={t(
+        'Por segurança, precisamos de saber que é mesmo você antes de apagar a conta.',
+      )}
+      onBack={() => {
+        if (busy) return;
+        setReauthError(null);
+        setStep('confirm');
+      }}
       footer={
-        hasGoogle || hasApple ? (
+        hasPassword || hasGoogle || hasApple ? (
           <>
+            {hasPassword ? (
+              <Button
+                action="negative"
+                onPress={handleReauthPassword}
+                disabled={!password || busy}
+                className="h-14 rounded-2xl"
+              >
+                {reauthPassword.isPending ? <ButtonSpinner color="white" /> : null}
+                <ButtonText>{t('Confirmar e apagar conta')}</ButtonText>
+              </Button>
+            ) : null}
             {hasGoogle ? (
-              <DialogButton
-                label={t('Confirmar com Google')}
-                onPress={handleReauthGoogle}
-                action="secondary"
+              <Button
                 variant="outline"
+                onPress={handleReauthGoogle}
                 disabled={busy}
-                loading={reauthGoogle.isPending}
-              />
+                className="h-14 rounded-2xl"
+              >
+                {reauthGoogle.isPending ? <ButtonSpinner /> : null}
+                <ButtonText>{t('Confirmar com Google')}</ButtonText>
+              </Button>
             ) : null}
             {hasApple ? (
-              <DialogButton
-                label={t('Confirmar com Apple')}
-                onPress={handleReauthApple}
-                action="secondary"
+              <Button
                 variant="outline"
+                onPress={handleReauthApple}
                 disabled={busy}
-                loading={reauthApple.isPending}
-              />
+                className="h-14 rounded-2xl"
+              >
+                {reauthApple.isPending ? <ButtonSpinner /> : null}
+                <ButtonText>{t('Confirmar com Apple')}</ButtonText>
+              </Button>
             ) : null}
           </>
         ) : undefined
       }
-      secondary={{
-        label: t('Voltar'),
-        onPress: () => {
-          setReauthError(null);
-          setStep('confirm');
-        },
-        disabled: busy,
-      }}
     >
       {hasPassword ? (
         <VStack className="gap-2">
@@ -261,12 +237,12 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
       ) : null}
 
       {!hasPassword && !hasGoogle && !hasApple ? (
-        <Text className="text-typography-500 text-center">
+        <Text className="text-typography-500">
           {t(
             'Não foi possível identificar o método de início de sessão. Termine a sessão e entre novamente para apagar a conta.',
           )}
         </Text>
       ) : null}
-    </AppDialog>
+    </FormScreen>
   );
 }

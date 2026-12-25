@@ -26,8 +26,8 @@ export const registerSchema = z
     z.object({
       ...registerCommon,
       accountType: z.literal('student'),
-      studentType: z.enum(['national', 'international'], t('Selecione o tipo de estudante')),
-      country: z.string().optional(),
+      country: z.string().trim().min(1, t('Indique o país')),
+      city: z.string().trim().min(2, t('Indique a cidade')),
     }),
     z.object({
       ...registerCommon,
@@ -64,7 +64,6 @@ export const registerSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type AccountType = RegisterInput['accountType'];
-export type StudentType = Extract<RegisterInput, { accountType: 'student' }>['studentType'];
 export type LandlordType = Extract<RegisterInput, { accountType: 'landlord' }>['landlordType'];
 
 /**
@@ -73,8 +72,8 @@ export type LandlordType = Extract<RegisterInput, { accountType: 'landlord' }>['
  */
 export type RegisterFormValues = {
   accountType?: AccountType;
-  studentType?: StudentType;
   country?: string;
+  city?: string;
   landlordType?: LandlordType;
   companyName?: string;
   nif?: string;

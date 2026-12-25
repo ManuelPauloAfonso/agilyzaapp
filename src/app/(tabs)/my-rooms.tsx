@@ -4,12 +4,12 @@ import {
   CircleCheck,
   Eye,
   HeartHandshake,
-  KeyRound,
   ListFilter,
   Pause,
   Pencil,
   Play,
   Trash2,
+  Users,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -18,15 +18,8 @@ import { dialog } from '@/components/dialog';
 import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { RoomCardSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
-import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
+import { DropdownMenu, type MenuAnchor, type MenuOption } from '@/components/menu/DropdownMenu';
 import { TAB_BAR_HEIGHT } from '@/components/navigation/TabBar';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '@/components/ui/actionsheet';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
 import { FadeInView } from '@/components/ui/FadeInView';
@@ -40,7 +33,6 @@ import { RoomCard } from '@/features/rooms/components/RoomCard';
 import { useDeleteRoom, useMyRooms, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
 import { t } from '@/i18n';
-import { waitForModalClose } from '@/lib/modal';
 
 type StatusFilter = 'all' | 'available' | 'paused' | 'rented';
 
@@ -51,30 +43,22 @@ const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
   { key: 'rented', label: t('Arrendados') },
 ];
 
-function ActionRow({
-  icon,
-  label,
-  onPress,
-  destructive,
-}: {
-  icon: React.ElementType;
-  label: string;
-  onPress: () => void;
-  destructive?: boolean;
-}) {
-  return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 rounded-xl px-4 py-4">
-      <Icon
-        as={icon}
-        size="md"
-        className={destructive ? 'text-error-600' : 'text-typography-500'}
-      />
-      <Text className={destructive ? 'text-error-600 font-body-medium' : 'text-typography-700'}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
+type MenuKey = 'view' | 'edit' | 'residents' | 'pause' | 'rented' | 'delete';
+
+const menuOptions = (room: Room | null): MenuOption<MenuKey>[] => [
+  { key: 'view', label: t('Ver anúncio'), icon: Eye },
+  { key: 'edit', label: t('Editar'), icon: Pencil },
+  { key: 'residents', label: t('Quem vive na casa'), icon: Users },
+  ...(room?.status === 'available'
+    ? [{ key: 'pause' as const, label: t('Pausar'), icon: Pause }]
+    : room?.status === 'paused'
+      ? [{ key: 'pause' as const, label: t('Reativar'), icon: Play }]
+      : []),
+  ...(room?.status !== 'rented'
+    ? [{ key: 'rented' as const, label: t('Marcar como arrendado'), icon: CircleCheck }]
+    : []),
+  { key: 'delete', label: t('Apagar'), icon: Trash2, destructive: true },
+];
 
 export default function MyRoomsScreen() {
   const router = useRouter();
@@ -89,6 +73,7 @@ export default function MyRoomsScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const filterAnchor = useRef<MenuAnchor>(null);
   const [selected, setSelected] = useState<Room | null>(null);
+  const menuAnchor = useRef<MenuAnchor | null>(null);
 
   const { data: matches } = useMyMatches();
   /** Destaca quem mostrou interesse e está à espera de resposta. */
@@ -105,30 +90,15 @@ export default function MyRoomsScreen() {
   const list = rooms ?? [];
   const filtered = list.filter((r) => filter === 'all' || r.status === filter);
 
-  const closeSheet = () => setSelected(null);
-
-  const handleView = async () => {
-    const room = selected;
-    closeSheet();
-    // A folha é um Modal: esperar que desapareça antes de navegar (iOS).
-    await waitForModalClose();
-    if (room) router.push(`/room/${room.id}`);
+  const handleView = (room: Room) => {
+    router.push(`/room/${room.id}`);
   };
 
-  const handleEdit = async () => {
-    const room = selected;
-    closeSheet();
-    // A folha é um Modal: esperar que desapareça antes de navegar (iOS).
-    await waitForModalClose();
-    if (room) router.push({ pathname: '/publish', params: { roomId: room.id } });
+  const handleEdit = (room: Room) => {
+    router.push({ pathname: '/publish', params: { roomId: room.id } });
   };
 
-  const handleTogglePause = async () => {
-    const room = selected;
-    closeSheet();
-    if (!room) return;
-    // A folha é um Modal: esperar que desapareça antes do diálogo (iOS).
-    await waitForModalClose();
+  const handleTogglePause = (room: Room) => {
     const next: Room['status'] = room.status === 'available' ? 'paused' : 'available';
     updateStatus.mutate(
       { roomId: room.id, status: next },
@@ -141,19 +111,7 @@ export default function MyRoomsScreen() {
     );
   };
 
-  const handleMarkRented = async () => {
-    const room = selected;
-    closeSheet();
-    if (!room) return;
-    // A folha é um Modal: esperar que desapareça antes do diálogo (iOS).
-    await waitForModalClose();
-    const r = await dialog.confirm({
-      icon: KeyRound,
-      title: t('Marcar como arrendado?'),
-      message: t('O quarto deixará de aparecer nas pesquisas.'),
-      confirmLabel: t('Marcar como arrendado'),
-    });
-    if (!r.ok) return;
+  const handleMarkRented = (room: Room) => {
     const markRented = () =>
       updateStatus.mutate(
         { roomId: room.id, status: 'rented' },
@@ -169,12 +127,7 @@ export default function MyRoomsScreen() {
     markRented();
   };
 
-  const handleDelete = async () => {
-    const room = selected;
-    closeSheet();
-    if (!room) return;
-    // A folha é um Modal: esperar que desapareça antes do diálogo (iOS).
-    await waitForModalClose();
+  const handleDelete = async (room: Room) => {
     const r = await dialog.confirm({
       icon: Trash2,
       title: t('Apagar quarto?'),
@@ -193,6 +146,15 @@ export default function MyRoomsScreen() {
           }),
       });
     remove();
+  };
+
+  const MENU_ACTIONS: Record<MenuKey, (room: Room) => void> = {
+    view: handleView,
+    edit: handleEdit,
+    residents: (room) => router.push(`/residents/${room.id}`),
+    pause: handleTogglePause,
+    rented: handleMarkRented,
+    delete: (room) => void handleDelete(room),
   };
 
   const header = (
@@ -267,7 +229,10 @@ export default function MyRoomsScreen() {
                   room={item}
                   variant="owner"
                   onPress={() => router.push(`/room/${item.id}`)}
-                  onMore={() => setSelected(item)}
+                  onMore={(anchor) => {
+                    menuAnchor.current = anchor.current;
+                    setSelected(item);
+                  }}
                 />
               </FadeInView>
               {item.status === 'available' ? (
@@ -302,32 +267,15 @@ export default function MyRoomsScreen() {
         />
       )}
 
-      <Actionsheet isOpen={!!selected} onClose={closeSheet} closeOnOverlayClick>
-        <ActionsheetBackdrop />
-        <ActionsheetContent>
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
-          <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
-            <ActionRow icon={Eye} label={t('Ver anúncio')} onPress={handleView} />
-            <ActionRow icon={Pencil} label={t('Editar')} onPress={handleEdit} />
-            {selected?.status === 'available' && (
-              <ActionRow icon={Pause} label={t('Pausar')} onPress={handleTogglePause} />
-            )}
-            {selected?.status === 'paused' && (
-              <ActionRow icon={Play} label={t('Reativar')} onPress={handleTogglePause} />
-            )}
-            {selected?.status !== 'rented' && (
-              <ActionRow
-                icon={CircleCheck}
-                label={t('Marcar como arrendado')}
-                onPress={handleMarkRented}
-              />
-            )}
-            <ActionRow icon={Trash2} label={t('Apagar')} onPress={handleDelete} destructive />
-          </VStack>
-        </ActionsheetContent>
-      </Actionsheet>
+      <DropdownMenu
+        isOpen={!!selected}
+        onClose={() => setSelected(null)}
+        anchorRef={menuAnchor}
+        options={menuOptions(selected)}
+        onSelect={(key) => {
+          if (selected) MENU_ACTIONS[key](selected);
+        }}
+      />
     </Box>
   );
 }

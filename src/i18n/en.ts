@@ -14,15 +14,6 @@ export const en: Record<string, string> = {
   'Sou senhorio': "I'm a landlord",
   'Tenho quartos para arrendar': 'I have rooms to rent',
   Continuar: 'Continue',
-  'Tipo de estudante': 'Type of student',
-  'Vais estudar em Portugal ou vens de outro país?':
-    'Will you study in Portugal or are you coming from another country?',
-  Nacional: 'National',
-  'Estudo em Portugal': 'I study in Portugal',
-  Internacional: 'International',
-  'Vou estudar vindo de outro país': "I'm coming from another country",
-  'País de origem': 'Country of origin',
-  'ex: Brasil': 'e.g. Brazil',
   Concluir: 'Finish',
   'Tipo de senhorio': 'Type of landlord',
   'Arrendas os teus próprios quartos ou geres imóveis?':
@@ -123,8 +114,6 @@ export const en: Record<string, string> = {
   'Quarto pausado': 'Room paused',
   'Quarto reativado': 'Room active again',
   'Não foi possível atualizar o quarto': "Couldn't update the room",
-  'Marcar como arrendado?': 'Mark as rented?',
-  'O quarto deixará de aparecer nas pesquisas.': 'The room will no longer appear in searches.',
   'Marcar como arrendado': 'Mark as rented',
   'Quarto marcado como arrendado': 'Room marked as rented',
   'Apagar quarto?': 'Delete room?',
@@ -146,16 +135,12 @@ export const en: Record<string, string> = {
   Reativar: 'Reactivate',
   // app/(tabs)/profile.tsx
   'Senhorio · {{unit}}': 'Landlord · {{unit}}',
-  'Estudante · {{unit}}': 'Student · {{unit}}',
   'Terminar sessão?': 'Log out?',
   'Para ver mensagens e propostas, terá de voltar a entrar.':
     "You'll need to log in again to see your messages and requests.",
   'Não foi possível terminar a sessão': "Couldn't log out",
   Contacto: 'Contact',
   'Escreva-nos para {{CONTACT_EMAIL}}.': 'Write to us at {{CONTACT_EMAIL}}.',
-  'Desbloquear utilizador?': 'Unblock user?',
-  'Voltará a ver os quartos e mensagens de {{name}}.':
-    "You'll see rooms and messages from {{name}} again.",
   Desbloquear: 'Unblock',
   'Utilizador desbloqueado': 'User unblocked',
   'Não foi possível desbloquear': "Couldn't unblock",
@@ -218,8 +203,6 @@ export const en: Record<string, string> = {
   'Voltar ao início': 'Back to home',
   // app/booking/[roomId].tsx
   'Proposta enviada': 'Request sent',
-  'O senhorio já pode ver a sua proposta e o seu perfil. Se aceitar, recebe uma notificação com o dia da visita.':
-    "The landlord can now see your request and your profile. If they accept, you'll get a notification with the viewing date.",
   'Não foi possível enviar a proposta': "Couldn't send the request",
   'Quarto não encontrado': 'Room not found',
   'Este quarto é seu': 'This is your room',
@@ -379,14 +362,8 @@ export const en: Record<string, string> = {
   'A sua conta não é de senhorio. Se quiser publicar um quarto, crie uma conta de senhorio.':
     "Your account isn't a landlord account. To list a room, create a landlord account.",
   'Localização desligada no iPhone': 'Location is turned off on this iPhone',
-  'Ative em Definições › Privacidade e segurança › Serviços de localização e tente de novo. Também pode escrever a cidade e a zona à mão.':
-    'Turn it on in Settings › Privacy & Security › Location Services and try again. You can also type the city and area yourself.',
   'Sem acesso à localização': 'No access to your location',
-  'Ative a localização para a Agyliza nas Definições, ou escolha a cidade e a zona à mão.':
-    'Allow location for Agyliza in Settings, or enter the city and area yourself.',
   'Não foi possível obter a localização': "Couldn't get your location",
-  'Tente de novo junto a uma janela ou escolha a cidade e a zona à mão.':
-    'Try again near a window or enter the city and area yourself.',
   'Descartar rascunho?': 'Discard draft?',
   'Vai perder as alterações que ainda não publicou.':
     "You'll lose the changes you haven't published yet.",
@@ -533,7 +510,6 @@ export const en: Record<string, string> = {
   'A palavra-passe deve conter pelo menos 1 número': 'The password must contain at least 1 number',
   'Tem de aceitar os Termos de Uso e a Política de Privacidade':
     'You need to accept the Terms of Use and the Privacy Policy',
-  'Selecione o tipo de estudante': 'Select the type of student',
   'Selecione o tipo de senhorio': 'Select the type of landlord',
   'Indique o nome da empresa': 'Enter the company name',
   'As palavras-passe não coincidem': "The passwords don't match",
@@ -544,11 +520,6 @@ export const en: Record<string, string> = {
   'Libertar datas': 'Release dates',
   'Datas libertadas': 'Dates released',
   'Não foi possível libertar as datas': "Couldn't release the dates",
-  'Marcar como disponível?': 'Mark as available?',
-  'O quarto volta a aparecer na pesquisa e a receber propostas.':
-    'The room will appear in searches and receive requests again.',
-  'O quarto deixa de aparecer na pesquisa e de receber propostas novas.':
-    'The room will stop appearing in searches and receiving new requests.',
   'Marcar como disponível': 'Mark as available',
   'Quarto disponível': 'Room available',
   Arrendado: 'Rented',
@@ -560,8 +531,6 @@ export const en: Record<string, string> = {
   'Já tem uma visita a esta hora com {{name}}, em {{title}}. Escolha outra hora.':
     'You already have a viewing at this time with {{name}}, at {{title}}. Choose another time.',
   'Visita marcada': 'Viewing booked',
-  '{{name}} vai receber a data: {{visitAt}}. Se depois da visita ficar com o quarto, marque-o como arrendado em "Aceites".':
-    '{{name}} will receive the date: {{visitAt}}. If they take the room after the viewing, mark it as rented in "Accepted".',
   'Não foi possível aceitar': "Couldn't accept",
   'Não foi possível marcar a visita': "Couldn't book the viewing",
   'Aceitar proposta': 'Accept request',
@@ -617,15 +586,9 @@ export const en: Record<string, string> = {
   'O senhorio também tem interesse em si. A conversa já está aberta.':
     'The landlord is interested in you too. The conversation is now open.',
   'Não foi possível enviar o interesse': "Couldn't send your interest",
-  'Mostrar interesse?': 'Show interest?',
   'O senhorio vê o seu primeiro nome, a foto e a universidade. Se também tiver interesse, é um match e a conversa abre logo.':
     "The landlord sees your first name, photo and university. If they're interested too, it's a match and the conversation opens straight away.",
   'Recusar convite?': 'Decline invite?',
-  'Retirar interesse?': 'Withdraw interest?',
-  'O senhorio não o volta a convidar para este quarto. Pode mudar de ideias mais tarde.':
-    "The landlord won't invite you to this room again. You can change your mind later.",
-  'O senhorio deixa de o ver na lista de interessados.':
-    'The landlord will no longer see you in the list of interested students.',
   'Convite recusado': 'Invite declined',
   'Interesse retirado': 'Interest withdrawn',
   'Não foi possível guardar a resposta': "Couldn't save your answer",
@@ -646,8 +609,8 @@ export const en: Record<string, string> = {
   'Mostra o texto completo': 'Shows the full text',
   // features/notifications/components/NotificationSetup.tsx
   'Receba avisos de mensagens e propostas': 'Get alerts for messages and requests',
-  'Ative as notificações para saber quando recebe mensagens novas ou quando há novidades nas propostas de reserva.':
-    "Turn on notifications to know when you get new messages or there's news about your booking requests.",
+  'Saiba logo quando chega uma mensagem ou há novidades numa proposta.':
+    'Know right away when you get a message or there is news on a request.',
   'Ativar notificações': 'Turn on notifications',
   // features/notifications/configure.android.ts
   Avisos: 'Alerts',
@@ -843,8 +806,6 @@ export const en: Record<string, string> = {
   'Isto pode demorar alguns segundos. Não feche a app.':
     "This may take a few seconds. Don't close the app.",
   'Conta apagada': 'Account deleted',
-  'Os seus dados foram apagados. Obrigado por ter usado a Agyliza.':
-    'Your data has been deleted. Thank you for using Agyliza.',
   'Esta ação é permanente. Vai apagar os seus favoritos, bloqueios, quartos e dados de conta, sem possibilidade de recuperação.':
     "This is permanent. It deletes your saved rooms, blocked users, listings and account data, and they can't be recovered.",
   'Escreva "{{CONFIRM_TEXT}}" para confirmar': 'Type "{{CONFIRM_TEXT}}" to confirm',
@@ -862,8 +823,6 @@ export const en: Record<string, string> = {
   'Abrir no navegador': 'Open in browser',
   // features/safety/components/ReportDialog.tsx
   'Denúncia enviada': 'Report sent',
-  'Obrigado. A nossa equipa vai analisar e tomar as medidas necessárias.':
-    'Thank you. Our team will review it and take the necessary action.',
   'Não foi possível enviar a denúncia': "Couldn't send the report",
   'Enviar denúncia': 'Send report',
   'Descreva o problema (opcional)': 'Describe the problem (optional)',
@@ -887,7 +846,6 @@ export const en: Record<string, string> = {
   'Indique o curso': 'Enter your course',
   'Indique o NIF': 'Enter the tax number (NIF)',
   'NIF inválido': 'Invalid tax number (NIF)',
-  'Indique a nacionalidade': 'Enter your nationality',
   // lib/errors.ts
   'Sem ligação à internet. Tente de novo quando estiver online.':
     "No internet connection. Try again when you're online.",
@@ -926,9 +884,6 @@ export const en: Record<string, string> = {
   'Servem para ver o que tem em comum com quem vive nas casas.':
     'They show what you have in common with the people living in each home.',
   // app/publish/index.tsx (moradores)
-  'Morador por guardar': 'Unsaved housemate',
-  'Guarde ou cancele o morador que está a escrever antes de continuar.':
-    "Save or cancel the housemate you're adding before you continue.",
   // match
   'Ainda não tem matches': 'No matches yet',
   'Abra um quarto, veja quem vive na casa e toque em "Tenho interesse". Se o senhorio também tiver, é um match.':
@@ -940,8 +895,6 @@ export const en: Record<string, string> = {
   'Escolha os seus hobbies e veja o que tem em comum com quem já vive em cada casa.':
     'Choose your hobbies and see what you have in common with the people already living in each home.',
   'Escolher hobbies': 'Choose hobbies',
-  'Se o senhorio também tiver interesse, é um match e a conversa abre logo.':
-    "If the landlord is interested too, it's a match and the conversation opens straight away.",
   // features/hobbies
   Música: 'Music',
   Desporto: 'Sports',
@@ -967,26 +920,12 @@ export const en: Record<string, string> = {
   'Pode escolher até {{MAX_HOBBIES}}.': 'You can choose up to {{MAX_HOBBIES}}.',
   // features/rooms: quem vive na casa
   'Não escreva contactos': "Don't include contact details",
-  'Novo morador': 'New housemate',
-  'Editar morador': 'Edit housemate',
-  'O perfil é anónimo: não escreva nomes nem contactos. Preencha só o que souber.':
-    "The profile is anonymous: don't include names or contact details. Fill in only what you know.",
   Género: 'Gender',
   Idade: 'Age',
   'ex: 22': 'e.g. 22',
   Ocupação: 'Occupation',
-  'Ou escreva, ex: Enfermeira': 'Or write it, e.g. Nurse',
-  'Outra ocupação': 'Other occupation',
   'Esta pessoa autorizou mostrar estes dados': 'This person agreed to share these details',
   'Ficam visíveis no anúncio para qualquer pessoa.': 'Anyone can see them on the listing.',
-  'Guardar morador': 'Save housemate',
-  'Remover morador?': 'Remove housemate?',
-  'Deixa de aparecer no anúncio quando guardar as alterações.':
-    "They'll disappear from the listing when you save your changes.",
-  'Quem já vive na casa (opcional)': 'Who already lives there (optional)',
-  'Adicionar morador': 'Add housemate',
-  'Os estudantes veem o que têm em comum com quem já lá vive.':
-    'Students see what they have in common with the people living there.',
   Mulher: 'Woman',
   Homem: 'Man',
   'Outro género': 'Other gender',
@@ -994,22 +933,201 @@ export const en: Record<string, string> = {
   Trabalha: 'Working',
   Reformado: 'Retired',
   '{{age}} anos': '{{age}} years old',
-  Morador: 'Housemate',
   '1 pessoa vive aqui': '1 person lives here',
   '{{count}} pessoas vivem aqui': '{{count}} people live here',
   'Só maiores de 18 anos': 'Only people aged 18 or over',
   'Preencha pelo menos um campo': 'Fill in at least one field',
   'Confirme que a pessoa autorizou': 'Confirm that this person agreed',
   'Também vivem estudantes nesta casa': 'Students live here too',
-  'Tens 1 hobby em comum com esta casa, e também há estudantes':
-    'You have 1 hobby in common with this home, and students live here too',
-  'Tens 1 hobby em comum com esta casa': 'You have 1 hobby in common with this home',
-  'Tens {{count}} hobbies em comum com esta casa, e também há estudantes':
-    'You have {{count}} hobbies in common with this home, and students live here too',
-  'Tens {{count}} hobbies em comum com esta casa':
-    'You have {{count}} hobbies in common with this home',
-  'Completa o teu perfil para veres o que têm em comum':
-    'Complete your profile to see what you have in common',
   'Quem vive nesta casa': 'Who lives here',
-  'Perfis anónimos · sem nome nem foto': 'Anonymous profiles · no name or photo',
+  // features/location: onde o estudante está
+  'Nacionalidade (opcional)': 'Nationality (optional)',
+  'Onde estás atualmente?': 'Where are you right now?',
+  'Os senhorios veem a cidade e o país no teu perfil. Podes mudar quando quiseres.':
+    'Landlords see the city and country on your profile. You can change them at any time.',
+  'País onde está': 'Current country',
+  'Escolher país': 'Choose country',
+  'Cidade onde está': 'Current city',
+  'Ative em Definições › Privacidade e segurança › Serviços de localização e tente de novo. Também pode preencher à mão.':
+    'Turn it on in Settings › Privacy & Security › Location Services and try again. You can also fill it in yourself.',
+  'Ative a localização para a Agyliza nas Definições, ou preencha à mão.':
+    'Allow location for Agyliza in Settings, or fill it in yourself.',
+  'Tente de novo junto a uma janela ou preencha à mão.':
+    'Try again near a window, or fill it in yourself.',
+  'Indique o país': 'Enter the country',
+  'Pesquisar país': 'Search countries',
+  'Os seus dados foram apagados.': 'Your data has been deleted.',
+  'Apagar a sua conta?': 'Delete your account?',
+  '{{name}} vai receber a data: {{visitAt}}.': '{{name}} will get the date: {{visitAt}}.',
+  'Quando é a visita?': 'When is the viewing?',
+  'Se depois da visita ficar com o quarto, marque-o como arrendado em "Aceites".':
+    'If they take the room after the viewing, mark it as rented under "Accepted".',
+  'Pode ter sido cancelada pelo estudante.': 'The student may have cancelled it.',
+  'Se o senhorio aceitar, recebe uma notificação com o dia da visita.':
+    "If the landlord accepts, you'll get a notification with the viewing date.",
+  'Obrigado. A nossa equipa vai analisar.': 'Thank you. Our team will look into it.',
+  'O que se passa?': "What's wrong?",
+  'Mais opções': 'More options',
+  'O senhorio não o volta a convidar para este quarto.':
+    "The landlord won't invite you to this room again.",
+  Menu: 'Menu',
+  // Colegas de casa e residentes
+  'A minha casa': 'My home',
+  'Só para contas de estudante': 'Student accounts only',
+  Confirmado: 'Confirmed',
+  'O teu perfil anónimo já aparece no anúncio.': 'Your anonymous profile is now on the listing.',
+  'Pedido recusado': 'Request declined',
+  'Recusar o pedido?': 'Decline the request?',
+  'O senhorio não te volta a pedir para esta casa.':
+    "The landlord won't ask you again for this home.",
+  'Já não vives aqui?': 'No longer living here?',
+  'O teu perfil sai logo do anúncio.': 'Your profile is removed from the listing right away.',
+  'Sair da casa': 'Leave this home',
+  'Saíste da casa': 'You left this home',
+  'Não foi possível sair': "Couldn't leave",
+  'Vives nesta casa?': 'Do you live here?',
+  'O anúncio mostra só este perfil, sem nome, foto nem contacto. Os teus hábitos nunca aparecem: servem só para comparar.':
+    "The listing only shows this profile, with no name, photo or contact. Your habits are never shown: they're only used to compare.",
+  '{{name}} indicou que vives aqui. Confirma se está certo.':
+    "{{name}} says you live here. Confirm if that's right.",
+  'O senhorio': 'The landlord',
+  'Confirmar e mostrar no anúncio': 'Confirm and show on listing',
+  'Editar dados': 'Edit details',
+  'Já não vivo aqui': 'I no longer live here',
+  'Ainda não estás em nenhuma casa.': "You're not in any home yet.",
+  'Quando um senhorio te indicar como residente, o pedido aparece aqui.':
+    'When a landlord adds you as a resident, the request appears here.',
+  'Sugestão guardada': 'Suggestion saved',
+  'Residente guardado': 'Resident saved',
+  'Sugerir dados': 'Suggest details',
+  'Novo residente': 'New resident',
+  'Editar residente': 'Edit resident',
+  'Perfil anónimo': 'Anonymous profile',
+  'Só preenche o que esta pessoa ainda não tem no perfil, e só depois de ela confirmar.':
+    'It only fills in what this person is missing, and only once they confirm.',
+  'Não escreva nomes nem contactos. Preencha só o que souber.':
+    "Don't enter names or contacts. Only fill in what you know.",
+  'Quem vive na casa': 'Who lives in the home',
+  'Este residente já não está aqui': 'This resident is no longer here',
+  'Pode ter confirmado, recusado ou saído entretanto.':
+    'They may have confirmed, declined or left in the meantime.',
+  'Por confirmar pelo residente': "Awaiting resident's confirmation",
+  'Remover residente?': 'Remove resident?',
+  'O perfil sai logo do anúncio.': 'The profile is removed from the listing right away.',
+  'Residente removido': 'Resident removed',
+  '1 residente no anúncio': '1 resident on the listing',
+  '{{count}} residentes no anúncio': '{{count}} residents on the listing',
+  'No anúncio os perfis são anónimos. Os nomes só os vê aqui.':
+    'Profiles are anonymous on the listing. Only you see the names, here.',
+  'Adicionar residente': 'Add resident',
+  'Informações por confirmar pelo residente. Ainda não aparecem no anúncio.':
+    "Details awaiting the resident's confirmation. Not on the listing yet.",
+  'Só aparece no anúncio depois de esta pessoa confirmar na app.':
+    'Only appears on the listing once this person confirms in the app.',
+  'Ainda não indicou quem vive na casa.': "You haven't added who lives in the home yet.",
+  'Pode associar um estudante com conta ou criar um perfil manualmente.':
+    'You can add a student with an account or create a profile yourself.',
+  '{{name}} recusou aparecer nesta casa.': '{{name}} declined to appear in this home.',
+  'Pedido enviado': 'Request sent',
+  '{{name}} aparece no anúncio quando confirmar.':
+    '{{name}} will appear on the listing once they confirm.',
+  'Não foi possível adicionar': "Couldn't add",
+  'Tem conta na Agyliza?': 'Do they have an Agyliza account?',
+  'Procure o estudante pelo nome. Ele recebe um pedido para confirmar.':
+    "Search for the student by name. They'll get a request to confirm.",
+  'Não tem conta: criar perfil': 'No account: create a profile',
+  'ex: João Pedro': 'e.g. João Pedro',
+  'Nome do estudante': "Student's name",
+  'Nenhum estudante com esse nome.': 'No student with that name.',
+  'Adicionar à casa': 'Add to the home',
+  'Perfil de colega de casa': 'Housemate profile',
+  'Perfil guardado': 'Profile saved',
+  'Sobre ti': 'About you',
+  'As respostas são privadas: só servem para comparar hábitos.':
+    "Your answers are private: they're only used to compare habits.",
+  'Se viveres numa casa da Agyliza, é isto que o anúncio mostra, sem o teu nome.':
+    'If you live in an Agyliza home, this is what the listing shows, without your name.',
+  'Colegas de casa': 'Housemates',
+  'Preferes viver numa casa muito organizada?': 'Do you prefer living in a very tidy home?',
+  'Sim, tudo no lugar': 'Yes, everything in its place',
+  'Mais ou menos': 'Somewhat',
+  'Não me preocupa': "I don't mind",
+  'Organização da casa': 'Tidiness',
+  'Com que frequência gostas de limpar as zonas comuns?':
+    'How often do you like to clean shared areas?',
+  'Várias vezes por semana': 'Several times a week',
+  'Uma vez por semana': 'Once a week',
+  'Só quando é preciso': 'Only when needed',
+  'Limpeza das zonas comuns': 'Cleaning shared areas',
+  'Como vês a divisão das tarefas?': 'How should chores be shared?',
+  'Escala fixa': 'A fixed rota',
+  'Combinamos entre todos': 'We agree as we go',
+  'Cada um limpa o que usa': 'Everyone cleans what they use',
+  'Divisão das tarefas': 'Sharing chores',
+  'Acordas cedo ou dormes tarde?': 'Early riser or night owl?',
+  'Acordo cedo': 'I wake up early',
+  'Depende dos dias': 'Depends on the day',
+  'Durmo tarde': 'I go to bed late',
+  'Horas de dormir': 'Sleep schedule',
+  'Costumas estudar ou trabalhar à noite?': 'Do you usually study or work at night?',
+  Raramente: 'Rarely',
+  'Às vezes': 'Sometimes',
+  'Quase sempre': 'Almost always',
+  'Estudar ou trabalhar à noite': 'Studying or working at night',
+  'Tens horários regulares ou variáveis?': 'Is your schedule regular or variable?',
+  Regulares: 'Regular',
+  'Um pouco dos dois': 'A bit of both',
+  Variáveis: 'Variable',
+  'Regularidade dos horários': 'Regular schedule',
+  'Preferes uma casa sossegada ou com muita interação?':
+    'Do you prefer a quiet or a sociable home?',
+  Sossegada: 'Quiet',
+  'Um equilíbrio': 'A balance',
+  'Muita interação': 'Very sociable',
+  'Ambiente em casa': 'Home atmosphere',
+  'Gostas de conviver com os colegas de casa?': 'Do you like spending time with housemates?',
+  'Prefiro o meu espaço': 'I prefer my own space',
+  'De vez em quando': 'Now and then',
+  'Sim, muito': 'Yes, a lot',
+  'Convívio com os colegas': 'Time with housemates',
+  'Costumas receber visitas?': 'Do you often have visitors?',
+  'Muitas vezes': 'Often',
+  'Visitas em casa': 'Visitors',
+  'Limpeza e organização': 'Cleaning and tidiness',
+  'Rotina e horários': 'Routine and schedule',
+  'Convivência e ambiente': 'Living together',
+  'Combinas com esta casa?': 'Are you a good fit for this home?',
+  'Pontos de compatibilidade': 'What fits',
+  'Interesses em comum': 'Shared interests',
+  'Hábitos parecidos': 'Similar habits',
+  'Pode exigir adaptação': 'May take some adjusting',
+  'Responde a 9 perguntas sobre limpeza, horários e convívio para comparares hábitos.':
+    'Answer 9 questions about cleaning, schedules and social life to compare habits.',
+  'Responder ao questionário': 'Answer the questions',
+  'Ainda não sabemos os hábitos de quem vive aqui.':
+    "We don't know the habits of the people living here yet.",
+  'Não encontrámos nada em comum, nem diferenças importantes.':
+    'We found nothing in common, and no major differences.',
+  'É uma indicação, não uma garantia. Conversa com o senhorio e visita a casa.':
+    'This is a guide, not a guarantee. Talk to the landlord and visit the home.',
+  'perfis anónimos': 'anonymous profiles',
+  'Mostre quem já lá vive: os estudantes veem se combinam com a casa.':
+    "Show who already lives there: students can see if they're a good fit.",
+  'Ver todos ({{count}})': 'See all ({{count}})',
+  'Gerir residentes': 'Manage residents',
+  'Adicionar residentes': 'Add residents',
+  'Estudante de {{course}}': '{{course}} student',
+  Residente: 'Resident',
+  'Há quem estude o mesmo que tu': 'Someone studies the same as you',
+  Profissão: 'Profession',
+  'Curso ou área de formação': 'Course or field of study',
+  'ex: Enfermeira': 'e.g. Nurse',
+  'ex: Economia': 'e.g. Economics',
+  'Este quarto já não existe.': 'This room no longer exists.',
+  'Esta pessoa já vive nesta casa.': 'This person already lives in this home.',
+  'Esta pessoa recusou aparecer nesta casa.': 'This person declined to appear in this home.',
+  'Já chegou ao limite de residentes nesta casa.':
+    "You've reached the resident limit for this home.",
+  'Este pedido já não existe.': 'This request no longer exists.',
+  'Não pode alterar este residente.': "You can't change this resident.",
 };

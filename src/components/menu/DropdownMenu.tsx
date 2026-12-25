@@ -1,8 +1,10 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { Overlay } from '@gluestack-ui/overlay';
+import type React from 'react';
 import { type ComponentRef, type RefObject, useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, type View } from 'react-native';
 import { Box } from '@/components/ui/box';
+import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
@@ -10,6 +12,16 @@ import { SHADOW } from '@/lib/shadows';
 
 /** `ref` da `View` à volta do botão que abre o menu. */
 export type MenuAnchor = ComponentRef<typeof View>;
+
+export type MenuOption<T extends string | number> = {
+  key: T;
+  label: string;
+  icon?: React.ElementType;
+  destructive?: boolean;
+};
+
+/** Altura de cada linha, para abrir para cima quando não cabe em baixo. */
+const ROW_HEIGHT = 48;
 
 type Rect = { x: number; y: number; width: number; height: number };
 
@@ -35,7 +47,7 @@ export function DropdownMenu<T extends string | number>({
   isOpen: boolean;
   onClose: () => void;
   anchorRef: RefObject<MenuAnchor | null>;
-  options: readonly { key: T; label: string }[];
+  options: readonly MenuOption<T>[];
   selected?: T;
   onSelect: (key: T) => void;
   /** `right`: alinha pela direita do botão (ícone de filtro); `left`: pela esquerda. */
@@ -43,7 +55,7 @@ export function DropdownMenu<T extends string | number>({
   /** Mesma largura do botão (campos como "Duração"); senão 176 px (w-44). */
   matchAnchorWidth?: boolean;
 }) {
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [anchor, setAnchor] = useState<Rect | null>(null);
 
   useEffect(() => {
@@ -54,9 +66,12 @@ export function DropdownMenu<T extends string | number>({
     anchorRef.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }));
   }, [isOpen, anchorRef]);
 
+  const hasIcons = options.some((option) => option.icon);
+  const below = anchor ? anchor.y + anchor.height + 4 : 0;
+  const fits = below + options.length * ROW_HEIGHT < windowHeight - 32;
   const position = anchor
     ? {
-        top: anchor.y + anchor.height + 4,
+        ...(fits ? { top: below } : { bottom: windowHeight - anchor.y + 4 }),
         ...(align === 'right'
           ? { right: windowWidth - (anchor.x + anchor.width) }
           : { left: anchor.x }),
@@ -76,7 +91,7 @@ export function DropdownMenu<T extends string | number>({
           style={[SHADOW.soft2, styles.menu, position]}
           className={cn(
             'border-outline-100 bg-background-0 rounded-lg border',
-            !matchAnchorWidth && 'w-44',
+            !matchAnchorWidth && (hasIcons ? 'w-60' : 'w-44'),
           )}
         >
           {options.map((option) => (
@@ -88,11 +103,19 @@ export function DropdownMenu<T extends string | number>({
               }}
               accessibilityRole="menuitem"
               accessibilityState={{ selected: option.key === selected }}
-              className="px-4 py-3"
+              className="flex-row items-center gap-3 px-4 py-3"
             >
+              {option.icon ? (
+                <Icon
+                  as={option.icon}
+                  size="sm"
+                  className={option.destructive ? 'text-error-600' : 'text-typography-500'}
+                />
+              ) : null}
               <Text
                 className={cn(
                   'text-typography-700',
+                  option.destructive && 'text-error-600',
                   option.key === selected && 'font-body-bold text-primary-600',
                 )}
               >

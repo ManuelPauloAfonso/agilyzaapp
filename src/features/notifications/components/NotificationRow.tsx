@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Heart,
   HeartHandshake,
+  House,
   type LucideIcon,
   Megaphone,
   MessageCircle,
@@ -30,6 +31,8 @@ const ICONS: Record<string, LucideIcon> = {
   match: HeartHandshake,
   match_interest: Heart,
   match_invite: Heart,
+  resident_added: House,
+  resident_confirmed: House,
   announcement: Megaphone,
 };
 

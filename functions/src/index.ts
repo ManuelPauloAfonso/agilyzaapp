@@ -18,6 +18,17 @@ export {
   setRoomInterest,
 } from './match';
 export { onMessageCreated } from './push';
+export {
+  addResident,
+  answerResidency,
+  compareRoommates,
+  onResidenceDeleted,
+  onRoommateDeleted,
+  onRoommateProfileWritten,
+  onStudentProfileWritten,
+  removeResident,
+  searchStudents,
+} from './roommates';
 export { onAvatarChanged, onRoomPhotosChanged } from './storage-cleanup';
 export { sendUnreadDigest } from './unread-digest';
 export { scheduleVisit } from './visits';

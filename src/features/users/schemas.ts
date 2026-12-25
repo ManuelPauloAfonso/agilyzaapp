@@ -39,6 +39,7 @@ const studentFields = {
   ...commonFields,
   accountType: z.literal('student'),
   studentType: z.enum(['national', 'international']),
+  /** Onde está atualmente (nas contas antigas, o país de origem). */
   country: z.string().optional(),
   university: z.string().optional(),
   course: z.string().optional(),
@@ -100,6 +101,8 @@ export type ProfileEditValues = {
   name: string;
   phone: string;
   city: string;
+  /** Só estudantes: o país onde estão. */
+  country?: string;
   university?: string;
   course?: string;
   nationality?: string;
@@ -122,7 +125,6 @@ const editCity = z.string().min(2, t('Indique a cidade'));
 
 export function makeProfileEditSchema(params: {
   accountType: 'student' | 'landlord';
-  studentType?: 'national' | 'international';
   landlordType?: 'individual' | 'property_manager';
 }) {
   return z
@@ -132,6 +134,7 @@ export function makeProfileEditSchema(params: {
         name: editName,
         phone: editPhone,
         city: editCity,
+        country: z.string().min(1, t('Indique o país')),
         university: z.string().min(2, t('Indique a universidade')),
         course: z.string().min(2, t('Indique o curso')),
         nationality: z.string().optional(),
@@ -168,16 +171,6 @@ export function makeProfileEditSchema(params: {
           ctx.addIssue({ code: 'custom', message: t('O NIF deve ter 9 dígitos'), path: ['nif'] });
         } else if (!isValidPortugueseNif(nif)) {
           ctx.addIssue({ code: 'custom', message: t('NIF inválido'), path: ['nif'] });
-        }
-      }
-
-      if (data.accountType === 'student' && params.studentType === 'international') {
-        if (!data.nationality?.trim()) {
-          ctx.addIssue({
-            code: 'custom',
-            message: t('Indique a nacionalidade'),
-            path: ['nationality'],
-          });
         }
       }
     });

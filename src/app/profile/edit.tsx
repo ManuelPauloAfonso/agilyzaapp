@@ -34,6 +34,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { HobbiesField } from '@/features/hobbies/components/HobbiesField';
 import { addHobby } from '@/features/hobbies/hobbies';
+import { CurrentLocationFields } from '@/features/location/CurrentLocationFields';
 import { PhotoSourceSheet } from '@/features/media/PhotoSourceSheet';
 import { type PhotoSource, pickImages } from '@/features/media/pick-images';
 import { PhoneField } from '@/features/phone/PhoneField';
@@ -59,6 +60,10 @@ function toDefaultValues(profile: UserProfile): ProfileEditValues {
     name: profile.name,
     phone: profile.phone ?? '',
     city: profile.city ?? '',
+    // Contas antigas: os "nacionais" não tinham país.
+    country: isStudent
+      ? (profile.country ?? (profile.studentType === 'national' ? 'Portugal' : ''))
+      : undefined,
     university: isStudent ? (profile.university ?? '') : undefined,
     course: isStudent ? (profile.course ?? '') : undefined,
     nationality: isStudent ? (profile.nationality ?? '') : undefined,
@@ -194,7 +199,6 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
     () =>
       makeProfileEditSchema({
         accountType: profile.accountType,
-        studentType: profile.accountType === 'student' ? profile.studentType : undefined,
         landlordType: profile.accountType === 'landlord' ? profile.landlordType : undefined,
       }),
     [profile],
@@ -209,8 +213,12 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = form;
+
+  const countryValue = useWatch({ control, name: 'country' }) ?? '';
+  const cityValue = useWatch({ control, name: 'city' }) ?? '';
 
   const nameValue = useWatch({ control, name: 'name' }) ?? '';
   const nifValue = useWatch({ control, name: 'nif' });
@@ -306,13 +314,10 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
             onboardingCompleted: true,
             accountType: 'student',
             studentType: profile.studentType,
-            country: profile.country,
+            country: values.country,
             university: values.university?.trim(),
             course: values.course?.trim(),
-            nationality:
-              profile.studentType === 'international'
-                ? values.nationality?.trim() || undefined
-                : undefined,
+            nationality: values.nationality?.trim() || undefined,
             aboutMe: values.aboutMe?.trim() || undefined,
             hobbies: addHobby(values.hobbies ?? [], values.hobbyDraft ?? ''),
           }
@@ -353,7 +358,6 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
 
   const progressPercent = Math.round((progress ?? 0) * 100);
   const isStudent = profile.accountType === 'student';
-  const isInternational = isStudent && profile.studentType === 'international';
   const isIndividual = profile.accountType === 'landlord' && profile.landlordType === 'individual';
   const isManager =
     profile.accountType === 'landlord' && profile.landlordType === 'property_manager';
@@ -448,15 +452,27 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
               )}
             />
 
-            <TextField
-              control={control}
-              name="city"
-              label={t('Cidade')}
-              error={errors.city?.message}
-              placeholder={t('ex: Lisboa')}
-              autoCapitalize="words"
-              returnKeyType="next"
-            />
+            {isStudent ? (
+              <CurrentLocationFields
+                value={{ country: countryValue, city: cityValue }}
+                onChange={(next) => {
+                  const options = { shouldDirty: true, shouldValidate: true };
+                  if (next.country !== countryValue) setValue('country', next.country, options);
+                  if (next.city !== cityValue) setValue('city', next.city, options);
+                }}
+                errors={{ country: errors.country?.message, city: errors.city?.message }}
+              />
+            ) : (
+              <TextField
+                control={control}
+                name="city"
+                label={t('Cidade')}
+                error={errors.city?.message}
+                placeholder={t('ex: Lisboa')}
+                autoCapitalize="words"
+                returnKeyType="next"
+              />
+            )}
 
             {isStudent ? (
               <>
@@ -478,17 +494,15 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
                   autoCapitalize="sentences"
                   returnKeyType="next"
                 />
-                {isInternational ? (
-                  <TextField
-                    control={control}
-                    name="nationality"
-                    label={t('Nacionalidade')}
-                    error={errors.nationality?.message}
-                    placeholder={t('ex: Brasileira')}
-                    autoCapitalize="words"
-                    returnKeyType="next"
-                  />
-                ) : null}
+                <TextField
+                  control={control}
+                  name="nationality"
+                  label={t('Nacionalidade (opcional)')}
+                  error={errors.nationality?.message}
+                  placeholder={t('ex: Brasileira')}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                />
               </>
             ) : null}
 

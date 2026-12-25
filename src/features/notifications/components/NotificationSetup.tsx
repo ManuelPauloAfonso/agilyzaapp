@@ -79,9 +79,7 @@ export function NotificationSetup() {
         const accepted = await dialog.info({
           icon: BellRing,
           title: t('Receba avisos de mensagens e propostas'),
-          message: t(
-            'Ative as notificações para saber quando recebe mensagens novas ou quando há novidades nas propostas de reserva.',
-          ),
+          message: t('Saiba logo quando chega uma mensagem ou há novidades numa proposta.'),
           primaryLabel: t('Ativar notificações'),
           secondaryLabel: t('Agora não'),
         });

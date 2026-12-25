@@ -7,6 +7,7 @@ import {
   Cookie,
   FileText,
   HeartHandshake,
+  House,
   LogOut,
   Mail,
   Pencil,
@@ -14,10 +15,9 @@ import {
   ShieldCheck,
   Trash2,
   User,
-  UserRoundCheck,
+  Users,
 } from 'lucide-react-native';
 import type React from 'react';
-import { useState } from 'react';
 import { Linking, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
@@ -35,7 +35,6 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser, useSignOut } from '@/features/auth/hooks';
 import { useNotificationPrefs } from '@/features/notifications/hooks';
-import { DeleteAccountDialog } from '@/features/safety/components/DeleteAccountDialog';
 import { useBlockedUsers, useUnblockUser } from '@/features/safety/hooks';
 import type { BlockedUser } from '@/features/safety/schemas';
 import { avatarUrl } from '@/features/users/avatar-url';
@@ -93,7 +92,6 @@ export default function ProfileScreen() {
   const { data: blocked = [] } = useBlockedUsers();
   const unblock = useUnblockUser();
   const { prefs, isPending: prefsPending, setPrefs } = useNotificationPrefs();
-  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const name = profile?.name ?? user?.displayName ?? '';
   const email = user?.email ?? profile?.email ?? '';
@@ -128,14 +126,7 @@ export default function ProfileScreen() {
     );
   };
 
-  const handleUnblock = async (u: BlockedUser) => {
-    const r = await dialog.confirm({
-      icon: UserRoundCheck,
-      title: t('Desbloquear utilizador?'),
-      message: t('Voltará a ver os quartos e mensagens de {{name}}.', { name: u.name }),
-      confirmLabel: t('Desbloquear'),
-    });
-    if (!r.ok) return;
+  const handleUnblock = (u: BlockedUser) => {
     unblock.mutate(u.blockedUid, {
       onSuccess: () => toast.success(t('Utilizador desbloqueado')),
       onError: (error) =>
@@ -208,7 +199,19 @@ export default function ProfileScreen() {
           />
 
           {profile?.accountType === 'student' ? (
-            <MenuRow icon={HeartHandshake} label="Match" onPress={() => router.push('/match')} />
+            <>
+              <MenuRow icon={HeartHandshake} label="Match" onPress={() => router.push('/match')} />
+              <MenuRow
+                icon={Users}
+                label={t('Perfil de colega de casa')}
+                onPress={() => router.push('/roommate-profile')}
+              />
+              <MenuRow
+                icon={House}
+                label={t('A minha casa')}
+                onPress={() => router.push('/my-home')}
+              />
+            </>
           ) : null}
 
           <Section title={t('Notificações')}>
@@ -267,7 +270,7 @@ export default function ProfileScreen() {
               <MenuRow
                 icon={Trash2}
                 label={t('Apagar conta')}
-                onPress={() => setDeleteOpen(true)}
+                onPress={() => router.push('/delete-account')}
                 destructive
               />
             </VStack>
@@ -313,8 +316,6 @@ export default function ProfileScreen() {
           </Button>
         </VStack>
       </ScrollView>
-
-      <DeleteAccountDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </Box>
   );
 }

@@ -46,11 +46,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - Ecrãs de referência:
   • Cartões de quarto e listas: Home (RoomCard, RecentRoomItem) e Guardados.
   • Listas com estado e filtro: "Propostas de reserva" (src/app/my-bookings.tsx) — barra de pesquisa + botão de filtro + etiquetas de estado.
-  • Match: interesse dos dois lados (`src/features/match`, etiqueta `MatchStatusBadge`). Sem percentagens. A compatibilidade é com quem vive na casa: `ResidentsButton`/`ResidentsSheet` e `src/features/rooms/residents.ts` (perfis anónimos, só com autorização, nunca nome/foto/contacto/uid; género e idade não contam). Hobbies em `src/features/hobbies`.
+  • Match: interesse dos dois lados (`src/features/match`, etiqueta `MatchStatusBadge`). Sem percentagens.
+  • Colegas de casa (`src/features/roommates`): "Quem vive nesta casa" no detalhe do quarto (`ResidentsSection`, `ResidentCard`) e a comparação (`CompatibilityCard`). O anúncio é público: nunca nome, foto, contacto ou uid; género e idade não contam para a compatibilidade. Residentes sem conta em `rooms.residents` (escreve o senhorio, com autorização); com conta em `rooms.linkedResidents` (só o servidor escreve, depois de o estudante confirmar). Quem é quem fica em `residencies`; género, idade e hábitos em `roommateProfiles`, que só o próprio lê: comparam-se no servidor (`compareRoommates`) e as respostas nunca saem. Mudar a ordem das opções em `questions.ts` muda o significado das respostas guardadas.
   • Formulários: Criar conta (passos com "Passo X de Y", cartões selecionáveis) e Proposta de reserva (campos, data, duração, botão fixo em baixo).
   • Cabeçalhos: botão voltar + título como no Detalhe do quarto.
   • Ações e confirmações: RoomActionsFab, `dialog.*` (src/components/dialog) e `useFeedbackToast`.
-  • Diálogos/modais: SÓ o sistema de `src/components/dialog` (visual do "Pedido enviado"). Ver "Feedback ao utilizador" abaixo. Nada de `Modal` próprio nem `Alert.alert`. Folhas de baixo (Actionsheet) são outra coisa e continuam como estão.
+  • Diálogos/modais: SÓ o sistema de `src/components/dialog` (visual do "Pedido enviado"). Ver "Feedback ao utilizador" abaixo. Nada de `Modal` próprio nem `Alert.alert`. Folhas de baixo: só `AppSheet`. Formulários: ecrã com `FormScreen`.
   • Navegação: TabBar personalizada (cápsula vermelha no ativo).
 - Reutiliza os componentes de components/ui (gluestack) e os de src/features/*/components. Se um componente existente "quase" serve, adiciona-lhe uma prop/variante em vez de criar outro parecido.
 - Só tokens do tema (primary #E30A14 e escala, neutros, success/warning/error). Nada de cores, tamanhos, raios ou sombras novos. Mesmos paddings, gaps, raios de canto, sombras e tipografia (Outfit) dos ecrãs de referência.
@@ -77,21 +78,29 @@ Componentes em `src/components/dialog` e `src/components/feedback`. Catálogo co
 
 **Avisos para todos**: criar um documento em `announcements` na consola do Firestore com `title` e `body` (`titleEn` e `bodyEn` para quem tem a app em inglês; `onlyEmail` para testar só com uma conta). `onAnnouncementCreated` guarda-o no ecrã Notificações de cada utilizador e envia a push. As campanhas do Cloud Messaging não ficam guardadas na app.
 
-**Diálogo (`dialog.*`)**: tudo o que o utilizador tem de ler ou decidir. Ícone, título, texto e até 2 botões (principal + link secundário).
+**Regra: poucas janelas, sempre do mesmo tamanho.** Antes de abrir uma, escolhe pela ordem:
 
-- `dialog.success`: resultado importante concluído (pedido enviado, quarto publicado, pedido aceite, denúncia enviada, conta apagada).
+1. **Correu bem, ou é uma informação curta** → toast (`useFeedbackToast`) e segue para o ecrã certo. Nada de janela a dizer "enviado".
+2. **Desfaz-se com um toque** (pausar, marcar como arrendado, desbloquear, retirar interesse) → faz logo e mostra o toast, sem perguntar.
+3. **Tem campos para preencher** (visita, denúncia, apagar conta) → ecrã com `FormScreen` (`src/components/navigation`), nunca uma janela.
+4. **Menu de opções de um elemento** ("…") → `DropdownMenu` junto ao botão.
+5. **Lista ou leitura longa** (países, moradores, menu) → `AppSheet` (`src/components/sheet`), sempre com 80 % do ecrã; `size="menu"` só para duas ou três opções.
+6. **Só o que sobra** → `dialog.*`: apagar, bloquear, recusar, terminar sessão, permissões, erros e carregamentos longos.
+
+**Diálogo (`dialog.*`)**: todos com a mesma largura e altura (`CARD_HEIGHT` em `AppDialog`), botões no fundo; tocar fora fecha. Texto até três linhas. Ícone, título, texto e até 2 botões (principal + link secundário).
+
+- `dialog.success`: só quando há uma escolha a seguir ("É um match!" → abrir conversa). O resto é toast.
 - `dialog.error`: falhou e o utilizador tem de saber. Para erros de ações usa `dialog.fromError(error, { title, onRetry })`: traduz o erro e, sem rede, mostra "Sem ligação" com "Tentar de novo".
-- `dialog.warning`: atenção sem ser erro (email por verificar, permissão negada).
-- `dialog.info`: explicação ou convite (ativar notificações, "Inicia sessão para continuar").
-- `dialog.confirm`: antes de uma ação; `destructive: true` para apagar, recusar, bloquear, descartar, terminar sessão; `input` para um campo opcional (motivo).
+- `dialog.warning`: atenção sem ser erro (permissão negada).
+- `dialog.info`: convite (ativar notificações, "Inicia sessão para continuar").
+- `dialog.confirm`: só antes do que não se desfaz; `destructive: true` para apagar, recusar, bloquear, descartar, terminar sessão; `input` para um campo opcional de uma linha (motivo).
 - `dialog.loading`: bloqueante, só para operações longas que não podem ser interrompidas a meio (publicar com barra de progresso e "Cancelar envio", apagar conta). Fecha-se sempre com `handle.close()`.
 - `dialog.permission`: permissão recusada (fotos, localização); abre as Definições do telemóvel.
 - Autenticação e palavra-passe: usa `showAuthError(error, { title })` e `showResetEmailSent` (`src/features/auth/auth-dialogs.ts`), nunca `dialog.error` direto.
 - Dá sempre um `icon` que mostre o assunto (lixo, chave, calendário, email…). A cor vem do tipo: verde = concluído, âmbar = atenção, vermelho escuro = erro ou destrutivo, rosa = convite ou pergunta.
 - `detail` põe um dado em destaque (ex.: o email); `onSecondary` corre só se carregar no link secundário.
-- Diálogos com conteúdo próprio (Denunciar, Apagar conta) usam `<AppDialog>` com `children`/`footer`.
 
-**Toast leve (`useFeedbackToast`)**: confirmação pequena e reversível, sem botões, 2,5 s: "Guardado", "Removido dos guardados", "Perfil atualizado", "Pedido cancelado". Nunca para erros.
+**Toast leve (`useFeedbackToast`)**: tudo o que correu bem e as informações curtas, sem botões, 2,5 s: "Guardado", "Proposta enviada", "Quarto publicado", "Visita marcada". Nunca para erros.
 
 **Skeleton (`src/components/feedback/skeletons`)**: só no primeiro carregamento (`isPending` sem dados), com a forma do conteúdo real (RoomCard, RoomDetail, ConversationRow, Message, BookingCard, Profile). Em refetch mantém os dados e mostra só `RefetchIndicator`. Peças novas usam o `Skeleton` base.
 

@@ -62,7 +62,7 @@ service cloud.firestore {
     }
 
     function areResidents(r, n) {
-      return r.keys().hasOnly(['genders', 'ages', 'occupations', 'hobbies', 'consent'])
+      return r.keys().hasOnly(['genders', 'ages', 'occupations', 'details', 'hobbies', 'consent'])
         && r.consent == true
         && n <= 10
         && r.ages.size() == n
@@ -72,6 +72,8 @@ service cloud.firestore {
         // Idade 0 = não indicada.
         && r.ages.join(',').matches('((0|1[89]|[2-9][0-9])(,(0|1[89]|[2-9][0-9]))*)?')
         && r.occupations.join(',').size() <= 450
+        // Curso ou profissão (as versões antigas da app não o enviam).
+        && r.get('details', []).join(',').size() <= 450
         && r.hobbies.join(',').size() <= 3500;
     }
 
@@ -124,16 +126,21 @@ service cloud.firestore {
         && hasVerifiedEmail()
         && isLandlord(request.auth.uid)
         && isValidRoom()
-        && !('reservedPeriods' in request.resource.data);
+        && !('reservedPeriods' in request.resource.data)
+        && !('linkedResidents' in request.resource.data);
 
       // Editar: só o dono; pode mudar status, campos de conteúdo e updatedAt,
-      // mas nunca ownerId, createdAt nem reservedPeriods (só a Cloud Function).
+      // mas nunca ownerId, createdAt, reservedPeriods nem linkedResidents (só as
+      // Cloud Functions).
       allow update: if isSignedIn()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.get('reservedPeriods', null)
           == resource.data.get('reservedPeriods', null)
+        // Residentes com conta: só as Cloud Functions, depois de eles confirmarem.
+        && request.resource.data.get('linkedResidents', null)
+          == resource.data.get('linkedResidents', null)
         && isLandlord(request.auth.uid)
         && isValidRoom();
 
@@ -323,6 +330,41 @@ service cloud.firestore {
     // Interesse e convites: os dois participantes leem, só as Cloud Functions
     // escrevem (`functions/src/match.ts`).
     match /matches/{matchId} {
+      allow read: if isSignedIn()
+        && (resource.data.studentId == request.auth.uid
+          || resource.data.landlordId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Quem vive na casa: roommateProfiles/{uid} e residencies/{roomId}_{studentId}
+    // -------------------------------------------------------------------------
+
+    // Género, idade e hábitos do estudante. Só o próprio lê: a comparação com uma
+    // casa é feita pelas Cloud Functions e nunca mostra as respostas.
+    match /roommateProfiles/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && hasVerifiedEmail()
+        && isStudent(uid)
+        && isValidRoommateProfile();
+    }
+
+    function isValidRoommateProfile() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['gender', 'age', 'occupation', 'answers', 'updatedAt'])
+        && (d.gender == null || d.gender in ['female', 'male', 'other'])
+        && (d.age == null || (d.age is int && d.age >= 18 && d.age <= 99))
+        && d.occupation in ['student', 'working_student']
+        && d.answers is map
+        && d.answers.keys().hasOnly(['tidy', 'cleaning', 'chores', 'sleep', 'night',
+          'schedule', 'noise', 'social', 'visits'])
+        && d.answers.values().hasOnly([0, 1, 2])
+        && d.updatedAt is timestamp;
+    }
+
+    // Só o senhorio e o próprio residente sabem quem é; ninguém escreve daqui.
+    match /residencies/{residencyId} {
       allow read: if isSignedIn()
         && (resource.data.studentId == request.auth.uid
           || resource.data.landlordId == request.auth.uid);

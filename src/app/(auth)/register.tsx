@@ -1,15 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import {
-  Building2,
-  Check,
-  ChevronLeft,
-  Globe,
-  GraduationCap,
-  Home,
-  MapPin,
-  User,
-} from 'lucide-react-native';
+import { Building2, Check, ChevronLeft, GraduationCap, Home, User } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -40,6 +31,8 @@ import {
   type RegisterInput,
   registerSchema,
 } from '@/features/auth/schemas';
+import { CurrentLocationFields } from '@/features/location/CurrentLocationFields';
+import { locationLabel } from '@/features/location/country';
 import { CompanyHint } from '@/features/users/components/CompanyHint';
 import { t } from '@/i18n';
 import { openLegal } from '@/lib/legal';
@@ -71,16 +64,15 @@ export default function RegisterScreen() {
   } = form;
 
   const accountType = useWatch({ control, name: 'accountType' });
-  const studentType = useWatch({ control, name: 'studentType' });
+  const country = useWatch({ control, name: 'country' }) ?? '';
+  const city = useWatch({ control, name: 'city' }) ?? '';
   const landlordType = useWatch({ control, name: 'landlordType' });
   const companyName = useWatch({ control, name: 'companyName' });
 
   const accountLabel = accountType === 'student' ? t('Estudante') : t('Senhorio');
   const subtypeLabel =
     accountType === 'student'
-      ? studentType === 'international'
-        ? t('Internacional')
-        : t('Nacional')
+      ? locationLabel(city, country)
       : landlordType === 'property_manager'
         ? t('Gestor de imóveis')
         : t('Em nome individual');
@@ -92,8 +84,8 @@ export default function RegisterScreen() {
       form.setValue('companyName', undefined);
       form.setValue('nif', undefined);
     } else {
-      form.setValue('studentType', undefined);
       form.setValue('country', undefined);
+      form.setValue('city', undefined);
     }
   };
 
@@ -172,31 +164,26 @@ export default function RegisterScreen() {
             <VStack className="gap-6">
               <VStack className="gap-2">
                 <Text size="2xl" bold className="text-typography-900">
-                  {t('Tipo de estudante')}
+                  {t('Onde estás atualmente?')}
                 </Text>
                 <Text className="text-typography-500">
-                  {t('Vais estudar em Portugal ou vens de outro país?')}
+                  {t(
+                    'Os senhorios veem a cidade e o país no teu perfil. Podes mudar quando quiseres.',
+                  )}
                 </Text>
               </VStack>
 
-              <SelectableCard
-                selected={studentType === 'national'}
-                onPress={() => form.setValue('studentType', 'national')}
-                icon={MapPin}
-                title={t('Nacional')}
-                subtitle={t('Estudo em Portugal')}
-              />
-              <SelectableCard
-                selected={studentType === 'international'}
-                onPress={() => form.setValue('studentType', 'international')}
-                icon={Globe}
-                title={t('Internacional')}
-                subtitle={t('Vou estudar vindo de outro país')}
+              <CurrentLocationFields
+                value={{ country, city }}
+                onChange={(next) => {
+                  form.setValue('country', next.country);
+                  form.setValue('city', next.city);
+                }}
               />
 
               <Button
                 onPress={() => setStep(3)}
-                disabled={!studentType}
+                disabled={!country.trim() || city.trim().length < 2}
                 className="h-14 rounded-2xl"
               >
                 <ButtonText>{t('Continuar')}</ButtonText>
@@ -246,8 +233,8 @@ export default function RegisterScreen() {
                 <Text size="2xl" bold className="text-typography-900">
                   {t('Criar conta')}
                 </Text>
-                <HStack className="w-full items-center justify-between">
-                  <Text className="text-typography-500 text-sm">
+                <HStack className="w-full items-center justify-between gap-2">
+                  <Text className="text-typography-500 flex-1 text-sm">
                     {accountLabel} · {subtypeLabel}
                   </Text>
                   <Pressable onPress={() => setStep(1)}>
@@ -374,38 +361,6 @@ export default function RegisterScreen() {
                     </FormControl>
                   )}
                 />
-
-                {accountType === 'student' && studentType === 'international' && (
-                  <Controller
-                    control={control}
-                    name="country"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <FormControl isInvalid={!!errors.country}>
-                        <FormControlLabel>
-                          <FormControlLabelText className="text-typography-400 font-body text-sm">
-                            {t('País de origem')}
-                          </FormControlLabelText>
-                        </FormControlLabel>
-                        <Input
-                          size="md"
-                          className="border-outline-100 bg-background-0 h-14 rounded-lg"
-                        >
-                          <InputField
-                            value={value ?? ''}
-                            onChangeText={onChange}
-                            onBlur={onBlur}
-                            placeholder={t('ex: Brasil')}
-                            returnKeyType="next"
-                            className="placeholder:text-typography-400"
-                          />
-                        </Input>
-                        <FormControlError>
-                          <FormControlErrorText>{errors.country?.message}</FormControlErrorText>
-                        </FormControlError>
-                      </FormControl>
-                    )}
-                  />
-                )}
 
                 {accountType === 'landlord' && landlordType === 'property_manager' && (
                   <>

@@ -1,7 +1,11 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
-import { Check, Flag, ShieldCheck } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { AppDialog, dialog } from '@/components/dialog';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Check } from 'lucide-react-native';
+import { useState } from 'react';
+import { dialog } from '@/components/dialog';
+import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
+import { FormScreen } from '@/components/navigation/FormScreen';
+import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Input, InputField } from '@/components/ui/input';
 import { Pressable } from '@/components/ui/pressable';
@@ -10,60 +14,35 @@ import { VStack } from '@/components/ui/vstack';
 import { useReport } from '@/features/safety/hooks';
 import { REPORT_REASONS, type ReportReason, type ReportType } from '@/features/safety/schemas';
 import { t } from '@/i18n';
-import { afterModalClose } from '@/lib/modal';
-
-export type ReportTarget = {
-  type: ReportType;
-  id: string;
-  /** Nome/título do alvo mostrado no cabeçalho do diálogo. */
-  title: string;
-};
 
 const MAX_DETAILS = 500;
 
-/**
- * Diálogo de denúncia: motivos + texto opcional (máx. 500). Passa `target`
- * para abrir e `onClose` para fechar; trata o envio e o toast de sucesso.
- */
-export function ReportDialog({
-  target,
-  onClose,
-}: {
-  target: ReportTarget | null;
-  onClose: () => void;
-}) {
+/** Denunciar um quarto ou uma pessoa: motivo e texto opcional. */
+export default function ReportScreen() {
+  const { type, id, title } = useLocalSearchParams<{
+    type: ReportType;
+    id: string;
+    title?: string;
+  }>();
+  const router = useRouter();
+  const toast = useFeedbackToast();
   const report = useReport();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
 
-  // Reinicia o formulário sempre que abre um alvo novo.
-  useEffect(() => {
-    if (target) {
-      setReason(null);
-      setDetails('');
-    }
-  }, [target]);
-
   const submit = () => {
-    if (!target || !reason) return;
+    if (!reason || !id) return;
     report.mutate(
       {
-        type: target.type,
-        targetId: target.id,
+        type: type === 'user' ? 'user' : 'room',
+        targetId: id,
         reason,
         details: details.trim() || undefined,
       },
       {
         onSuccess: () => {
-          onClose();
-          // Espera o fecho deste Modal antes de abrir o diálogo seguinte (iOS).
-          afterModalClose(() => {
-            void dialog.success({
-              icon: ShieldCheck,
-              title: t('Denúncia enviada'),
-              message: t('Obrigado. A nossa equipa vai analisar e tomar as medidas necessárias.'),
-            });
-          });
+          toast.success(t('Denúncia enviada'), t('Obrigado. A nossa equipa vai analisar.'));
+          router.back();
         },
         onError: (error) =>
           void dialog.fromError(error, {
@@ -75,36 +54,40 @@ export function ReportDialog({
   };
 
   return (
-    <AppDialog
-      visible={!!target}
-      onRequestClose={onClose}
-      tone="danger"
-      icon={Flag}
+    <FormScreen
       title={t('Denunciar')}
-      message={target?.title}
-      primary={{
-        label: t('Enviar denúncia'),
-        onPress: submit,
-        disabled: !reason,
-        loading: report.isPending,
-      }}
-      secondary={{ label: t('Cancelar'), onPress: onClose, disabled: report.isPending }}
+      heading={t('O que se passa?')}
+      description={title}
+      footer={
+        <Button
+          onPress={submit}
+          disabled={!reason || report.isPending}
+          className="h-14 rounded-2xl"
+        >
+          {report.isPending ? <ButtonSpinner color="white" /> : null}
+          <ButtonText>{t('Enviar denúncia')}</ButtonText>
+        </Button>
+      }
     >
-      <VStack className="gap-0.5">
+      <VStack className="gap-3">
         {REPORT_REASONS.map((r) => {
           const selected = reason === r.value;
           return (
             <Pressable
               key={r.value}
               onPress={() => setReason(r.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
               className={cn(
-                'flex-row items-center justify-between rounded-xl px-3 py-3',
-                selected && 'bg-primary-50',
+                'flex-row items-center justify-between rounded-2xl border px-4 py-4',
+                selected
+                  ? 'border-primary-500 bg-primary-50'
+                  : 'border-outline-100 bg-background-0',
               )}
             >
               <Text
                 className={cn(
-                  'text-typography-700',
+                  'text-typography-700 flex-1',
                   selected && 'text-primary-600 font-body-medium',
                 )}
               >
@@ -115,11 +98,10 @@ export function ReportDialog({
           );
         })}
       </VStack>
-
       <VStack className="gap-1">
         <Input
           size="md"
-          className="border-outline-100 bg-background-0 h-24 items-start rounded-lg border py-3"
+          className="border-outline-100 bg-background-0 h-28 items-start rounded-lg py-3"
         >
           <InputField
             value={details}
@@ -135,6 +117,6 @@ export function ReportDialog({
           {details.length}/{MAX_DETAILS}
         </Text>
       </VStack>
-    </AppDialog>
+    </FormScreen>
   );
 }

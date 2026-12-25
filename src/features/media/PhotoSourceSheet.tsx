@@ -1,13 +1,7 @@
 import { Camera, Images } from 'lucide-react-native';
 import type React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '@/components/ui/actionsheet';
+import { AppSheet } from '@/components/sheet/AppSheet';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -59,24 +53,15 @@ export function PhotoSourceSheet({
   };
 
   return (
-    <Actionsheet isOpen={isOpen} onClose={onClose} closeOnOverlayClick>
-      <ActionsheetBackdrop />
-      <ActionsheetContent>
-        <ActionsheetDragIndicatorWrapper>
-          <ActionsheetDragIndicator />
-        </ActionsheetDragIndicatorWrapper>
-        <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
-          <Text bold size="lg" className="text-typography-900 px-4 pt-2 pb-1">
-            {title}
-          </Text>
-          <Row icon={Camera} label={t('Tirar foto')} onPress={() => void choose('camera')} />
-          <Row
-            icon={Images}
-            label={t('Escolher da galeria')}
-            onPress={() => void choose('library')}
-          />
-        </VStack>
-      </ActionsheetContent>
-    </Actionsheet>
+    <AppSheet isOpen={isOpen} onClose={onClose} title={title} size="menu">
+      <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
+        <Row icon={Camera} label={t('Tirar foto')} onPress={() => void choose('camera')} />
+        <Row
+          icon={Images}
+          label={t('Escolher da galeria')}
+          onPress={() => void choose('library')}
+        />
+      </VStack>
+    </AppSheet>
   );
 }

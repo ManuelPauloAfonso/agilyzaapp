@@ -12,7 +12,6 @@ import {
   formatPrice,
   roomTypeLabels,
 } from '@/features/rooms/format';
-import { residentsLabel } from '@/features/rooms/residents';
 import { roomRuleLabel } from '@/features/rooms/rules';
 import type { Room } from '@/features/rooms/schemas';
 import { t } from '@/i18n';
@@ -91,7 +90,8 @@ export function ReviewStep({
       thumbUrl: photo.thumbUrl ?? null,
     })),
     rules: values.rules,
-    residents: values.residents,
+    residents: room?.residents ?? [],
+    linkedResidents: room?.linkedResidents ?? [],
     status: room?.status ?? 'available',
     reservedPeriods: room?.reservedPeriods ?? [],
     createdAt: room?.createdAt ?? new Date(),
@@ -155,11 +155,6 @@ export function ReviewStep({
           <Text size="sm" className="text-typography-500">
             {rulesLabel}
           </Text>
-          {values.residents.length > 0 ? (
-            <Text size="sm" className="text-typography-500">
-              {residentsLabel(values.residents.length)}
-            </Text>
-          ) : null}
         </Section>
       </VStack>
     </VStack>

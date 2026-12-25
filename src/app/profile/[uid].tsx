@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { InfoRow, SectionCard } from '@/features/bookings/components/InfoCard';
 import { StudentDetails } from '@/features/bookings/components/StudentDetails';
+import { locationLabel } from '@/features/location/country';
 import { avatarUrl } from '@/features/users/avatar-url';
 import { useUserProfile } from '@/features/users/hooks';
 import { accountTypeLabel } from '@/features/users/labels';
@@ -65,7 +66,7 @@ export default function UserProfileScreen() {
 
   const photoURL = avatarUrl(profile.photo, profile.photoURL);
   const country = profile.accountType === 'student' ? profile.country?.trim() : undefined;
-  const location = [profile.city?.trim(), country].filter(Boolean).join(', ');
+  const location = locationLabel(profile.city, country);
   const company = profile.accountType === 'landlord' ? profile.companyName?.trim() : undefined;
   const aboutMe = profile.aboutMe?.trim();
   const hasDetails =

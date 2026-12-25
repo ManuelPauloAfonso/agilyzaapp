@@ -11,7 +11,7 @@ import {
   Phone,
   User,
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
@@ -30,9 +30,7 @@ import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedB
 import { InfoRow, SectionCard } from '@/features/bookings/components/InfoCard';
 import { StudentDetails } from '@/features/bookings/components/StudentDetails';
 import { StudentLocation } from '@/features/bookings/components/StudentLocation';
-import { VisitDialog } from '@/features/bookings/components/VisitDialog';
 import { useBooking, useMarkBookingSeen } from '@/features/bookings/hooks';
-import type { Booking } from '@/features/bookings/schemas';
 import { formatVisit } from '@/features/bookings/visit';
 import { ensureConversation } from '@/features/conversations/api';
 import { declineReasonText } from '@/features/conversations/system-messages';
@@ -51,8 +49,6 @@ export default function RequestDetailScreen() {
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
   const { data: studentProfile } = useUserProfile(booking?.studentId);
-
-  const [visitTarget, setVisitTarget] = useState<Booking | null>(null);
 
   // Marca o pedido como visto quando o senhorio o abre.
   useEffect(() => {
@@ -250,7 +246,10 @@ export default function RequestDetailScreen() {
 
           {/* Proposta aceite: mudar a visita e o estado do quarto. */}
           {booking.status === 'accepted' && booking.landlordId === user?.uid ? (
-            <AcceptedBookingActions booking={booking} onSchedule={() => setVisitTarget(booking)} />
+            <AcceptedBookingActions
+              booking={booking}
+              onSchedule={() => router.push(`/visit/${booking.id}`)}
+            />
           ) : null}
         </VStack>
       </ScrollView>
@@ -273,7 +272,10 @@ export default function RequestDetailScreen() {
             </HStack>
           </Button>
           {pending && booking.landlordId === user?.uid ? (
-            <Button onPress={() => setVisitTarget(booking)} className="h-14 flex-1 rounded-2xl">
+            <Button
+              onPress={() => router.push(`/visit/${booking.id}`)}
+              className="h-14 flex-1 rounded-2xl"
+            >
               <HStack className="items-center gap-2">
                 <Icon as={CalendarCheck} size="sm" className="text-typography-0" />
                 <ButtonText>{t('Aceitar')}</ButtonText>
@@ -282,8 +284,6 @@ export default function RequestDetailScreen() {
           ) : null}
         </HStack>
       </Box>
-
-      <VisitDialog target={visitTarget} onClose={() => setVisitTarget(null)} />
     </Box>
   );
 }

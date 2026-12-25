@@ -39,7 +39,6 @@ import { appUrl } from '@/features/linking/resolve';
 import { formatPrice } from '@/features/rooms/format';
 import { useDeleteRoom, useUpdateRoomStatus } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
-import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockUser } from '@/features/safety/hooks';
 import { useMyProfile } from '@/features/users/hooks';
 import { t } from '@/i18n';
@@ -155,7 +154,6 @@ export function RoomActionsFab({ room }: { room: Room }) {
   const isOwnRoom = !!user && room.ownerId === user.uid;
 
   const [open, setOpen] = useState(false);
-  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
 
   const backdrop = useSharedValue(0);
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
@@ -241,7 +239,11 @@ export function RoomActionsFab({ room }: { room: Room }) {
       { pathname: '/room/[id]', params: { id: room.id } },
       {
         reason: t('Para denunciares, precisas de ter conta.'),
-        onAuthorized: () => setReportTarget({ type: 'room', id: room.id, title: room.title }),
+        onAuthorized: () =>
+          router.push({
+            pathname: '/report',
+            params: { type: 'room', id: room.id, title: room.title },
+          }),
       },
     );
 
@@ -405,8 +407,6 @@ export function RoomActionsFab({ room }: { room: Room }) {
       <View style={[styles.fabWrap, { bottom: fabBottom }]} pointerEvents="box-none">
         <FabButton open={open} onPress={open ? closeMenu : openMenu} />
       </View>
-
-      <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
     </>
   );
 }

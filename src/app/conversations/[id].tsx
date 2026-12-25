@@ -12,20 +12,14 @@ import {
   Send,
   User,
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { AppState, KeyboardAvoidingView, Platform } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
 import { LoadFailedNotice } from '@/components/feedback/LoadFailedNotice';
 import { MessageSkeleton } from '@/components/feedback/skeletons';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '@/components/ui/actionsheet';
+import { DropdownMenu, type MenuAnchor, type MenuOption } from '@/components/menu/DropdownMenu';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -44,10 +38,8 @@ import {
 import { messageReceipts, type Receipt } from '@/features/conversations/receipts';
 import { type Message, otherParticipant } from '@/features/conversations/schemas';
 import { systemMessageText } from '@/features/conversations/system-messages';
-import { ReportDialog, type ReportTarget } from '@/features/safety/components/ReportDialog';
 import { useBlockedUserIds, useBlockUser } from '@/features/safety/hooks';
 import { t } from '@/i18n';
-import { waitForModalClose } from '@/lib/modal';
 import { useKeyboardVisible } from '@/lib/useKeyboardVisible';
 
 type OutboxStatus = 'sending' | 'failed';
@@ -120,30 +112,11 @@ function MessageBubble({
   );
 }
 
-function MenuRow({
-  icon,
-  label,
-  onPress,
-  destructive,
-}: {
-  icon: React.ElementType;
-  label: string;
-  onPress: () => void;
-  destructive?: boolean;
-}) {
-  return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 rounded-xl px-4 py-4">
-      <Icon
-        as={icon}
-        size="md"
-        className={destructive ? 'text-error-600' : 'text-typography-500'}
-      />
-      <Text className={destructive ? 'text-error-600 font-body-medium' : 'text-typography-700'}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
+const MENU: MenuOption<'profile' | 'report' | 'block'>[] = [
+  { key: 'profile', label: t('Ver perfil'), icon: User },
+  { key: 'report', label: t('Denunciar utilizador'), icon: Flag },
+  { key: 'block', label: t('Bloquear utilizador'), icon: Ban, destructive: true },
+];
 
 export default function ConversationScreen() {
   const router = useRouter();
@@ -165,7 +138,7 @@ export default function ConversationScreen() {
   const [text, setText] = useState('');
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const menuAnchor = useRef<MenuAnchor>(null);
 
   const messages = data?.pages.flatMap((p) => p.messages) ?? [];
   const other = conversation ? otherParticipant(conversation, uid) : undefined;
@@ -232,23 +205,16 @@ export default function ConversationScreen() {
     if (other) router.push({ pathname: '/profile/[uid]', params: { uid: other.uid } });
   };
 
-  const handleProfile = async () => {
-    setMenuOpen(false);
-    await waitForModalClose();
-    openProfile();
-  };
-
-  const handleReport = async () => {
-    setMenuOpen(false);
-    // A folha é um Modal: esperar que desapareça antes de abrir outro (iOS).
-    await waitForModalClose();
-    if (other) setReportTarget({ type: 'user', id: other.uid, title: other.name });
+  const handleReport = () => {
+    if (!other) return;
+    router.push({
+      pathname: '/report',
+      params: { type: 'user', id: other.uid, title: other.name },
+    });
   };
 
   const handleBlock = async () => {
-    setMenuOpen(false);
     if (!other) return;
-    await waitForModalClose();
     const r = await dialog.confirm({
       icon: Ban,
       title: t('Bloquear utilizador?'),
@@ -305,9 +271,16 @@ export default function ConversationScreen() {
           </VStack>
         </Pressable>
         {other ? (
-          <Pressable onPress={() => setMenuOpen(true)} className="-mr-2 p-2">
-            <Icon as={MoreHorizontal} size="md" className="text-typography-700" />
-          </Pressable>
+          <View ref={menuAnchor} collapsable={false}>
+            <Pressable
+              onPress={() => setMenuOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('Mais opções')}
+              className="-mr-2 p-2"
+            >
+              <Icon as={MoreHorizontal} size="md" className="text-typography-700" />
+            </Pressable>
+          </View>
         ) : null}
       </HStack>
 
@@ -390,26 +363,17 @@ export default function ConversationScreen() {
         )}
       </KeyboardAvoidingView>
 
-      <Actionsheet isOpen={menuOpen} onClose={() => setMenuOpen(false)} closeOnOverlayClick>
-        <ActionsheetBackdrop />
-        <ActionsheetContent>
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
-          <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
-            <MenuRow icon={User} label={t('Ver perfil')} onPress={handleProfile} />
-            <MenuRow icon={Flag} label={t('Denunciar utilizador')} onPress={handleReport} />
-            <MenuRow
-              icon={Ban}
-              label={t('Bloquear utilizador')}
-              onPress={handleBlock}
-              destructive
-            />
-          </VStack>
-        </ActionsheetContent>
-      </Actionsheet>
-
-      <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
+      <DropdownMenu
+        isOpen={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        anchorRef={menuAnchor}
+        options={MENU}
+        onSelect={(key) => {
+          if (key === 'profile') openProfile();
+          else if (key === 'report') handleReport();
+          else void handleBlock();
+        }}
+      />
     </Box>
   );
 }

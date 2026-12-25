@@ -1,16 +1,9 @@
 import type { CountryCode } from 'libphonenumber-js/max';
 import { Check, ChevronDown, Search, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { FlatList } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-  ActionsheetFlatList,
-} from '@/components/ui/actionsheet';
+import { AppSheet } from '@/components/sheet/AppSheet';
 import {
   FormControl,
   FormControlError,
@@ -128,19 +121,23 @@ export function PhoneField({
   );
 }
 
-function CountrySheet({
+/** Lista de países com pesquisa (telemóvel e país onde o estudante está). */
+export function CountrySheet({
   isOpen,
+  title = t('País do telemóvel'),
+  showDialCode = true,
   selected,
   onClose,
   onSelect,
 }: {
   isOpen: boolean;
-  selected: CountryCode;
+  title?: string;
+  showDialCode?: boolean;
+  selected: CountryCode | undefined;
   onClose: () => void;
   onSelect: (country: Country) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const [query, setQuery] = useState('');
   const results = useMemo(() => searchCountries(query), [query]);
 
@@ -150,64 +147,57 @@ function CountrySheet({
   };
 
   return (
-    <Actionsheet isOpen={isOpen} onClose={close} closeOnOverlayClick snapPoints={[85]}>
-      <ActionsheetBackdrop />
-      <ActionsheetContent style={{ maxHeight: height * 0.85 }}>
-        <ActionsheetDragIndicatorWrapper>
-          <ActionsheetDragIndicator />
-        </ActionsheetDragIndicatorWrapper>
-        <VStack className="w-full gap-3 px-2 pt-2">
-          <Text bold size="lg" className="text-typography-900">
-            {t('País do telemóvel')}
+    <AppSheet isOpen={isOpen} onClose={close} title={title}>
+      <VStack className="w-full gap-3 px-6">
+        <Input size="md" className="bg-background-200 h-12 rounded-2xl px-4">
+          <InputIcon as={Search} className="text-typography-500" />
+          <InputField
+            value={query}
+            onChangeText={setQuery}
+            placeholder={showDialCode ? t('Pesquisar país ou indicativo') : t('Pesquisar país')}
+            autoCorrect={false}
+            className="placeholder:text-typography-500"
+          />
+          {query.length > 0 ? (
+            <InputSlot onPress={() => setQuery('')}>
+              <Icon as={X} size="sm" className="text-typography-400" />
+            </InputSlot>
+          ) : null}
+        </Input>
+      </VStack>
+      <FlatList
+        data={results}
+        keyExtractor={(item: Country) => item.code}
+        keyboardShouldPersistTaps="handled"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 16, paddingTop: 8 }}
+        ListEmptyComponent={
+          <Text size="sm" className="text-typography-500 px-4 py-6 text-center">
+            {t('Nenhum país encontrado.')}
           </Text>
-          <Input size="md" className="bg-background-200 h-12 rounded-2xl px-4">
-            <InputIcon as={Search} className="text-typography-500" />
-            <InputField
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('Pesquisar país ou indicativo')}
-              autoCorrect={false}
-              className="placeholder:text-typography-500"
-            />
-            {query.length > 0 ? (
-              <InputSlot onPress={() => setQuery('')}>
-                <Icon as={X} size="sm" className="text-typography-400" />
-              </InputSlot>
-            ) : null}
-          </Input>
-        </VStack>
-        <ActionsheetFlatList
-          data={results}
-          keyExtractor={(item: Country) => item.code}
-          keyboardShouldPersistTaps="handled"
-          className="w-full"
-          contentContainerStyle={{ paddingBottom: insets.bottom + 16, paddingTop: 8 }}
-          ListEmptyComponent={
-            <Text size="sm" className="text-typography-500 px-4 py-6 text-center">
-              {t('Nenhum país encontrado.')}
-            </Text>
-          }
-          renderItem={({ item: country }: { item: Country }) => {
-            const isSelected = country.code === selected;
-            return (
-              <Pressable
-                onPress={() => {
-                  setQuery('');
-                  onSelect(country);
-                }}
-                className="rounded-xl px-4 py-3"
-              >
-                <HStack className="items-center gap-3">
-                  <Text size="xl">{country.flag}</Text>
-                  <Text className="text-typography-900 flex-1">{country.name}</Text>
+        }
+        renderItem={({ item: country }: { item: Country }) => {
+          const isSelected = country.code === selected;
+          return (
+            <Pressable
+              onPress={() => {
+                setQuery('');
+                onSelect(country);
+              }}
+              className="px-6 py-3"
+            >
+              <HStack className="items-center gap-3">
+                <Text size="xl">{country.flag}</Text>
+                <Text className="text-typography-900 flex-1">{country.name}</Text>
+                {showDialCode ? (
                   <Text className="text-typography-500">{country.dialCode}</Text>
-                  {isSelected ? <Icon as={Check} size="md" className="text-primary-600" /> : null}
-                </HStack>
-              </Pressable>
-            );
-          }}
-        />
-      </ActionsheetContent>
-    </Actionsheet>
+                ) : null}
+                {isSelected ? <Icon as={Check} size="md" className="text-primary-600" /> : null}
+              </HStack>
+            </Pressable>
+          );
+        }}
+      />
+    </AppSheet>
   );
 }

@@ -8,6 +8,7 @@ import {
   Outfit_700Bold,
   useFonts,
 } from '@expo-google-fonts/outfit';
+import { defaultShouldDehydrateQuery } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DefaultTheme, type Href, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -65,8 +66,16 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <PersistQueryClientProvider
         client={queryClient}
-        // Mudar o `buster` quando muda a forma dos dados guardados (2: moradores).
-        persistOptions={{ persister, maxAge: PERSIST_MAX_AGE, buster: '2' }}
+        // Mudar o `buster` quando muda a forma dos dados guardados (3: residentes com conta).
+        persistOptions={{
+          persister,
+          maxAge: PERSIST_MAX_AGE,
+          buster: '3',
+          dehydrateOptions: {
+            shouldDehydrateQuery: (query) =>
+              query.meta?.persist !== false && defaultShouldDehydrateQuery(query),
+          },
+        }}
       >
         <ThemeProvider value={lightTheme}>
           <GluestackUIProvider mode="light">
@@ -137,6 +146,14 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
             <Stack.Screen name="requests/[id]" />
             <Stack.Screen name="reservation/[id]" />
             <Stack.Screen name="notifications" />
+            <Stack.Screen name="visit/[bookingId]" />
+            <Stack.Screen name="report" />
+            <Stack.Screen name="residents/[roomId]/index" />
+            <Stack.Screen name="residents/[roomId]/add" />
+            <Stack.Screen name="residents/[roomId]/edit" />
+            <Stack.Screen name="my-home" />
+            <Stack.Screen name="roommate-profile" />
+            <Stack.Screen name="delete-account" />
           </Stack.Protected>
 
           {/* Catálogo de diálogos/skeletons: só em desenvolvimento. */}

@@ -3,6 +3,7 @@ import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestor
 import { useEffect } from 'react';
 import { useAuthUser } from '@/features/auth/hooks';
 import { type ConversationSeed, writeSystemMessage } from '@/features/conversations/api';
+import { locationLabel } from '@/features/location/country';
 import { roomKeys } from '@/features/rooms/queries';
 import type { Room } from '@/features/rooms/schemas';
 import { useMyProfile, useUserProfile } from '@/features/users/hooks';
@@ -252,5 +253,5 @@ export function useStudentLocation(booking: Booking): string {
   const city = student.city ?? profile?.city?.trim();
   const country =
     student.country ?? (profile?.accountType === 'student' ? profile.country : undefined);
-  return [city, country].filter((part): part is string => !!part).join(', ');
+  return locationLabel(city, country);
 }

@@ -1,7 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
 import { t } from '@/i18n';
-import { MAX_RESIDENTS, residentSchema, storedResidentsSchema } from './residents';
+import { linkedResidentSchema, storedResidentsSchema } from './residents';
 
 const date = z.instanceof(Timestamp).transform((t) => t.toDate());
 
@@ -61,8 +61,9 @@ export const roomSchema = z.object({
   availableFrom: date,
   photos: z.array(roomPhotoSchema).catch([]),
   rules: z.array(roomRuleSchema).catch([]),
-  /** Quem já vive na casa: perfis anónimos (ver `residents.ts`). */
+  /** Quem já vive na casa, sem e com conta: perfis anónimos (ver `residents.ts`). */
   residents: storedResidentsSchema,
+  linkedResidents: z.array(linkedResidentSchema).catch([]),
   status: z.enum(['available', 'rented', 'paused']),
   /**
    * Datas já reservadas (pedidos aceites que o senhorio reservou). Mantido pela
@@ -90,6 +91,5 @@ export const roomFormSchema = z.object({
   floor: z.coerce.number().int().min(0, t('Mínimo 0')).max(50, t('Máximo 50')),
   availableFrom: z.date(),
   rules: z.array(roomRuleSchema),
-  residents: z.array(residentSchema).max(MAX_RESIDENTS),
 });
 export type RoomForm = z.infer<typeof roomFormSchema>;

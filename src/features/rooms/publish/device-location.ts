@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 import { roundCoordinate } from './cities';
 
 export type DeviceLocationResult =
-  | { ok: true; lat: number; lng: number; city?: string; area?: string }
+  | { ok: true; lat: number; lng: number; city?: string; area?: string; countryCode?: string }
   | { ok: false; reason: 'services-off' | 'denied' | 'unavailable' };
 
 /** Tempo máximo à espera do GPS (dentro de casa pode nunca responder). */
@@ -38,6 +38,7 @@ async function placeOf(latitude: number, longitude: number) {
     return {
       city: place.city ?? place.subregion ?? undefined,
       area: place.district ?? undefined,
+      countryCode: place.isoCountryCode ?? undefined,
     };
   } catch {
     return {};

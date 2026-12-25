@@ -1,6 +1,9 @@
 import { cn } from '@gluestack-ui/nativewind-utils/cn';
 import { Bath, BedDouble, MapPin, MoreHorizontal } from 'lucide-react-native';
+import { type RefObject, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { AppImage } from '@/components/feedback/AppImage';
+import type { MenuAnchor } from '@/components/menu/DropdownMenu';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { Icon } from '@/components/ui/icon';
@@ -70,11 +73,13 @@ export function RoomCard({
   onPress?: () => void;
   /** `preview`: pré-visualização ao publicar (sem toque nem botão de guardar). */
   variant?: 'default' | 'owner' | 'preview';
-  onMore?: () => void;
+  /** Abre o menu do quarto junto ao botão "…". */
+  onMore?: (anchor: RefObject<MenuAnchor | null>) => void;
   /** Estado de guardado vindo do ecrã (listas). Sem `onToggleSave`, o cartão lê-o sozinho. */
   saved?: boolean;
   onToggleSave?: (roomId: string, saved: boolean) => void;
 }) {
+  const moreRef = useRef<MenuAnchor>(null);
   const isOwner = variant === 'owner';
   const isPreview = variant === 'preview';
 
@@ -93,12 +98,16 @@ export function RoomCard({
             </Text>
           </Box>
           {isOwner && onMore ? (
-            <Pressable
-              onPress={onMore}
-              className="border-outline-200 bg-background-0/80 absolute top-4 right-4 rounded-xl border p-2"
-            >
-              <Icon as={MoreHorizontal} size="md" className="text-typography-700" />
-            </Pressable>
+            <View ref={moreRef} collapsable={false} style={styles.more}>
+              <Pressable
+                onPress={() => onMore(moreRef)}
+                accessibilityRole="button"
+                accessibilityLabel={t('Mais opções')}
+                className="border-outline-200 bg-background-0/80 rounded-xl border p-2"
+              >
+                <Icon as={MoreHorizontal} size="md" className="text-typography-700" />
+              </Pressable>
+            </View>
           ) : null}
         </Box>
 
@@ -140,3 +149,5 @@ export function RoomCard({
     </PressableScale>
   );
 }
+
+const styles = StyleSheet.create({ more: { position: 'absolute', top: 16, right: 16 } });

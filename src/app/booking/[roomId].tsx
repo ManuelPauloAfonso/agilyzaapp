@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   CircleCheck,
   MapPin,
-  Send,
   User,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
@@ -19,6 +18,7 @@ import { dialog } from '@/components/dialog';
 import { AppImage } from '@/components/feedback/AppImage';
 import { DetailLoading } from '@/components/feedback/LoadFailedNotice';
 import { Skeleton } from '@/components/feedback/Skeleton';
+import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { DropdownMenu, type MenuAnchor } from '@/components/menu/DropdownMenu';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
@@ -51,6 +51,7 @@ import {
   bookingRequestSchema,
   DURATION_OPTIONS,
 } from '@/features/bookings/schemas';
+import { locationLabel } from '@/features/location/country';
 import { PhoneField } from '@/features/phone/PhoneField';
 import { formatPrice, photoSource } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
@@ -84,6 +85,7 @@ function BookingSkeleton() {
 export default function BookingScreen() {
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const router = useRouter();
+  const toast = useFeedbackToast();
   const insets = useSafeAreaInsets();
   const roomQuery = useRoom(roomId, { live: true });
   const { data: room, error: roomError } = roomQuery;
@@ -134,17 +136,12 @@ export default function BookingScreen() {
         message: data.message,
       },
       {
-        onSuccess: async () => {
-          const toBookings = await dialog.success({
-            icon: Send,
-            title: t('Proposta enviada'),
-            message: t(
-              'O senhorio já pode ver a sua proposta e o seu perfil. Se aceitar, recebe uma notificação com o dia da visita.',
-            ),
-            primaryLabel: t('Ver propostas'),
-            secondaryLabel: t('Voltar ao início'),
-          });
-          router.replace(toBookings ? '/my-bookings' : '/');
+        onSuccess: () => {
+          toast.success(
+            t('Proposta enviada'),
+            t('Se o senhorio aceitar, recebe uma notificação com o dia da visita.'),
+          );
+          router.replace('/my-bookings');
         },
         onError: (error) =>
           void dialog.fromError(error, {
@@ -158,7 +155,7 @@ export default function BookingScreen() {
   const sending = createBooking.isPending;
 
   const student = profile?.accountType === 'student' ? profile : undefined;
-  const location = [student?.city?.trim(), student?.country?.trim()].filter(Boolean).join(', ');
+  const location = locationLabel(student?.city, student?.country);
   const incomplete = !student?.university || !student.course || !student.aboutMe;
 
   if ((!room && !isFinalError(roomError)) || activePending) {

@@ -78,11 +78,13 @@ export function RoomMatchCard({ room }: { room: Room }) {
       ) : (
         <>
           <Text size="sm" className="text-typography-500">
-            {t('Se o senhorio também tiver interesse, é um match e a conversa abre logo.')}
+            {t(
+              'O senhorio vê o seu primeiro nome, a foto e a universidade. Se também tiver interesse, é um match e a conversa abre logo.',
+            )}
           </Text>
           <Button
             variant={invited ? 'solid' : 'outline'}
-            onPress={() => (invited ? interest.accept() : void interest.show())}
+            onPress={interest.show}
             disabled={interest.isPending}
             className="h-12 rounded-2xl"
           >

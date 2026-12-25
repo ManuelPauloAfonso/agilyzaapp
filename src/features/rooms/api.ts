@@ -21,7 +21,6 @@ import { t } from '@/i18n';
 import { db } from '@/lib/firebase';
 import { isUnknownEmpty, isUnknownMissing } from '@/lib/firestore-read';
 import type { RoomFilters } from './queries';
-import { encodeResidents } from './residents';
 import { type Room, type RoomForm, type RoomPhoto, roomSchema } from './schemas';
 
 const PAGE = 20;
@@ -138,7 +137,6 @@ function roomContent(form: RoomForm) {
     floor: form.floor,
     availableFrom: Timestamp.fromDate(form.availableFrom),
     rules: form.rules,
-    residents: encodeResidents(form.residents),
   };
 }
 

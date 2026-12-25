@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarX, CircleCheck, RotateCcw } from 'lucide-react-native';
+import { CalendarCheck, CalendarX } from 'lucide-react-native';
 import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { Box } from '@/components/ui/box';
@@ -26,7 +26,7 @@ export function AcceptedBookingActions({
   onSchedule,
 }: {
   booking: Booking;
-  /** Abre o `VisitDialog` do ecrã. */
+  /** Abre o ecrã de marcar a visita. */
   onSchedule: () => void;
 }) {
   const toast = useFeedbackToast();
@@ -58,17 +58,8 @@ export function AcceptedBookingActions({
     );
   };
 
-  const toggleRented = async () => {
+  const toggleRented = () => {
     const next = rented ? 'available' : 'rented';
-    const r = await dialog.confirm({
-      icon: rented ? RotateCcw : CircleCheck,
-      title: rented ? t('Marcar como disponível?') : t('Marcar como arrendado?'),
-      message: rented
-        ? t('O quarto volta a aparecer na pesquisa e a receber propostas.')
-        : t('O quarto deixa de aparecer na pesquisa e de receber propostas novas.'),
-      confirmLabel: rented ? t('Marcar como disponível') : t('Marcar como arrendado'),
-    });
-    if (!r.ok) return;
     updateRoomStatus.mutate(
       { roomId: booking.roomId, status: next },
       {
@@ -77,7 +68,7 @@ export function AcceptedBookingActions({
         onError: (error) =>
           void dialog.fromError(error, {
             title: t('Não foi possível atualizar o quarto'),
-            onRetry: () => void toggleRented(),
+            onRetry: toggleRented,
           }),
       },
     );

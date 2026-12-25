@@ -60,6 +60,10 @@ function mapAppPath(segments: string[], query: URLSearchParams): AppLink | null 
       return id
         ? single(true, (roomId) => `/match/${roomId}`)
         : { href: '/match', requiresAuth: true };
+    case 'casa':
+      return id ? null : { href: '/my-home', requiresAuth: true };
+    case 'residentes':
+      return single(true, (roomId) => `/residents/${roomId}`);
     case 'reserva':
       return single(true, (bookingId) => `/reservation/${bookingId}`);
     case 'auth': {

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Heart, HeartOff, PartyPopper } from 'lucide-react-native';
+import { HeartOff, PartyPopper } from 'lucide-react-native';
 import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { t } from '@/i18n';
@@ -49,29 +49,18 @@ export function useRoomInterest(roomId: string, studentId: string | undefined) {
       },
     );
 
-  const show = async () => {
-    const r = await dialog.confirm({
-      icon: Heart,
-      title: t('Mostrar interesse?'),
-      message: t(
-        'O senhorio vê o seu primeiro nome, a foto e a universidade. Se também tiver interesse, é um match e a conversa abre logo.',
-      ),
-      confirmLabel: t('Tenho interesse'),
-    });
-    if (r.ok) send();
-  };
-
   const withdraw = async (invited: boolean) => {
-    const r = await dialog.confirm({
-      icon: HeartOff,
-      title: invited ? t('Recusar convite?') : t('Retirar interesse?'),
-      message: invited
-        ? t('O senhorio não o volta a convidar para este quarto. Pode mudar de ideias mais tarde.')
-        : t('O senhorio deixa de o ver na lista de interessados.'),
-      confirmLabel: invited ? t('Recusar convite') : t('Retirar interesse'),
-      destructive: true,
-    });
-    if (!r.ok) return;
+    // Retirar o interesse desfaz-se com um toque; recusar um convite não.
+    if (invited) {
+      const r = await dialog.confirm({
+        icon: HeartOff,
+        title: t('Recusar convite?'),
+        message: t('O senhorio não o volta a convidar para este quarto.'),
+        confirmLabel: t('Recusar convite'),
+        destructive: true,
+      });
+      if (!r.ok) return;
+    }
     mutate(
       { roomId, interested: false },
       {
@@ -82,7 +71,7 @@ export function useRoomInterest(roomId: string, studentId: string | undefined) {
     );
   };
 
-  return { show, accept: send, withdraw, isPending };
+  return { show: send, withdraw, isPending };
 }
 
 /** Senhorio: convidar um estudante (ou aceitar o interesse dele). */

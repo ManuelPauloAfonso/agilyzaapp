@@ -1,10 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
-import { Mail, MailCheck, MailWarning } from 'lucide-react-native';
+import { Mail, MailCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dialog } from '@/components/dialog';
 import { useFeedbackToast } from '@/components/feedback/useFeedbackToast';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
@@ -67,13 +66,10 @@ export default function VerifyEmailScreen() {
     check.mutate(undefined, {
       onSuccess: (confirmed) => {
         if (confirmed) return;
-        void dialog.warning({
-          icon: MailWarning,
-          title: t('Email ainda não confirmado'),
-          message: t('Abra o link que lhe enviámos e volte aqui. Veja também na pasta de spam.'),
-          detail: user?.email ? { icon: Mail, text: user.email } : undefined,
-          primaryLabel: t('Entendi'),
-        });
+        toast.info(
+          t('Email ainda não confirmado'),
+          t('Abra o link que lhe enviámos e volte aqui. Veja também na pasta de spam.'),
+        );
       },
       onError: (error) =>
         void showAuthError(error, {

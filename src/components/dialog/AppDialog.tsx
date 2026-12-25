@@ -25,6 +25,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { t } from '@/i18n';
 import { SHADOW } from '@/lib/shadows';
 import { TEXT_SCALE } from '@/theme/text-scale';
 
@@ -65,8 +66,6 @@ export type AppDialogProps = {
   /** Conteúdo extra (campos, listas) entre a mensagem e os botões. */
   children?: React.ReactNode;
   primary?: AppDialogAction;
-  /** Botões extra por baixo do principal (ex.: "Confirmar com Google"). */
-  footer?: React.ReactNode;
   /** Ação secundária em link por baixo (ex.: "Cancelar", "Agora não"). */
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
   /** Muda quando o conteúdo é outro diálogo (repete a animação de entrada). */
@@ -78,6 +77,8 @@ const MARGIN = 16;
 /** Margem lateral do cartão (o `px-7` do tema no iOS/Android). */
 const SIDE_MARGIN = 24.5;
 const MAX_WIDTH = 340;
+/** Todos os diálogos têm a mesma altura; só crescem se o texto não couber (letra grande). */
+const CARD_HEIGHT = 408;
 
 const ICON_STYLE: Record<AppDialogTone, { halo: string; circle: string; icon: string }> = {
   success: { halo: 'bg-success-50', circle: 'bg-success-500', icon: 'text-typography-0' },
@@ -89,12 +90,13 @@ const ICON_STYLE: Record<AppDialogTone, { halo: string; circle: string; icon: st
 /**
  * Diálogo único da app: fundo escuro a 50 %, cartão branco centrado (máx. 340)
  * com animação, ícone num círculo com halo da cor do tom, título, mensagem, botão
- * principal a toda a largura e ação secundária em link. Se não couber no ecrã
+ * principal a toda a largura e ação secundária em link. O tamanho é sempre o
+ * mesmo, com os botões no fundo. Se não couber no ecrã
  * (letra grande, teclado aberto), o conteúdo faz scroll e os botões ficam fixos.
  *
  * Para mensagens e confirmações usa a API imperativa `dialog.*` (./index.ts),
- * que desenha este componente no `DialogHost`. Usa `<AppDialog>` diretamente só
- * para diálogos com conteúdo próprio (ex.: Denunciar, Apagar conta).
+ * que desenha este componente no `DialogHost`. Formulários não vão em diálogos: são
+ * ecrãs (`FormScreen`).
  */
 export function AppDialog({
   visible,
@@ -108,7 +110,6 @@ export function AppDialog({
   detail,
   children,
   primary,
-  footer,
   secondary,
   animationKey,
 }: AppDialogProps) {
@@ -161,12 +162,18 @@ export function AppDialog({
             { paddingTop: insets.top + MARGIN, paddingBottom: insets.bottom + MARGIN },
           ]}
         >
-          <View style={StyleSheet.absoluteFill} className="bg-black/50" />
+          {/* Tocar fora fecha, como "Cancelar". */}
+          <Pressable
+            onPress={onRequestClose}
+            accessibilityLabel={t('Fechar')}
+            style={StyleSheet.absoluteFill}
+            className="bg-black/50"
+          />
 
           <Animated.View style={[styles.cardWrap, { width: cardWidth }, cardStyle]}>
             <View
               style={[SHADOW.soft2, styles.card]}
-              className="bg-background-0 gap-6 rounded-3xl px-6 pt-6 pb-8"
+              className="bg-background-0 gap-4 rounded-3xl px-6 pt-6 pb-6"
             >
               <ScrollView
                 style={styles.scroll}
@@ -174,26 +181,26 @@ export function AppDialog({
                 bounces={false}
                 keyboardShouldPersistTaps="handled"
               >
-                <VStack className="items-center gap-6">
+                <VStack className="items-center gap-4">
                   {busy ? (
-                    <Box className="bg-primary-50 h-20 w-20 items-center justify-center rounded-full">
+                    <Box className="bg-primary-50 h-16 w-16 items-center justify-center rounded-full">
                       <Spinner size="large" color="#E30A14" />
                     </Box>
                   ) : icon ? (
                     <Animated.View style={checkStyle}>
                       <View
                         className={cn(
-                          'h-20 w-20 items-center justify-center rounded-full',
+                          'h-16 w-16 items-center justify-center rounded-full',
                           iconStyle.halo,
                         )}
                       >
                         <View
                           className={cn(
-                            'h-14 w-14 items-center justify-center rounded-full',
+                            'h-12 w-12 items-center justify-center rounded-full',
                             iconStyle.circle,
                           )}
                         >
-                          <Icon as={icon} size="xl" className={iconStyle.icon} />
+                          <Icon as={icon} size="lg" className={iconStyle.icon} />
                         </View>
                       </View>
                     </Animated.View>
@@ -202,7 +209,7 @@ export function AppDialog({
                   <VStack className="gap-2 self-stretch">
                     <Text
                       bold
-                      size="2xl"
+                      size="xl"
                       maxFontSizeMultiplier={TEXT_SCALE.nav}
                       className="text-typography-900 text-center"
                     >
@@ -248,8 +255,8 @@ export function AppDialog({
                 </VStack>
               </ScrollView>
 
-              {primary || footer || secondary ? (
-                <VStack className="gap-3 self-stretch">
+              {primary || secondary ? (
+                <VStack className="gap-1 self-stretch">
                   {primary ? (
                     <DialogButton
                       label={primary.label}
@@ -259,7 +266,6 @@ export function AppDialog({
                       loading={primary.loading}
                     />
                   ) : null}
-                  {footer}
                   {secondary ? (
                     <Pressable
                       onPress={secondary.onPress}
@@ -286,8 +292,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   cardWrap: { flexShrink: 1 },
-  card: { flexShrink: 1 },
-  scroll: { flexGrow: 0, flexShrink: 1 },
+  card: { flexShrink: 1, minHeight: CARD_HEIGHT },
+  // Ocupa o espaço livre: os botões ficam sempre no fundo do cartão.
+  scroll: { flexGrow: 1, flexShrink: 1 },
   // Folga para o "pop" do ícone não ser cortado em cima pelo ScrollView.
   scrollContent: { paddingTop: 8 },
 });

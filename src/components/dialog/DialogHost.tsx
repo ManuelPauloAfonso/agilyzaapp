@@ -54,16 +54,11 @@ export function DialogHost() {
       }
     >
       {current?.input ? (
-        <Input
-          size="md"
-          className="border-outline-100 bg-background-0 h-24 items-start rounded-lg border py-3"
-        >
+        <Input size="md" className="border-outline-100 bg-background-0 h-12 rounded-lg border">
           <InputField
             value={text}
             onChangeText={setText}
             placeholder={current.input.placeholder ?? t('Escreva aqui...')}
-            multiline
-            textAlignVertical="top"
             className="placeholder:text-typography-400"
           />
         </Input>

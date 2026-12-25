@@ -6,6 +6,7 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { studentTypeFor } from '@/features/location/country';
 import { unregisterPushToken } from '@/features/notifications/api';
 import { getCurrentPushToken } from '@/features/notifications/token';
 import { withoutUndefined } from '@/features/users/api';
@@ -77,8 +78,9 @@ async function createProfile(user: User, input: RegisterInput) {
       ? {
           ...base,
           accountType: 'student',
-          studentType: input.studentType,
-          ...(input.studentType === 'international' ? { country: input.country } : {}),
+          studentType: studentTypeFor(input.country),
+          country: input.country,
+          city: input.city,
         }
       : {
           ...base,

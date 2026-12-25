@@ -4,13 +4,16 @@ import { z } from 'zod';
 
 import { addHobby, commonHobbies, hasContact, toggleHobby } from '../hobbies/hobbies';
 import {
-  commonText,
   draftToResident,
   emptyResidentDraft,
   encodeResidents,
+  inCommon,
+  linkedResidentSchema,
+  occupationText,
   type Resident,
   residentsLabel,
   residentTitle,
+  residentToDraft,
   storedResidentsSchema,
 } from './residents';
 
@@ -18,6 +21,7 @@ const person = (p: Partial<Resident> = {}): Resident => ({
   gender: 'female',
   age: 22,
   occupation: 'worker',
+  detail: null,
   hobbies: [],
   consent: true,
   ...p,
@@ -25,7 +29,7 @@ const person = (p: Partial<Resident> = {}): Resident => ({
 
 test('guardar e ler devolve o mesmo, só com os campos previstos', () => {
   const list = [
-    person({ hobbies: ['music', 'Surf'] }),
+    person({ hobbies: ['music', 'Surf'], detail: 'Enfermeira' }),
     person({ gender: null, age: null, occupation: null }),
   ];
   const extra = list.map((r) => ({ ...r, name: 'Ana', uid: 'x' }));
@@ -55,7 +59,7 @@ test('título só com o que se sabe', () => {
   assert.equal(residentTitle(person()), 'Mulher · 22 anos');
   assert.equal(residentTitle(person({ age: null })), 'Mulher');
   assert.equal(residentTitle(person({ gender: null })), '22 anos');
-  assert.equal(residentTitle(person({ gender: null, age: null })), 'Morador');
+  assert.equal(residentTitle(person({ gender: null, age: null })), 'Residente');
   assert.equal(residentsLabel(1), '1 pessoa vive aqui');
   assert.equal(residentsLabel(5), '5 pessoas vivem aqui');
 });
@@ -66,7 +70,7 @@ test('guardar um morador exige autorização, maioridade e nenhum contacto', () 
   assert.ok(draftToResident({ ...draft, consent: false }).errors?.consent);
   assert.ok(draftToResident({ ...draft, age: '17' }).errors?.age);
   assert.ok(draftToResident({ ...draft, age: '' }).errors?.empty);
-  assert.ok(draftToResident({ ...draft, occupation: 'Liga 912 345 678' }).errors?.occupation);
+  assert.ok(draftToResident({ ...draft, detail: 'Liga 912 345 678' }).errors?.detail);
   assert.ok(hasContact('ana@x.pt') && !hasContact('Filmes dos anos 80'));
 });
 
@@ -80,20 +84,42 @@ test('hobbies: iguais aos predefinidos, repetidos e limite', () => {
   assert.deepEqual(commonHobbies(['music', 'Surf'], ['surf', 'gym']), ['Surf']);
 });
 
+test('ocupação com curso ou profissão', () => {
+  const text = (occupation: string | null, detail: string | null) =>
+    occupationText(person({ occupation, detail }));
+  assert.equal(text('student', 'Economia'), 'Estudante de Economia');
+  assert.equal(text('worker', 'Enfermeira'), 'Enfermeira');
+  assert.equal(text('working_student', 'Direito'), 'Trabalhador-estudante · Direito');
+  assert.equal(text('Enfermeiro', null), 'Enfermeiro');
+  assert.equal(text(null, null), null);
+  // Profissões escritas antes de haver `detail`.
+  const draft = residentToDraft(person({ occupation: 'Enfermeiro' }));
+  assert.deepEqual([draft.occupation, draft.detail], ['worker', 'Enfermeiro']);
+});
+
+test('residente com conta: campos estranhos ficam vazios e os outros não passam', () => {
+  assert.deepEqual(linkedResidentSchema.parse({ gender: 'x', age: 19, name: 'Ana' }), {
+    gender: null,
+    age: 19,
+    occupation: null,
+    detail: null,
+    hobbies: [],
+    consent: true,
+  });
+});
+
 test('o que têm em comum', () => {
-  const house = [person({ hobbies: ['music', 'gym'] }), person({ hobbies: ['music', 'reading'] })];
-  assert.equal(commonText(['music', 'reading'], house), 'Tens 2 hobbies em comum com esta casa');
-  assert.equal(commonText(['music'], house), 'Tens 1 hobby em comum com esta casa');
-  assert.equal(commonText(['art'], house), null);
-  const students = [...house, person({ occupation: 'Estudante de Direito' })];
-  assert.equal(commonText(['art'], students), 'Também vivem estudantes nesta casa');
-  assert.match(commonText(['music'], students) ?? '', /e também há estudantes/);
+  const house = [
+    person({ hobbies: ['music', 'gym'] }),
+    person({ occupation: 'student', detail: 'Economia', hobbies: ['reading'] }),
+  ];
+  assert.deepEqual(inCommon({ hobbies: ['music', 'art'], course: 'economia ' }, house), {
+    hobbies: ['music'],
+    points: ['Há quem estude o mesmo que tu'],
+  });
+  assert.deepEqual(inCommon({ hobbies: [], course: 'Direito' }, house).points, [
+    'Também vivem estudantes nesta casa',
+  ]);
   // Género e idade não contam.
-  assert.equal(
-    commonText(
-      ['music'],
-      house.map((r) => ({ ...r, gender: 'male', age: 60 })),
-    ),
-    commonText(['music'], house),
-  );
+  assert.deepEqual(inCommon({ hobbies: [] }, [person()]), { hobbies: [], points: [] });
 });

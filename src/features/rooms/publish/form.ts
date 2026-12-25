@@ -17,7 +17,6 @@ export function emptyPublishValues(): PublishFormValues {
     floor: 0,
     availableFrom: new Date(),
     rules: [],
-    residents: [],
     photos: [],
   };
 }
@@ -38,7 +37,6 @@ export function roomToPublishValues(room: Room): PublishFormValues {
     floor: room.floor,
     availableFrom: room.availableFrom,
     rules: room.rules,
-    residents: room.residents,
     photos: room.photos.map(
       (photo, index): PublishPhoto => ({
         id: photo.publicId ?? `photo-${index}`,

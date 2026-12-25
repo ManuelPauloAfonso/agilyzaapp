@@ -2,7 +2,7 @@
   "ios": {
     "NSCameraUsageDescription": "Agyliza uses the camera to take photos of the room you're listing and for your profile photo.",
     "NSPhotoLibraryUsageDescription": "Agyliza accesses your photos to publish them in your room listing and as your profile photo.",
-    "NSLocationWhenInUseUsageDescription": "Agyliza uses your location, only while the app is open, to show the room's approximate area in the listing.",
+    "NSLocationWhenInUseUsageDescription": "Agyliza uses your location, only while the app is open, to show the room's approximate area in the listing and your current city and country on your profile.",
     "NSFaceIDUsageDescription": "Agyliza uses Face ID to confirm your identity."
   }
 }

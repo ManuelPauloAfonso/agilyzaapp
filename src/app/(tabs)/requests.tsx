@@ -27,7 +27,6 @@ import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
 import { AcceptedBookingActions } from '@/features/bookings/components/AcceptedBookingActions';
 import { StudentLocation } from '@/features/bookings/components/StudentLocation';
-import { VisitDialog } from '@/features/bookings/components/VisitDialog';
 import {
   useDeclineBooking,
   useMarkBookingSeen,
@@ -178,7 +177,6 @@ export default function RequestsScreen() {
   const { data: profile } = useMyProfile();
 
   const [tab, setTab] = useState<Tab>('pending');
-  const [visitTarget, setVisitTarget] = useState<Booking | null>(null);
   const markedRef = useRef<Set<string>>(new Set());
 
   // Ao abrir a aba, marca as propostas pendentes como vistas (limpa o badge).
@@ -318,7 +316,7 @@ export default function RequestsScreen() {
               <RequestCard
                 booking={item}
                 onOpen={() => handleOpen(item)}
-                onSchedule={() => setVisitTarget(item)}
+                onSchedule={() => router.push(`/visit/${item.id}`)}
                 onDecline={() => handleDecline(item)}
                 onMessage={() => handleMessage(item)}
                 deciding={declineBooking.isPending}
@@ -343,7 +341,6 @@ export default function RequestsScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
-      <VisitDialog target={visitTarget} onClose={() => setVisitTarget(null)} />
     </Box>
   );
 }

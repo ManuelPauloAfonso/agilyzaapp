@@ -15,7 +15,7 @@ export const EMAIL_REPLY_TO = 'hello@agilyza.pt';
  * iPhone abre-a no ecrã certo (Universal Link, ficheiro
  * `/.well-known/apple-app-site-association` do site); sem a app, o site mostra a
  * página "Abrir na Agilyza". Os caminhos são os de `src/features/linking/resolve.ts`
- * da app: `/quarto/<id>`, `/chat/<id>`, `/reserva/<id>`, `/match/<quarto>`, `/mensagens`, `/auth/acao`.
+ * da app: `/quarto/<id>`, `/chat/<id>`, `/reserva/<id>`, `/match/<quarto>`, `/casa`, `/residentes/<quarto>`, `/mensagens`, `/auth/acao`.
  *
  * O click tracking da Resend tem de estar desligado no domínio: reescreve os
  * links para um domínio da Resend e o iPhone deixa de abrir a app.

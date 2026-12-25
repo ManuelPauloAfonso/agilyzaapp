@@ -14,16 +14,10 @@ import {
   UserPlus,
 } from 'lucide-react-native';
 import type React from 'react';
-import { Linking, ScrollView, useWindowDimensions } from 'react-native';
+import { Linking, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '@/components/dialog';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '@/components/ui/actionsheet';
+import { AppSheet } from '@/components/sheet/AppSheet';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -63,7 +57,6 @@ function MenuRow({ item, onPress }: { item: MenuItem; onPress: () => void }) {
 export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const { user } = useAuthUser();
   const { data: profile } = useMyProfile();
   const signOut = useSignOut();
@@ -156,21 +149,14 @@ export function HomeMenuSheet({ isOpen, onClose }: { isOpen: boolean; onClose: (
   };
 
   return (
-    <Actionsheet isOpen={isOpen} onClose={onClose} closeOnOverlayClick>
-      <ActionsheetBackdrop />
-      <ActionsheetContent>
-        <ActionsheetDragIndicatorWrapper>
-          <ActionsheetDragIndicator />
-        </ActionsheetDragIndicatorWrapper>
-        {/* Com letra grande o menu pode não caber: faz scroll em vez de cortar. */}
-        <ScrollView style={{ maxHeight: height * 0.8 }} bounces={false}>
-          <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
-            {items.map((item) => (
-              <MenuRow key={item.key} item={item} onPress={() => choose(item)} />
-            ))}
-          </VStack>
-        </ScrollView>
-      </ActionsheetContent>
-    </Actionsheet>
+    <AppSheet isOpen={isOpen} onClose={onClose} title={t('Menu')}>
+      <ScrollView style={{ flex: 1 }} bounces={false}>
+        <VStack className="w-full px-2" style={{ paddingBottom: insets.bottom + 8 }}>
+          {items.map((item) => (
+            <MenuRow key={item.key} item={item} onPress={() => choose(item)} />
+          ))}
+        </VStack>
+      </ScrollView>
+    </AppSheet>
   );
 }

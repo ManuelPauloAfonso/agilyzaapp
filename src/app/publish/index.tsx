@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { onlineManager } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, FilePen, House, MapPinOff, ShieldAlert, Users } from 'lucide-react-native';
+import { ChevronLeft, FilePen, ShieldAlert } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { type Resolver, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -18,6 +18,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAuthUser } from '@/features/auth/hooks';
+import { showLocationError } from '@/features/location/location-dialogs';
 import { usePublishRoom, useRoom } from '@/features/rooms/hooks';
 import { isCityCenter } from '@/features/rooms/publish/cities';
 import { DetailsStep } from '@/features/rooms/publish/components/DetailsStep';
@@ -46,7 +47,7 @@ const STEP_FIELDS: Record<number, (keyof PublishFormValues)[]> = {
   1: ['photos'],
   2: ['title', 'roomType', 'pricePerMonth', 'billsIncluded', 'availableFrom'],
   3: ['city', 'area', 'approxLocation'],
-  4: ['furnished', 'privateBathroom', 'floor', 'description', 'rules', 'residents'],
+  4: ['furnished', 'privateBathroom', 'floor', 'description', 'rules'],
 };
 
 export default function PublishScreen() {
@@ -205,14 +206,6 @@ export default function PublishScreen() {
     const fields = STEP_FIELDS[step];
     // Regra escrita mas sem carregar em "+": junta-a para não se perder.
     if (step === 4) {
-      if (form.getValues('residentDraft')) {
-        void dialog.warning({
-          icon: Users,
-          title: t('Morador por guardar'),
-          message: t('Guarde ou cancele o morador que está a escrever antes de continuar.'),
-        });
-        return;
-      }
       form.setValue(
         'rules',
         addCustomRule(form.getValues('rules'), form.getValues('ruleDraft') ?? ''),
@@ -231,29 +224,7 @@ export default function PublishScreen() {
     try {
       const result = await getRoomLocation();
       if (!result.ok) {
-        if (result.reason === 'services-off') {
-          void dialog.warning({
-            icon: MapPinOff,
-            title: t('Localização desligada no iPhone'),
-            message: t(
-              'Ative em Definições › Privacidade e segurança › Serviços de localização e tente de novo. Também pode escrever a cidade e a zona à mão.',
-            ),
-          });
-        } else if (result.reason === 'denied') {
-          void dialog.permission({
-            icon: MapPinOff,
-            title: t('Sem acesso à localização'),
-            message: t(
-              'Ative a localização para a Agyliza nas Definições, ou escolha a cidade e a zona à mão.',
-            ),
-          });
-        } else {
-          void dialog.error({
-            icon: MapPinOff,
-            title: t('Não foi possível obter a localização'),
-            message: t('Tente de novo junto a uma janela ou escolha a cidade e a zona à mão.'),
-          });
-        }
+        showLocationError(result.reason);
         return;
       }
 
@@ -373,20 +344,13 @@ export default function PublishScreen() {
       clearDraft(draftKey);
       loading.close();
 
-      const viewRoom = await dialog.success({
-        icon: House,
-        title: roomId ? t('Quarto atualizado') : t('Quarto publicado'),
-        message: roomId
+      toast.success(
+        roomId ? t('Quarto atualizado') : t('Quarto publicado'),
+        roomId
           ? t('As alterações ao seu anúncio já estão visíveis.')
           : t('O seu anúncio já está visível na pesquisa.'),
-        primaryLabel: t('Ver anúncio'),
-        secondaryLabel: t('Os meus quartos'),
-      });
-      if (viewRoom) {
-        router.replace({ pathname: '/room/[id]', params: { id: saved.id } });
-      } else {
-        router.replace('/my-rooms');
-      }
+      );
+      router.replace({ pathname: '/room/[id]', params: { id: saved.id } });
     } catch (error) {
       loading.close();
       if (isCancelledError(error) || controller.signal.aborted) {

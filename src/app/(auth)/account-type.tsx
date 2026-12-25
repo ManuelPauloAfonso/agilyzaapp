@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { Building2, Globe, GraduationCap, Home, MapPin, User } from 'lucide-react-native';
+import { Building2, GraduationCap, Home, User } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,11 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { SelectableCard } from '@/features/auth/components/selectable-card';
 import { useAuthUser, useSignOut } from '@/features/auth/hooks';
+import {
+  type CurrentLocation,
+  CurrentLocationFields,
+} from '@/features/location/CurrentLocationFields';
+import { studentTypeFor } from '@/features/location/country';
 import { CompanyHint } from '@/features/users/components/CompanyHint';
 import { useSaveProfile } from '@/features/users/hooks';
 import { isValidPortugueseNif } from '@/features/users/nif';
@@ -26,7 +31,6 @@ import type { UserProfileInput } from '@/features/users/schemas';
 import { t } from '@/i18n';
 
 type AccountType = 'student' | 'landlord';
-type StudentType = 'national' | 'international';
 type LandlordType = 'individual' | 'property_manager';
 
 export default function AccountTypeScreen() {
@@ -37,8 +41,7 @@ export default function AccountTypeScreen() {
 
   const [step, setStep] = useState(1);
   const [accountType, setAccountType] = useState<AccountType | null>(null);
-  const [studentType, setStudentType] = useState<StudentType | null>(null);
-  const [country, setCountry] = useState('');
+  const [location, setLocation] = useState<CurrentLocation>({ country: '', city: '' });
   const [landlordType, setLandlordType] = useState<LandlordType | null>(null);
   const [companyName, setCompanyName] = useState('');
   const [nif, setNif] = useState('');
@@ -78,8 +81,9 @@ export default function AccountTypeScreen() {
         photoURL: user.photoURL ?? undefined,
         onboardingCompleted: true,
         accountType: 'student',
-        studentType: studentType ?? 'national',
-        ...(studentType === 'international' ? { country: country.trim() || undefined } : {}),
+        studentType: studentTypeFor(location.country),
+        country: location.country,
+        city: location.city.trim(),
       };
     } else {
       profile = {
@@ -162,49 +166,22 @@ export default function AccountTypeScreen() {
               <VStack className="gap-6">
                 <VStack className="gap-2">
                   <Text size="2xl" bold className="text-typography-900">
-                    {t('Tipo de estudante')}
+                    {t('Onde estás atualmente?')}
                   </Text>
                   <Text className="text-typography-500">
-                    {t('Vais estudar em Portugal ou vens de outro país?')}
+                    {t(
+                      'Os senhorios veem a cidade e o país no teu perfil. Podes mudar quando quiseres.',
+                    )}
                   </Text>
                 </VStack>
 
-                <SelectableCard
-                  selected={studentType === 'national'}
-                  onPress={() => setStudentType('national')}
-                  icon={MapPin}
-                  title={t('Nacional')}
-                  subtitle={t('Estudo em Portugal')}
-                />
-                <SelectableCard
-                  selected={studentType === 'international'}
-                  onPress={() => setStudentType('international')}
-                  icon={Globe}
-                  title={t('Internacional')}
-                  subtitle={t('Vou estudar vindo de outro país')}
-                />
-
-                {studentType === 'international' && (
-                  <FormControl>
-                    <FormControlLabel>
-                      <FormControlLabelText className="text-typography-400 font-body text-sm">
-                        {t('País de origem')}
-                      </FormControlLabelText>
-                    </FormControlLabel>
-                    <Input size="md" className="border-outline-100 bg-background-0 h-14 rounded-lg">
-                      <InputField
-                        value={country}
-                        onChangeText={setCountry}
-                        placeholder={t('ex: Brasil')}
-                        className="placeholder:text-typography-400"
-                      />
-                    </Input>
-                  </FormControl>
-                )}
+                <CurrentLocationFields value={location} onChange={setLocation} />
 
                 <Button
                   onPress={handleSubmit}
-                  disabled={!studentType || saveProfile.isPending}
+                  disabled={
+                    !location.country || location.city.trim().length < 2 || saveProfile.isPending
+                  }
                   className="h-14 rounded-2xl"
                 >
                   {saveProfile.isPending && <ButtonSpinner color="white" />}

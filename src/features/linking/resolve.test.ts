@@ -24,6 +24,11 @@ describe('resolveAppLink', () => {
     assert.equal(resolveAppLink('agylizaapp://app/chat/c1')?.href, '/conversations/c1');
   });
 
+  test('casa e residentes exigem conta', () => {
+    assert.deepEqual(resolveAppLink('/app/casa'), { href: '/my-home', requiresAuth: true });
+    assert.equal(resolveAppLink('/app/residentes/q1')?.href, '/residents/q1');
+  });
+
   test('chat e reserva exigem conta', () => {
     assert.deepEqual(resolveAppLink('https://agilyza.pt/app/chat/room1_uid2'), {
       href: '/conversations/room1_uid2',

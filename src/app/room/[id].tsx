@@ -42,8 +42,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
 import { RoomMatchCard } from '@/features/match/components/RoomMatchCard';
+import { ResidentsSection } from '@/features/roommates/components/ResidentsSection';
 import { PhotoGallery } from '@/features/rooms/components/PhotoGallery';
-import { ResidentsButton } from '@/features/rooms/components/ResidentsButton';
 import { FAB_SIZE, RoomActionsFab } from '@/features/rooms/components/RoomActionsFab';
 import { RoomAreaMap } from '@/features/rooms/components/RoomAreaMap';
 import { bathroomLabel, floorLabel, formatPrice, roomTypeLabels } from '@/features/rooms/format';
@@ -275,7 +275,7 @@ export default function RoomDetailScreen() {
             <SpecChip icon={Building2}>{floorLabel(room.floor)}</SpecChip>
           </HStack>
 
-          <ResidentsButton residents={room.residents} />
+          <ResidentsSection room={room} />
 
           <RulesSection title={t('Proibições')} rules={prohibitions} />
           <RulesSection title={t('Outras condições')} rules={conditions} />

@@ -9,6 +9,7 @@ import {
   encodeResidents,
   inCommon,
   linkedResidentSchema,
+  newResidentKey,
   occupationText,
   type Resident,
   residentsLabel,
@@ -16,8 +17,10 @@ import {
   residentToDraft,
   storedResidentsSchema,
 } from './residents';
+import { canHaveResidents } from './schemas';
 
 const person = (p: Partial<Resident> = {}): Resident => ({
+  key: null,
   gender: 'female',
   age: 22,
   occupation: 'worker',
@@ -29,7 +32,7 @@ const person = (p: Partial<Resident> = {}): Resident => ({
 
 test('guardar e ler devolve o mesmo, só com os campos previstos', () => {
   const list = [
-    person({ hobbies: ['music', 'Surf'], detail: 'Enfermeira' }),
+    person({ key: 'a1b2c3d4', hobbies: ['music', 'Surf'], detail: 'Enfermeira' }),
     person({ gender: null, age: null, occupation: null }),
   ];
   const extra = list.map((r) => ({ ...r, name: 'Ana', uid: 'x' }));
@@ -99,6 +102,7 @@ test('ocupação com curso ou profissão', () => {
 
 test('residente com conta: campos estranhos ficam vazios e os outros não passam', () => {
   assert.deepEqual(linkedResidentSchema.parse({ gender: 'x', age: 19, name: 'Ana' }), {
+    key: null,
     gender: null,
     age: 19,
     occupation: null,
@@ -108,18 +112,28 @@ test('residente com conta: campos estranhos ficam vazios e os outros não passam
   });
 });
 
-test('o que têm em comum', () => {
-  const house = [
-    person({ hobbies: ['music', 'gym'] }),
-    person({ occupation: 'student', detail: 'Economia', hobbies: ['reading'] }),
-  ];
-  assert.deepEqual(inCommon({ hobbies: ['music', 'art'], course: 'economia ' }, house), {
+test('o que têm em comum, pessoa a pessoa', () => {
+  const student = person({ occupation: 'student', detail: 'Economia', hobbies: ['reading'] });
+  assert.deepEqual(inCommon({ hobbies: ['music', 'art'] }, person({ hobbies: ['music', 'gym'] })), {
     hobbies: ['music'],
-    points: ['Há quem estude o mesmo que tu'],
+    points: [],
   });
-  assert.deepEqual(inCommon({ hobbies: [], course: 'Direito' }, house).points, [
-    'Também vivem estudantes nesta casa',
-  ]);
+  const same = inCommon({ hobbies: ['reading'], course: 'economia ' }, student);
+  assert.deepEqual(same, { hobbies: ['reading'], points: ['Estuda o mesmo que tu'] });
+  assert.deepEqual(inCommon({ hobbies: [], course: 'Direito' }, student).points, ['Também estuda']);
   // Género e idade não contam.
-  assert.deepEqual(inCommon({ hobbies: [] }, [person()]), { hobbies: [], points: [] });
+  assert.deepEqual(inCommon({ hobbies: [] }, person()), { hobbies: [], points: [] });
+});
+
+test('chave de um residente: ao acaso e aceite pelas regras', () => {
+  const keys = Array.from({ length: 200 }, newResidentKey);
+  assert.ok(keys.every((key) => /^[a-z0-9]{8}$/.test(key)));
+  assert.equal(new Set(keys).size, 200);
+});
+
+test('só há residentes com 2 quartos ou mais', () => {
+  assert.equal(canHaveResidents({ houseRooms: 1 }), false);
+  assert.equal(canHaveResidents({ houseRooms: 2 }), true);
+  // Anúncios antigos, sem o número: continuam a mostrar quem lá estiver.
+  assert.equal(canHaveResidents({ houseRooms: null }), true);
 });

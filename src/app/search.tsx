@@ -16,6 +16,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { track } from '@/features/analytics/track';
 import { RoomCard } from '@/features/rooms/components/RoomCard';
 import { useRoomSearch } from '@/features/rooms/hooks';
 import type { Room } from '@/features/rooms/schemas';
@@ -157,7 +158,10 @@ export default function SearchScreen() {
   };
 
   const applyFilters = (next: SearchFilters) => {
-    router.setParams(filtersToParams(next));
+    const params = filtersToParams(next);
+    // Só quantos: as cidades e zonas procuradas não saem do telemóvel.
+    track('search_filtered', { filters: Object.values(params).filter(Boolean).length });
+    router.setParams(params);
   };
 
   const clearAll = () => {

@@ -47,7 +47,7 @@ Docs: https://docs.expo.dev/eas/index.md
   • Cartões de quarto e listas: Home (RoomCard, RecentRoomItem) e Guardados.
   • Listas com estado e filtro: "Propostas de reserva" (src/app/my-bookings.tsx) — barra de pesquisa + botão de filtro + etiquetas de estado.
   • Match: interesse dos dois lados (`src/features/match`, etiqueta `MatchStatusBadge`). Sem percentagens.
-  • Colegas de casa (`src/features/roommates`): "Quem vive nesta casa" no detalhe do quarto (`ResidentsSection`, `ResidentCard`) e a comparação (`CompatibilityCard`). O anúncio é público: nunca nome, foto, contacto ou uid; género e idade não contam para a compatibilidade. Residentes sem conta em `rooms.residents` (escreve o senhorio, com autorização); com conta em `rooms.linkedResidents` (só o servidor escreve, depois de o estudante confirmar). Quem é quem fica em `residencies`; género, idade e hábitos em `roommateProfiles`, que só o próprio lê: comparam-se no servidor (`compareRoommates`) e as respostas nunca saem. Mudar a ordem das opções em `questions.ts` muda o significado das respostas guardadas.
+  • Colegas de casa (`src/features/roommates`): "Quem vive nesta casa" no detalhe do quarto (`ResidentsSection`), com o match do estudante dentro do cartão de cada pessoa (`ResidentMatch`). Só em casas com 2 quartos ou mais (`rooms.houseRooms`, `canHaveResidents`). O senhorio adiciona-as num passo ao publicar ou em `residents/[roomId]`: os dois usam `useHouse` e `HouseResidents`; antes de publicar o id é `new` e tudo fica no rascunho. O anúncio é público: nunca nome, foto, contacto ou uid; género e idade não contam para a compatibilidade. Residentes sem conta em `rooms.residents` (escreve o senhorio, com autorização); com conta em `rooms.linkedResidents` (só o servidor escreve, depois de o estudante confirmar). Cada pessoa tem uma `key` ao acaso, que a liga ao match. Quem é quem fica em `residencies`; género, idade e hábitos em `roommateProfiles`, que só o próprio lê; hábitos de quem não tem conta em `residentHabits`, que só o senhorio lê. Comparam-se no servidor (`compareRoommates`): saem só os temas, nunca as respostas. Mudar a ordem das opções em `questions.ts` muda o significado das respostas guardadas.
   • Formulários: Criar conta (passos com "Passo X de Y", cartões selecionáveis) e Proposta de reserva (campos, data, duração, botão fixo em baixo).
   • Cabeçalhos: botão voltar + título como no Detalhe do quarto.
   • Ações e confirmações: RoomActionsFab, `dialog.*` (src/components/dialog) e `useFeedbackToast`.
@@ -69,6 +69,17 @@ Docs: https://docs.expo.dev/eas/index.md
 - Servidor: as push e os emails vão na língua de quem recebe (`users/{uid}.lang`), com `say(lang, pt, en)` de `functions/src/lang.ts`. O widget tem os textos no próprio ficheiro.
 - Textos de permissões do iPhone: `languages/pt.json` e `languages/en.json`.
 - Os textos em inglês têm outro comprimento: nada de larguras fixas, e confirma cada ecrã novo nas duas línguas.
+
+## Dados pessoais e contactos
+
+- `users/{uid}` só o próprio lê (email, telemóvel, NIF). O perfil de outra pessoa vem de `useUserProfile` → função `userProfile`, só entre quem tem conversa ou proposta. Um campo novo fica privado até entrar em `functions/src/profiles-core.ts`.
+- Tudo se combina no chat: a proposta não pede telemóvel, e anúncio, proposta e "Sobre mim" recusam contactos (`sharesContact`). No chat só se avisa, não se bloqueia.
+
+## Medição (Google Analytics)
+
+- Só com consentimento: `src/features/analytics`. Vem desligado de origem (`react-native` no `firebase.json`), pergunta uma vez (`AnalyticsSetup`) e muda-se em `/privacy-choices`. Na web não mede.
+- Ação nova: acrescentar o nome a `EVENTS` e `meta: tracked('nome')` na mutação (regista o sucesso e a falha); fora de mutações, `track()`. Os ecrãs registam-se sozinhos pela rota.
+- Nunca nomes, emails, ids, moradas, hábitos nem texto escrito pelas pessoas: só escolhas fechadas e números. Medir mais do que isto obriga a subir `CONSENT_VERSION` e a rever a Política de Privacidade.
 
 ## Feedback ao utilizador
 

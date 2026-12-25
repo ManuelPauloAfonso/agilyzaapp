@@ -31,7 +31,7 @@ import { VStack } from '@/components/ui/vstack';
 import { useMyMatches } from '@/features/match/hooks';
 import { RoomCard } from '@/features/rooms/components/RoomCard';
 import { useDeleteRoom, useMyRooms, useUpdateRoomStatus } from '@/features/rooms/hooks';
-import type { Room } from '@/features/rooms/schemas';
+import { canHaveResidents, type Room } from '@/features/rooms/schemas';
 import { t } from '@/i18n';
 
 type StatusFilter = 'all' | 'available' | 'paused' | 'rented';
@@ -48,7 +48,10 @@ type MenuKey = 'view' | 'edit' | 'residents' | 'pause' | 'rented' | 'delete';
 const menuOptions = (room: Room | null): MenuOption<MenuKey>[] => [
   { key: 'view', label: t('Ver anúncio'), icon: Eye },
   { key: 'edit', label: t('Editar'), icon: Pencil },
-  { key: 'residents', label: t('Quem vive na casa'), icon: Users },
+  // Com 1 quarto não há colegas de casa; se ficou alguém, tem de se poder remover.
+  ...(room && (canHaveResidents(room) || room.residents.length + room.linkedResidents.length > 0)
+    ? [{ key: 'residents' as const, label: t('Quem vive na casa'), icon: Users }]
+    : []),
   ...(room?.status === 'available'
     ? [{ key: 'pause' as const, label: t('Pausar'), icon: Pause }]
     : room?.status === 'paused'

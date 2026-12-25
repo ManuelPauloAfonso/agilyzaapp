@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { yesNo } from '@/features/analytics/events';
+import { tracked } from '@/features/analytics/track';
 import { useAuthUser } from '@/features/auth/hooks';
 import { roomKeys } from '@/features/rooms/queries';
-import type { Resident } from '@/features/rooms/residents';
 import { useMyProfile } from '@/features/users/hooks';
 import { userKeys } from '@/features/users/queries';
 
@@ -11,6 +12,7 @@ import {
   answerResidency,
   compareRoommates,
   fetchResidencies,
+  fetchResidentHabits,
   fetchRoommateProfile,
   type ResidencyFilter,
   type RoommateProfile,
@@ -25,6 +27,7 @@ const keys = {
   all: ['roommates'] as const,
   profile: (uid: string) => [...keys.all, 'profile', uid] as const,
   residencies: (filter: string) => [...keys.all, 'residencies', filter] as const,
+  habits: (roomId: string) => [...keys.all, 'habits', roomId] as const,
   search: (roomId: string, name: string) => [...keys.all, 'search', roomId, name] as const,
   comparisons: () => [...keys.all, 'compare'] as const,
 };
@@ -48,6 +51,9 @@ export function useSaveRoommateProfile() {
   const { user } = useAuthUser();
   const uid = user?.uid ?? '';
   return useMutation({
+    meta: tracked<{ profile: RoommateProfile }>('roommate_profile_saved', (v) => ({
+      answers: Object.keys(v.profile.answers).length,
+    })),
     mutationFn: ({ profile, hobbies }: { profile: RoommateProfile; hobbies: string[] }) =>
       saveRoommateProfile(uid, profile, hobbies),
     onSuccess: (_data, { profile }) => {
@@ -80,9 +86,9 @@ function useResidencies(filter: ResidencyFilter | null) {
 }
 
 /** Senhorio: residentes com conta de um quarto, em tempo real. */
-export function useRoomResidencies(roomId: string) {
+export function useRoomResidencies(roomId: string | undefined) {
   const { user } = useAuthUser();
-  return useResidencies(user ? { landlordId: user.uid, roomId } : null);
+  return useResidencies(user && roomId ? { landlordId: user.uid, roomId } : null);
 }
 
 /** Estudante: as casas onde vive ou onde o indicaram, em tempo real. */
@@ -94,9 +100,21 @@ export function useMyResidencies() {
   );
 }
 
-export function useSearchStudents(roomId: string, name: string) {
+/** Senhorio: hábitos dos residentes sem conta. */
+export function useResidentHabits(roomId: string | undefined) {
   return useQuery({
-    queryKey: keys.search(roomId, name),
+    queryKey: keys.habits(roomId ?? ''),
+    queryFn: () => fetchResidentHabits(roomId ?? ''),
+    enabled: !!roomId,
+    // Dados privados de outras pessoas: nem cópia no telemóvel, nem antiga.
+    staleTime: 0,
+    meta: { persist: false },
+  });
+}
+
+export function useSearchStudents(roomId: string | undefined, name: string) {
+  return useQuery({
+    queryKey: keys.search(roomId ?? '', name),
     queryFn: () => searchStudents(roomId, name),
     enabled: name.length >= 3,
     // Nomes de outras pessoas: não ficam guardados no telemóvel.
@@ -115,31 +133,43 @@ function useRefresh() {
 }
 
 export function useAddResident() {
-  return useMutation({ mutationFn: addResident, onSuccess: useRefresh() });
+  return useMutation({
+    meta: tracked('resident_invited'),
+    mutationFn: addResident,
+    onSuccess: useRefresh(),
+  });
 }
 
 export function useAnswerResidency() {
   return useMutation({
+    meta: tracked<{ accept: boolean }>('residency_answered', (v) => ({
+      accepted: yesNo(v.accept),
+    })),
     mutationFn: ({ id, accept }: { id: string; accept: boolean }) => answerResidency(id, accept),
     onSuccess: useRefresh(),
   });
 }
 
 export function useRemoveResident() {
-  return useMutation({ mutationFn: removeResident, onSuccess: useRefresh() });
-}
-
-export function useSaveManualResidents(roomId: string) {
   return useMutation({
-    mutationFn: (residents: Resident[]) => saveManualResidents(roomId, residents),
+    meta: tracked('resident_removed'),
+    mutationFn: removeResident,
     onSuccess: useRefresh(),
   });
 }
 
-/** Hábitos comparados no servidor. `enabled`: já respondeu e há residentes com conta. */
-export function useCompareRoommates(roomId: string, enabled: boolean) {
+export function useSaveManualResidents() {
+  return useMutation({
+    meta: tracked('resident_saved'),
+    mutationFn: saveManualResidents,
+    onSuccess: useRefresh(),
+  });
+}
+
+/** Hábitos comparados no servidor. `residentKeys`: compara de novo quando a casa muda. */
+export function useCompareRoommates(roomId: string, residentKeys: string, enabled: boolean) {
   return useQuery({
-    queryKey: [...keys.comparisons(), roomId],
+    queryKey: [...keys.comparisons(), roomId, residentKeys],
     queryFn: () => compareRoommates(roomId),
     enabled,
   });

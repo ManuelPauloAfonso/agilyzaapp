@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { onlineManager } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, FilePen, ShieldAlert } from 'lucide-react-native';
+import { ChevronLeft, FilePen, ShieldAlert, UserPlus } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { type Resolver, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
@@ -17,14 +17,19 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { trackFailure } from '@/features/analytics/track';
 import { useAuthUser } from '@/features/auth/hooks';
 import { showLocationError } from '@/features/location/location-dialogs';
+import { houseSize } from '@/features/roommates/components/HouseResidents';
+import { useAddResident } from '@/features/roommates/hooks';
+import { NEW_ROOM, useHouse } from '@/features/roommates/house';
 import { usePublishRoom, useRoom } from '@/features/rooms/hooks';
 import { isCityCenter } from '@/features/rooms/publish/cities';
 import { DetailsStep } from '@/features/rooms/publish/components/DetailsStep';
 import { InfoStep } from '@/features/rooms/publish/components/InfoStep';
 import { LocationStep } from '@/features/rooms/publish/components/LocationStep';
 import { PhotosStep } from '@/features/rooms/publish/components/PhotosStep';
+import { ResidentsStep } from '@/features/rooms/publish/components/ResidentsStep';
 import { ReviewStep } from '@/features/rooms/publish/components/ReviewStep';
 import { getRoomLocation } from '@/features/rooms/publish/device-location';
 import { emptyPublishValues, roomToPublishValues } from '@/features/rooms/publish/form';
@@ -37,18 +42,31 @@ import {
 import { usePublishDraftStore } from '@/features/rooms/publish/store';
 import { uploadRoomPhotos } from '@/features/rooms/publish/upload';
 import { addCustomRule } from '@/features/rooms/rules';
+import { canHaveResidents } from '@/features/rooms/schemas';
 import { useMyProfile } from '@/features/users/hooks';
 import { t } from '@/i18n';
 import { isCancelledError, isFinalError } from '@/lib/errors';
 
-const TOTAL_STEPS = 5;
+/** Só com 2 quartos ou mais. */
+const RESIDENTS_STEP = 5;
+const REVIEW_STEP = 6;
 
 const STEP_FIELDS: Record<number, (keyof PublishFormValues)[]> = {
   1: ['photos'],
   2: ['title', 'roomType', 'pricePerMonth', 'billsIncluded', 'availableFrom'],
   3: ['city', 'area', 'approxLocation'],
-  4: ['furnished', 'privateBathroom', 'floor', 'description', 'rules'],
+  4: ['furnished', 'privateBathroom', 'floor', 'houseRooms', 'description', 'rules'],
 };
+
+/** Passos deste quarto, pela ordem. */
+const stepsFor = (values: Pick<PublishFormValues, 'houseRooms'>): number[] =>
+  values.houseRooms !== null && canHaveResidents(values)
+    ? [1, 2, 3, 4, RESIDENTS_STEP, REVIEW_STEP]
+    : [1, 2, 3, 4, REVIEW_STEP];
+
+/** Passo guardado no rascunho. Se já não existe (versões antigas), volta aos detalhes. */
+const draftStep = (step: number, values: PublishFormValues): number =>
+  stepsFor(values).includes(step) ? step : 4;
 
 export default function PublishScreen() {
   const { roomId } = useLocalSearchParams<{ roomId?: string }>();
@@ -59,6 +77,8 @@ export default function PublishScreen() {
   const { data: profile, isPending: profileLoading } = useMyProfile();
   const roomQuery = useRoom(roomId);
   const publish = usePublishRoom();
+  const addResident = useAddResident();
+  const house = useHouse(roomId ?? NEW_ROOM);
 
   const room = roomQuery.data;
   // Uma falha de rede não é "não encontrado": continua a carregar.
@@ -94,6 +114,8 @@ export default function PublishScreen() {
   // valor, para continuar certo ao editar um quarto ou retomar um rascunho.
   const approxLocation = form.watch('approxLocation');
   const gpsSet = !!approxLocation && !isCityCenter(approxLocation);
+
+  const steps = stepsFor({ houseRooms: form.watch('houseRooms') });
 
   useEffect(() => {
     stepRef.current = step;
@@ -134,8 +156,9 @@ export default function PublishScreen() {
         // Retoma alterações por guardar; caso contrário, usa os dados do anúncio.
         const draft = drafts[roomId];
         if (draft && user && draft.ownerId === user.uid) {
-          form.reset(fromDraftValues(draft.values));
-          setStep(Math.min(Math.max(draft.step, 1), TOTAL_STEPS));
+          const values = fromDraftValues(draft.values);
+          form.reset(values);
+          setStep(draftStep(draft.step, values));
         } else {
           form.reset(roomValues);
         }
@@ -150,8 +173,9 @@ export default function PublishScreen() {
 
     const draft = drafts.new;
     if (draft && user && draft.ownerId === user.uid) {
-      form.reset(fromDraftValues(draft.values));
-      setStep(Math.min(Math.max(draft.step, 1), TOTAL_STEPS));
+      const values = fromDraftValues(draft.values);
+      form.reset(values);
+      setStep(draftStep(draft.step, values));
     } else {
       form.reset(empty);
     }
@@ -196,7 +220,7 @@ export default function PublishScreen() {
 
   const goBack = () => {
     if (step > 1) {
-      setStep((current) => current - 1);
+      setStep(steps[steps.indexOf(step) - 1] ?? 1);
       return;
     }
     router.back();
@@ -216,7 +240,9 @@ export default function PublishScreen() {
       const valid = await form.trigger(fields, { shouldFocus: true });
       if (!valid) return;
     }
-    setStep((current) => Math.min(current + 1, TOTAL_STEPS));
+    // Lido do formulário: o número de quartos pode ter mudado agora.
+    const current = stepsFor(form.getValues());
+    setStep(current[current.indexOf(step) + 1] ?? REVIEW_STEP);
   };
 
   const handleUseLocation = async () => {
@@ -291,6 +317,10 @@ export default function PublishScreen() {
     }
 
     const values = form.getValues();
+    // Lido antes de apagar o rascunho. Num quarto já publicado, grava-se logo.
+    const { house: draftHouse } = usePublishDraftStore.getState();
+    const newHouse = draftHouse?.ownerId === user.uid ? draftHouse : { manual: [], students: [] };
+    const withResidents = !roomId && canHaveResidents(values);
     const controller = new AbortController();
     const loading = dialog.loading({
       title: roomId ? t('A guardar alterações…') : t('A publicar quarto…'),
@@ -323,6 +353,9 @@ export default function PublishScreen() {
             { shouldDirty: true },
           );
         },
+      }).catch((error) => {
+        trackFailure('room_photos', error);
+        throw error;
       });
       if (controller.signal.aborted) throw new Error('cancelled');
 
@@ -337,9 +370,17 @@ export default function PublishScreen() {
         },
         form: values,
         photos,
+        residents: withResidents ? newHouse.manual : [],
       });
 
       published.current = true;
+      // O anúncio já está publicado: um pedido que falhe não o desfaz.
+      const failed: string[] = [];
+      for (const student of withResidents ? newHouse.students : []) {
+        await addResident
+          .mutateAsync({ roomId: saved.id, studentId: student.id })
+          .catch(() => failed.push(student.name));
+      }
       if (saveTimer.current) clearTimeout(saveTimer.current);
       clearDraft(draftKey);
       loading.close();
@@ -351,6 +392,15 @@ export default function PublishScreen() {
           : t('O seu anúncio já está visível na pesquisa.'),
       );
       router.replace({ pathname: '/room/[id]', params: { id: saved.id } });
+      if (failed.length > 0) {
+        void dialog.warning({
+          icon: UserPlus,
+          title: t('Residentes por adicionar'),
+          message: t('O quarto está publicado. Tente de novo em "Quem vive na casa": {{names}}.', {
+            names: failed.join(', '),
+          }),
+        });
+      }
     } catch (error) {
       loading.close();
       if (isCancelledError(error) || controller.signal.aborted) {
@@ -406,7 +456,10 @@ export default function PublishScreen() {
             <Icon as={ChevronLeft} size="xl" className="text-typography-700" />
           </Pressable>
           <Text className="text-typography-500 text-sm">
-            {t('Passo {{step}} de {{TOTAL_STEPS}}', { step, TOTAL_STEPS })}
+            {t('Passo {{step}} de {{TOTAL_STEPS}}', {
+              step: steps.indexOf(step) + 1,
+              TOTAL_STEPS: steps.length,
+            })}
           </Text>
         </HStack>
         <Pressable onPress={handleDiscard} disabled={publishing} className="p-2">
@@ -440,7 +493,10 @@ export default function PublishScreen() {
               />
             ) : null}
             {step === 4 ? <DetailsStep form={form} /> : null}
-            {step === 5 && user && profile?.accountType === 'landlord' ? (
+            {step === RESIDENTS_STEP ? (
+              <ResidentsStep roomId={roomId ?? NEW_ROOM} house={house} />
+            ) : null}
+            {step === REVIEW_STEP && user && profile?.accountType === 'landlord' ? (
               <ReviewStep
                 form={form}
                 room={room}
@@ -450,6 +506,7 @@ export default function PublishScreen() {
                   photoURL: profile.photoURL ?? null,
                   ownerType: profile.landlordType,
                 }}
+                residents={houseSize(house)}
                 onEdit={setStep}
               />
             ) : null}
@@ -460,7 +517,7 @@ export default function PublishScreen() {
           className="border-outline-100 border-t px-6 pt-4"
           style={{ paddingBottom: insets.bottom + 16 }}
         >
-          {step === TOTAL_STEPS ? (
+          {step === REVIEW_STEP ? (
             <Button
               onPress={handlePublish}
               disabled={publishing || accessDenied}

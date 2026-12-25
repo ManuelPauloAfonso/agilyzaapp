@@ -2,9 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BellRing } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { dialog } from '@/components/dialog';
+import { analyticsAvailable } from '@/features/analytics/client';
+import { choiceOf, useConsentStore } from '@/features/analytics/consent';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useMyProfile } from '@/features/users/hooks';
 import { getLanguage, t } from '@/i18n';
+import { waitForModalClose } from '@/lib/modal';
 
 import { registerPushToken, saveLanguage } from '../api';
 import {
@@ -41,6 +44,10 @@ export function NotificationSetup() {
   const uid = user?.uid;
   const profileComplete = !!uid && !emailPending && profile?.onboardingCompleted === true;
 
+  // Uma pergunta de cada vez: a da medição vem primeiro.
+  const choice = useConsentStore(choiceOf);
+  const canPrompt = !analyticsAvailable || choice !== null;
+
   const promptedUidRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -73,8 +80,9 @@ export function NotificationSetup() {
         await register();
         return;
       }
-      if (perm === 'undetermined' && promptedUidRef.current !== uid) {
+      if (perm === 'undetermined' && canPrompt && promptedUidRef.current !== uid) {
         promptedUidRef.current = uid;
+        await waitForModalClose();
         if (!(await shouldAsk(uid))) return;
         const accepted = await dialog.info({
           icon: BellRing,
@@ -91,7 +99,7 @@ export function NotificationSetup() {
       cancelled = true;
       stopRefresh?.();
     };
-  }, [uid, profileComplete]);
+  }, [uid, profileComplete, canPrompt]);
 
   return null;
 }

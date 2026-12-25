@@ -11,7 +11,8 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { SectionCard } from '@/features/bookings/components/InfoCard';
 import type { FoundStudent } from '@/features/roommates/api';
-import { useAddResident, useSearchStudents } from '@/features/roommates/hooks';
+import { useSearchStudents } from '@/features/roommates/hooks';
+import { useHouse } from '@/features/roommates/house';
 import { t } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 
@@ -24,29 +25,30 @@ export default function AddResidentScreen() {
   const toast = useFeedbackToast();
   const [text, setText] = useState('');
   const [name, setName] = useState('');
-  const search = useSearchStudents(roomId, name);
-  const add = useAddResident();
+  const house = useHouse(roomId);
+  const search = useSearchStudents(house.isNew ? undefined : roomId, name);
+  const [sendingId, setSendingId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setName(text.trim()), DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [text]);
 
-  const associate = (student: FoundStudent) =>
-    add.mutate(
-      { roomId, studentId: student.id },
-      {
-        onSuccess: () => {
-          toast.success(
-            t('Pedido enviado'),
-            t('{{name}} aparece no anúncio quando confirmar.', { name: student.name }),
-          );
-          router.back();
-        },
-        onError: (error) =>
-          void dialog.fromError(error, { title: t('Não foi possível adicionar') }),
-      },
-    );
+  const associate = async (student: FoundStudent) => {
+    setSendingId(student.id);
+    try {
+      await house.invite(student);
+      toast.success(
+        house.isNew ? t('Residente guardado') : t('Pedido enviado'),
+        t('{{name}} aparece no anúncio quando confirmar.', { name: student.name }),
+      );
+      router.back();
+    } catch (error) {
+      void dialog.fromError(error, { title: t('Não foi possível adicionar') });
+    } finally {
+      setSendingId(null);
+    }
+  };
 
   return (
     <FormScreen
@@ -91,7 +93,6 @@ export default function AddResidentScreen() {
       ) : null}
 
       {search.data?.map((student) => {
-        const sending = add.isPending && add.variables?.studentId === student.id;
         return (
           <SectionCard key={student.id}>
             <VStack className="gap-0.5">
@@ -105,11 +106,11 @@ export default function AddResidentScreen() {
               ) : null}
             </VStack>
             <Button
-              onPress={() => associate(student)}
-              disabled={add.isPending}
+              onPress={() => void associate(student)}
+              disabled={!house.ready || sendingId !== null}
               className="h-12 rounded-2xl"
             >
-              {sending ? <ButtonSpinner color="white" /> : null}
+              {sendingId === student.id ? <ButtonSpinner color="white" /> : null}
               <ButtonText>{t('Adicionar à casa')}</ButtonText>
             </Button>
           </SectionCard>

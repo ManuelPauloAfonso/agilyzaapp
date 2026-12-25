@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { type DocumentSnapshot, FieldValue } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { onDocumentDeleted, onDocumentWritten } from 'firebase-functions/v2/firestore';
@@ -9,8 +10,10 @@ import { sendPush } from './push';
 import { hasBlocked } from './recipients';
 import { addedPush, confirmedPush } from './roommate-text';
 import {
+  cleanAnswers,
   cleanSuggestion,
   compareHabits,
+  comparePeople,
   isSearchable,
   matchesName,
   publicResident,
@@ -26,6 +29,9 @@ import { firstName } from './templates';
  *   Só entra depois de o estudante confirmar, e sai quando ele sai.
  * - `roommateProfiles/{uid}`: género, idade e hábitos. Só o próprio lê; os hábitos
  *   comparam-se aqui e nunca saem.
+ * - `residentHabits/{roomId}`: hábitos dos residentes sem conta, que o senhorio
+ *   escreve com autorização. Só ele lê. Cada pessoa tem uma `key` ao acaso, a mesma
+ *   do anúncio.
  */
 
 const MAX_RESIDENTS = 10;
@@ -61,13 +67,18 @@ async function publishResidents(roomId: string): Promise<void> {
           tx.get(db.doc(`roommateProfiles/${uid}`)),
         ]);
         return user.exists
-          ? { ref: residency.ref, profile: publicResident(user.data(), profile.data()) }
+          ? {
+              ref: residency.ref,
+              // Ao acaso: o anúncio é público e não pode levar ao estudante.
+              key: text(residency.get('key')) || randomBytes(4).toString('hex'),
+              profile: publicResident(user.data(), profile.data()),
+            }
           : null;
       }),
     );
     const present = people.filter((p) => p !== null);
-    for (const { ref, profile } of present) tx.update(ref, { profile });
-    tx.update(roomRef, { linkedResidents: present.map((p) => p.profile) });
+    for (const { ref, key, profile } of present) tx.update(ref, { key, profile });
+    tx.update(roomRef, { linkedResidents: present.map((p) => ({ key: p.key, ...p.profile })) });
   });
 }
 
@@ -94,11 +105,18 @@ async function allStudents(): Promise<Student[]> {
   return students;
 }
 
-/** Senhorio: procura a conta de um residente. Só devolve o que chega para a reconhecer. */
+/**
+ * Senhorio: procura a conta de um residente. Só devolve o que chega para a
+ * reconhecer. Sem `roomId`, o quarto ainda está a ser publicado.
+ */
 export const searchStudents = onCall(async (request) => {
   const uid = requireUser(request);
   const search = text((request.data as { name?: unknown } | null)?.name).slice(0, 60);
-  await ownRoom(uid, readId(request.data, 'roomId'));
+  if ((request.data as { roomId?: unknown } | null)?.roomId !== undefined) {
+    await ownRoom(uid, readId(request.data, 'roomId'));
+  } else if ((await db.doc(`users/${uid}`).get()).get('accountType') !== 'landlord') {
+    throw fail('permission-denied', 'Só os senhorios podem procurar residentes.');
+  }
   if (!isSearchable(search)) return { students: [] };
   await limit(`student-search:${uid}`, 60);
 
@@ -253,25 +271,54 @@ export const removeResident = onCall(async (request) => {
   return { removed: true };
 });
 
-/** Estudante: hábitos parecidos com os de quem vive na casa, sem dizer de quem são. */
+/**
+ * Estudante: o match com cada pessoa que vive na casa. Devolve só os temas, por
+ * `key`; as respostas nunca saem daqui.
+ */
 export const compareRoommates = onCall(async (request) => {
   const uid = requireUser(request);
   const roomId = readId(request.data, 'roomId');
   await limit(`roommates:${uid}`, 120);
-  const active = await residencies()
-    .where('roomId', '==', roomId)
-    .where('status', '==', 'active')
-    .get();
-  const others = active.docs.map((d) => d.get('studentId') as string).filter((id) => id !== uid);
-  const [mine, ...house] = await Promise.all(
-    [uid, ...others].map(async (id) => {
-      const profile = await db.doc(`roommateProfiles/${id}`).get();
-      return profile.get('answers') as Record<string, unknown> | undefined;
-    }),
-  );
+
+  const activeQuery = residencies().where('roomId', '==', roomId).where('status', '==', 'active');
+  let active = await activeQuery.get();
+  // Confirmados antes de haver `key`.
+  if (active.docs.some((d) => !d.get('key'))) {
+    await publishResidents(roomId);
+    active = await activeQuery.get();
+  }
+  const answersOf = async (id: string) =>
+    (await db.doc(`roommateProfiles/${id}`).get()).get('answers') as
+      | Record<string, unknown>
+      | undefined;
+  const [mine, room, habits, linked] = await Promise.all([
+    answersOf(uid),
+    db.doc(`rooms/${roomId}`).get(),
+    db.doc(`residentHabits/${roomId}`).get(),
+    Promise.all(
+      active.docs
+        .filter((d) => d.get('studentId') !== uid)
+        .map(async (d) => ({
+          key: text(d.get('key')),
+          answers: await answersOf(d.get('studentId') as string),
+        })),
+    ),
+  ]);
+  // Só quem ainda está no anúncio: uma pessoa removida deixa de contar.
+  const manual = ((room.get('residents.keys') as unknown[] | undefined) ?? [])
+    .filter((key): key is string => typeof key === 'string' && key !== '')
+    .map((key) => ({ key, answers: habits.data()?.answers?.[key] as unknown }));
+  const house = [...linked, ...manual];
+  const residents = comparePeople(mine, house);
   return {
-    ...compareHabits(mine, house),
-    known: house.some((answers) => answers && Object.keys(answers).length > 0),
+    residents,
+    me: text(active.docs.find((d) => d.get('studentId') === uid)?.get('key')) || null,
+    // Build 28: um só cartão para a casa toda.
+    ...compareHabits(
+      mine,
+      house.map(({ answers }) => cleanAnswers(answers)),
+    ),
+    known: residents.some((r) => r.known),
   };
 });
 
@@ -325,5 +372,6 @@ export const onRoommateDeleted = onDocumentDeleted('users/{uid}', async ({ param
 });
 
 export const onResidenceDeleted = onDocumentDeleted('rooms/{roomId}', async ({ params }) => {
+  await db.doc(`residentHabits/${params.roomId}`).delete();
   await deleteResidencies('roomId', params.roomId);
 });

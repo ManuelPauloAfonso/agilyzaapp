@@ -19,6 +19,8 @@ import {
   where,
 } from 'firebase/firestore';
 import { useCallback, useEffect } from 'react';
+import { yesNo } from '@/features/analytics/events';
+import { tracked } from '@/features/analytics/track';
 
 import { useAuthUser } from '@/features/auth/hooks';
 import { favoriteKeys } from '@/features/favorites/queries';
@@ -28,6 +30,7 @@ import { db } from '@/lib/firebase';
 import { isUnknownEmpty } from '@/lib/firestore-read';
 import {
   createRoom,
+  type NewResident,
   type RoomPhotoInput,
   type searchRooms,
   subscribeRoom,
@@ -173,6 +176,7 @@ export function useMyRooms() {
 export function useUpdateRoomStatus() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: tracked<{ status: string }>('room_status_changed', (v) => ({ status: v.status })),
     mutationFn: ({ roomId, status }: { roomId: string; status: Room['status'] }) =>
       updateDoc(doc(db, 'rooms', roomId), { status, updatedAt: serverTimestamp() }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: roomKeys.all }),
@@ -185,14 +189,24 @@ export type PublishRoomInput = {
   owner: { name: string; photoURL: string | null; ownerType: Room['ownerType'] };
   form: RoomForm;
   photos: RoomPhotoInput[];
+  /** Só num quarto novo. */
+  residents: NewResident[];
 };
 
 /** Cria ou edita um quarto (as fotos já vêm enviadas do Cloudinary). */
 export function usePublishRoom() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ roomId, ownerId, owner, form, photos }: PublishRoomInput) =>
-      roomId ? updateRoom(roomId, { form, photos }) : createRoom(ownerId, owner, { form, photos }),
+    meta: tracked<PublishRoomInput>('room_published', (v) => ({
+      is_new: yesNo(!v.roomId),
+      photos: v.photos.length,
+      house_rooms: v.form.houseRooms ?? 0,
+      residents: v.residents.length,
+    })),
+    mutationFn: ({ roomId, ownerId, owner, form, photos, residents }: PublishRoomInput) =>
+      roomId
+        ? updateRoom(roomId, { form, photos })
+        : createRoom(ownerId, owner, { form, photos, residents }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: roomKeys.all }),
   });
 }
@@ -201,6 +215,7 @@ export function usePublishRoom() {
 export function useDeleteRoom() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: tracked('room_deleted'),
     mutationFn: (roomId: string) => deleteDoc(doc(db, 'rooms', roomId)),
     onSuccess: (_data, roomId) => {
       forgetRoom(queryClient, roomId);

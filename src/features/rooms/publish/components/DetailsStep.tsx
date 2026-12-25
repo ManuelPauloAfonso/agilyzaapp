@@ -9,12 +9,18 @@ import {
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { MAX_HOUSE_ROOMS } from '@/features/rooms/schemas';
 import { t } from '@/i18n';
 
 import type { PublishFormValues } from '../schemas';
 import { ChoiceChips } from './chips';
 import { RulesField } from './RulesField';
 import { StepHeading } from './StepHeading';
+
+const HOUSE_ROOMS = Array.from({ length: MAX_HOUSE_ROOMS }, (_, i) => ({
+  key: String(i + 1),
+  label: i + 1 === MAX_HOUSE_ROOMS ? t('6 ou mais') : String(i + 1),
+}));
 
 export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }) {
   const {
@@ -95,6 +101,31 @@ export function DetailsStep({ form }: { form: UseFormReturn<PublishFormValues> }
             </Input>
             <FormControlError>
               <FormControlErrorText>{errors.floor?.message}</FormControlErrorText>
+            </FormControlError>
+          </FormControl>
+        )}
+      />
+
+      <Controller
+        control={control}
+        name="houseRooms"
+        render={({ field: { onChange, value } }) => (
+          <FormControl isInvalid={!!errors.houseRooms}>
+            <VStack className="gap-3">
+              <Text size="sm" className="text-typography-400">
+                {t('Quantos quartos tem a casa?')}
+              </Text>
+              <ChoiceChips
+                options={HOUSE_ROOMS}
+                value={value ? String(value) : ''}
+                onChange={(next) => onChange(Number(next))}
+              />
+              <Text size="sm" className="text-typography-500">
+                {t('Com 2 ou mais, pode mostrar no anúncio quem já lá vive.')}
+              </Text>
+            </VStack>
+            <FormControlError>
+              <FormControlErrorText>{errors.houseRooms?.message}</FormControlErrorText>
             </FormControlError>
           </FormControl>
         )}

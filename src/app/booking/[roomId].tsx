@@ -52,7 +52,6 @@ import {
   DURATION_OPTIONS,
 } from '@/features/bookings/schemas';
 import { locationLabel } from '@/features/location/country';
-import { PhoneField } from '@/features/phone/PhoneField';
 import { formatPrice, photoSource } from '@/features/rooms/format';
 import { useRoom } from '@/features/rooms/hooks';
 import { useMyProfile } from '@/features/users/hooks';
@@ -110,7 +109,6 @@ export default function BookingScreen() {
       moveInDate: new Date(),
       durationMonths: 6,
       fullName: user?.displayName ?? '',
-      phone: '',
       message: '',
     },
   });
@@ -132,7 +130,6 @@ export default function BookingScreen() {
         moveInDate: data.moveInDate,
         durationMonths: data.durationMonths,
         fullName: data.fullName,
-        phone: data.phone,
         message: data.message,
       },
       {
@@ -457,20 +454,6 @@ export default function BookingScreen() {
 
               <Controller
                 control={control}
-                name="phone"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <PhoneField
-                    label={t('Telemóvel')}
-                    value={value}
-                    onChange={onChange}
-                    onBlur={onBlur}
-                    error={errors.phone?.message}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
                 name="message"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <FormControl isInvalid={!!errors.message}>
@@ -496,6 +479,9 @@ export default function BookingScreen() {
                     <FormControlError>
                       <FormControlErrorText>{errors.message?.message}</FormControlErrorText>
                     </FormControlError>
+                    <Text size="sm" className="text-typography-500 pt-2">
+                      {t('Combinem tudo no chat da app: fica registado e protege os dois.')}
+                    </Text>
                   </FormControl>
                 )}
               />

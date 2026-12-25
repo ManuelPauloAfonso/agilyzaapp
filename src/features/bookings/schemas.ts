@@ -1,7 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
-import { isValidPhone } from '@/features/phone/phone';
 import { t } from '@/i18n';
+import { sharesContact } from '@/lib/contact';
 
 const startOfToday = () => {
   const now = new Date();
@@ -23,11 +23,11 @@ export const bookingRequestSchema = z.object({
     message: t('Selecione uma duração válida'),
   }),
   fullName: z.string().min(2, t('O nome deve ter pelo menos 2 caracteres')),
-  phone: z
+  message: z
     .string()
-    .min(1, t('Indique o seu telemóvel'))
-    .refine(isValidPhone, { message: t('Número inválido para o país escolhido') }),
-  message: z.string().max(500, t('A mensagem não pode ter mais de 500 caracteres')).optional(),
+    .max(500, t('A mensagem não pode ter mais de 500 caracteres'))
+    .refine((text) => !sharesContact(text), t('Não escreva contactos: combinem tudo no chat'))
+    .optional(),
 });
 export type BookingRequest = z.infer<typeof bookingRequestSchema>;
 
@@ -67,7 +67,6 @@ export const bookingSchema = z.object({
   }),
   moveInDate: tsDate,
   durationMonths: z.number(),
-  phone: z.string(),
   message: z.string().optional(),
   status: bookingStatusSchema,
   createdAt: tsDate,

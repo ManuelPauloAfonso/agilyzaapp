@@ -14,8 +14,15 @@ import { z } from 'zod';
 import { callFunction } from '@/lib/callable';
 import { db } from '@/lib/firebase';
 import { avatarUrl } from './avatar-url';
-import { type UserProfile, type UserProfileInput, userProfileSchema } from './schemas';
+import {
+  type PublicProfile,
+  publicProfileSchema,
+  type UserProfile,
+  type UserProfileInput,
+  userProfileSchema,
+} from './schemas';
 
+/** O próprio perfil: `users/{uid}` só se lê com a sessão dessa pessoa. */
 export async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
   const snap = await getDoc(doc(db, 'users', uid));
   if (!snap.exists()) return null;
@@ -26,6 +33,10 @@ export async function fetchUserProfile(uid: string): Promise<UserProfile | null>
     acceptedTermsAt: data.acceptedTermsAt?.toDate?.() ?? undefined,
   });
 }
+
+/** Perfil de quem já tem conversa ou proposta comigo, sem dados privados. */
+export const fetchPublicProfile = async (uid: string): Promise<PublicProfile> =>
+  publicProfileSchema.parse(await callFunction('userProfile', { uid }));
 
 /**
  * O Firestore rejeita campos `undefined` (ex.: `photoURL` de quem cria conta com

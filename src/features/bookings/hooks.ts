@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { useEffect } from 'react';
+import { yesNo } from '@/features/analytics/events';
+import { tracked } from '@/features/analytics/track';
 import { useAuthUser } from '@/features/auth/hooks';
 import { type ConversationSeed, writeSystemMessage } from '@/features/conversations/api';
 import { locationLabel } from '@/features/location/country';
@@ -105,19 +107,20 @@ export function useCreateBooking() {
   const { data: profile } = useMyProfile();
 
   return useMutation({
+    meta: tracked<{ durationMonths: number }>('booking_requested', (v) => ({
+      months: v.durationMonths,
+    })),
     mutationFn: ({
       room,
       moveInDate,
       durationMonths,
       fullName,
-      phone,
       message,
     }: {
       room: Room;
       moveInDate: Date;
       durationMonths: number;
       fullName: string;
-      phone: string;
       message?: string;
     }) => {
       if (!user) throw new Error(t('Sessão necessária'));
@@ -132,7 +135,7 @@ export function useCreateBooking() {
           city: profile?.city?.trim() || undefined,
         },
         room,
-        { moveInDate, durationMonths, phone, message },
+        { moveInDate, durationMonths, message },
       );
     },
     // A push ao senhorio é enviada pela Cloud Function `onBookingWritten`.
@@ -144,6 +147,7 @@ export function useCreateBooking() {
 export function useCancelBooking() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: tracked('booking_cancelled'),
     mutationFn: (bookingId: string) => cancelBooking(bookingId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.all }),
   });
@@ -173,6 +177,7 @@ export function useDeclineBooking() {
   const queryClient = useQueryClient();
   const seed = useBookingSeed();
   return useMutation({
+    meta: tracked('booking_declined'),
     mutationFn: async ({ booking, note }: { booking: Booking; note?: string }) => {
       await declineBooking(booking.id, note);
       await writeSystemMessage(
@@ -190,6 +195,9 @@ export function useScheduleVisit() {
   const queryClient = useQueryClient();
   const seed = useBookingSeed();
   return useMutation({
+    meta: tracked<{ booking: Booking }>('visit_scheduled', (v) => ({
+      first: yesNo(v.booking.status === 'pending'),
+    })),
     mutationFn: async ({ booking, visitAt }: { booking: Booking; visitAt: Date }) => {
       await scheduleVisit(booking.id, visitAt);
       // Guardada em português; `systemMessageText` traduz ao mostrar.
@@ -234,6 +242,7 @@ export function useMyActiveBooking(roomId: string | undefined) {
 export function useSetBookingReserved() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: tracked<{ reserved: boolean }>('room_reserved', (v) => ({ reserved: yesNo(v.reserved) })),
     mutationFn: ({ bookingId, reserved }: { bookingId: string; reserved: boolean }) =>
       setBookingReserved(bookingId, reserved),
     onSuccess: () => {

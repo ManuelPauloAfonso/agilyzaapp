@@ -62,7 +62,7 @@ service cloud.firestore {
     }
 
     function areResidents(r, n) {
-      return r.keys().hasOnly(['genders', 'ages', 'occupations', 'details', 'hobbies', 'consent'])
+      return r.keys().hasOnly(['keys', 'genders', 'ages', 'occupations', 'details', 'hobbies', 'consent'])
         && r.consent == true
         && n <= 10
         && r.ages.size() == n
@@ -74,7 +74,9 @@ service cloud.firestore {
         && r.occupations.join(',').size() <= 450
         // Curso ou profissão (as versões antigas da app não o enviam).
         && r.get('details', []).join(',').size() <= 450
-        && r.hobbies.join(',').size() <= 3500;
+        && r.hobbies.join(',').size() <= 3500
+        // Liga cada pessoa aos hábitos em residentHabits (as versões antigas não a enviam).
+        && r.get('keys', []).join(',').matches('[a-z0-9,]{0,130}');
     }
 
     // roomSchema / roomFormSchema
@@ -103,6 +105,8 @@ service cloud.firestore {
         && d.furnished is bool
         && d.privateBathroom is bool
         && d.floor is int
+        // Quartos da casa; 6 = 6 ou mais (os anúncios antigos não têm).
+        && d.get('houseRooms', 1) in [1, 2, 3, 4, 5, 6]
         && d.availableFrom is timestamp
         && hasValidPhotos(d.photos)
         && hasValidResidents(d)
@@ -363,6 +367,20 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
 
+    // Hábitos dos residentes sem conta, por `key`. Só o dono do quarto lê e escreve:
+    // o anúncio é público e nunca os mostra; comparam-se nas Cloud Functions.
+    match /residentHabits/{roomId} {
+      allow read: if isSignedIn()
+        && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow create, update: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'answers'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.answers is map
+        && request.resource.data.answers.size() <= 40
+        && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.ownerId
+          == request.auth.uid;
+    }
+
     // Só o senhorio e o próprio residente sabem quem é; ninguém escreve daqui.
     match /residencies/{residencyId} {
       allow read: if isSignedIn()
@@ -470,8 +488,9 @@ service cloud.firestore {
     // accountType, studentType e landlordType só podem ser definidos na criação
     // (não podem mudar depois). Nada mais é permitido por agora.
     match /users/{uid} {
-      // Leitura aberta a qualquer utilizador autenticado (perfis públicos).
-      allow read: if isSignedIn();
+      // Só o próprio: tem o email, o telemóvel e o NIF. O perfil de outra pessoa vem
+      // da Cloud Function `userProfile`, só com o que é para mostrar.
+      allow read: if isOwner(uid);
 
       allow create: if isOwner(uid)
         && request.resource.data.accountType is string

@@ -51,7 +51,7 @@ export function RoomMatchCard({ room }: { room: Room }) {
     <SectionCard>
       <HStack className="flex-wrap items-center justify-between gap-2">
         <Text bold className="text-typography-900">
-          {invited ? t('O senhorio convidou-o') : 'Match'}
+          {invited ? t('O senhorio convidou-o') : t('Interesse no quarto')}
         </Text>
         {status ? <MatchStatusBadge status={status} side="student" /> : null}
       </HStack>

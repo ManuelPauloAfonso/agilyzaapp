@@ -21,6 +21,7 @@ import { DialogHost } from '@/components/dialog';
 import { NetworkBanner } from '@/components/feedback/NetworkBanner';
 import { LoginSheetHost } from '@/components/sheet';
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
+import { AnalyticsSetup } from '@/features/analytics/components/AnalyticsSetup';
 import { useAuthUser } from '@/features/auth/hooks';
 import { useAuthStore } from '@/features/auth/store';
 import { useDeepLinkAuth } from '@/features/linking/useDeepLinkAuth';
@@ -66,11 +67,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <PersistQueryClientProvider
         client={queryClient}
-        // Mudar o `buster` quando muda a forma dos dados guardados (3: residentes com conta).
+        // Mudar o `buster` quando muda a forma dos dados guardados (4: perfis dos outros sem contactos).
         persistOptions={{
           persister,
           maxAge: PERSIST_MAX_AGE,
-          buster: '3',
+          buster: '4',
           dehydrateOptions: {
             shouldDehydrateQuery: (query) =>
               query.meta?.persist !== false && defaultShouldDehydrateQuery(query),
@@ -132,6 +133,7 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
           {/* Links dos emails do Firebase (confirmar email, repor palavra-passe):
               sempre acessível, com ou sem sessão. */}
           <Stack.Screen name="email-action" />
+          <Stack.Screen name="privacy-choices" />
 
           {/* Exige sessão, email confirmado e perfil completo. */}
           <Stack.Protected guard={profileComplete} redirectTo={blockedBy ?? '/(auth)/login'}>
@@ -168,6 +170,7 @@ function AppNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         </Stack>
       )}
       <AuthFlowHandler />
+      {ready ? <AnalyticsSetup /> : null}
     </>
   );
 }

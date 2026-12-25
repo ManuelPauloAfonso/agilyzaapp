@@ -1,13 +1,14 @@
 import {
   collection,
+  deleteField,
   doc,
+  FieldPath,
   getDoc,
   getDocsFromServer,
   onSnapshot,
   type QueryConstraint,
   query,
   serverTimestamp,
-  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
@@ -108,8 +109,10 @@ const foundStudents = z.object({
 });
 export type FoundStudent = z.infer<typeof foundStudents>['students'][number];
 
-export const searchStudents = async (roomId: string, name: string) =>
-  foundStudents.parse(await callFunction('searchStudents', { roomId, name })).students;
+/** Sem `roomId`, o quarto ainda está a ser publicado. */
+export const searchStudents = async (roomId: string | undefined, name: string) =>
+  foundStudents.parse(await callFunction('searchStudents', roomId ? { roomId, name } : { name }))
+    .students;
 
 export const addResident = (input: {
   roomId: string;
@@ -123,19 +126,60 @@ export const answerResidency = (residencyId: string, accept: boolean) =>
 export const removeResident = (residencyId: string) =>
   callFunction('removeResident', { residencyId });
 
-/** Residentes sem conta: ficam no próprio anúncio. */
-export const saveManualResidents = (roomId: string, residents: Resident[]) =>
-  updateDoc(doc(db, 'rooms', roomId), {
+/**
+ * Residentes sem conta. O perfil anónimo fica no próprio anúncio; os hábitos, em
+ * `residentHabits`, que só o senhorio lê. `habits`: a pessoa que mudou (`answers`
+ * a `null` apaga-a).
+ */
+export function saveManualResidents({
+  roomId,
+  ownerId,
+  residents,
+  habits,
+}: {
+  roomId: string;
+  ownerId: string;
+  residents: Resident[];
+  habits: { key: string; answers: Answers | null } | null;
+}) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'rooms', roomId), {
     residents: encodeResidents(residents),
     updatedAt: serverTimestamp(),
   });
+  if (habits) {
+    batch.set(
+      doc(db, 'residentHabits', roomId),
+      { ownerId, answers: { [habits.key]: habits.answers ?? deleteField() } },
+      // Só esta pessoa: as respostas das outras ficam como estão no servidor.
+      { mergeFields: ['ownerId', new FieldPath('answers', habits.key)] },
+    );
+  }
+  return batch.commit();
+}
+
+const residentHabits = z.record(z.string(), z.record(z.string(), z.number())).catch({});
+
+/** Senhorio: hábitos dos residentes sem conta, por `key`. */
+export async function fetchResidentHabits(roomId: string): Promise<Record<string, Answers>> {
+  const snap = await getDoc(doc(db, 'residentHabits', roomId));
+  return residentHabits.parse(snap.data()?.answers ?? {});
+}
 
 // --- Compatibilidade --------------------------------------------------------
 
 const questions = z
   .array(z.string())
   .transform((keys) => keys.filter((k): k is Question => (QUESTION_KEYS as string[]).includes(k)));
-const comparison = z.object({ same: questions, adapt: questions, known: z.boolean() });
+const comparison = z.object({
+  /** O match com cada pessoa, pela `key` do anúncio. */
+  residents: z.array(
+    z.object({ key: z.string(), known: z.boolean(), same: questions, adapt: questions }),
+  ),
+  /** Quem está a ver também vive nesta casa. */
+  me: z.string().nullable(),
+});
+export type ResidentHabitsMatch = z.infer<typeof comparison>['residents'][number];
 
 export const compareRoommates = async (roomId: string) =>
   comparison.parse(await callFunction('compareRoommates', { roomId }));
